@@ -192,12 +192,16 @@ class FinancialService
     {
         $accounts = FinancialAccount::where('farm_id', $farmId)->get();
 
+        $salesAccount = $accounts->firstWhere('account_name', 'Sales Revenue');
+        $inventoryAccount = $accounts->firstWhere('account_name', 'Inventory');
+        $cogsAccount = $accounts->firstWhere('account_name', 'Cost of Goods Sold');
+
         return [
             'cash_on_hand' => (float) $accounts->where('account_type', 'cash')->sum('current_balance'),
             'bank_balances' => (float) $accounts->where('account_type', 'bank')->sum('current_balance'),
-            'sales_revenue' => (float) $accounts->firstWhere('account_name', 'Sales Revenue')->current_balance ?? 0,
-            'inventory_value' => (float) $accounts->firstWhere('account_name', 'Inventory')->current_balance ?? 0,
-            'cogs' => (float) $accounts->firstWhere('account_name', 'Cost of Goods Sold')->current_balance ?? 0,
+            'sales_revenue' => $salesAccount ? (float) $salesAccount->current_balance : 0,
+            'inventory_value' => $inventoryAccount ? (float) $inventoryAccount->current_balance : 0,
+            'cogs' => $cogsAccount ? (float) $cogsAccount->current_balance : 0,
             'total_accounts' => $accounts->count(),
             'active_accounts' => $accounts->where('is_active', true)->count(),
         ];
