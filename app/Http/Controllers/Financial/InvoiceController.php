@@ -44,8 +44,26 @@ class InvoiceController extends Controller
             ->latest('invoice_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_invoices' => Invoice::where('farm_id', $farmId)->count(),
+            'total_amount' => Invoice::where('farm_id', $farmId)->sum('total_amount'),
+            'paid_invoices' => Invoice::where('farm_id', $farmId)
+                ->where('status', 'paid')
+                ->count(),
+            'unpaid_invoices' => Invoice::where('farm_id', $farmId)
+                ->whereIn('status', ['sent', 'partial', 'overdue'])
+                ->count(),
+            'by_status' => Invoice::where('farm_id', $farmId)
+                ->selectRaw('status, count(*) as count')
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray(),
+        ];
+
         return Inertia::render('Financial/Invoices/Index', [
             'invoices' => $invoices,
+            'stats' => $stats,
         ]);
     }
 

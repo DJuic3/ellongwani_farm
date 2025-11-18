@@ -43,8 +43,26 @@ class PaymentController extends Controller
             ->latest('payment_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_payments' => Payment::where('farm_id', $farmId)->count(),
+            'total_amount' => Payment::where('farm_id', $farmId)->sum('amount'),
+            'completed_payments' => Payment::where('farm_id', $farmId)
+                ->where('status', 'completed')
+                ->count(),
+            'pending_payments' => Payment::where('farm_id', $farmId)
+                ->where('status', 'pending')
+                ->count(),
+            'by_method' => Payment::where('farm_id', $farmId)
+                ->selectRaw('payment_method, count(*) as count')
+                ->groupBy('payment_method')
+                ->pluck('count', 'payment_method')
+                ->toArray(),
+        ];
+
         return Inertia::render('Financial/Payments/Index', [
             'payments' => $payments,
+            'stats' => $stats,
         ]);
     }
 

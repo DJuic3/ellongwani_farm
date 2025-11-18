@@ -4,7 +4,7 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { Badge } from '@/Components/ui/badge';
-import { Plus, Eye, Edit, Trash2, DollarSign, PiggyBank, Wallet, BarChart3 } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, DollarSign, PiggyBank, Wallet, BarChart3, Activity } from 'lucide-react';
 import { PaginatedData } from '@/types';
 
 interface Account {
@@ -26,27 +26,42 @@ interface Summary {
     cogs: number;
 }
 
+interface Stats {
+    total_accounts: number;
+    active_accounts: number;
+    sales_revenue: number;
+    inventory_value: number;
+    cogs: number;
+    by_type: Record<string, number>;
+}
+
 interface Props {
     accounts: PaginatedData<Account>;
     noFarm?: boolean;
     summary?: Summary;
+    stats?: Stats;
 }
 
-export default function Index({ accounts, noFarm, summary }: Props) {
+export default function Index({ accounts, noFarm, summary, stats }: Props) {
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this account?')) {
             router.delete(`/accounts/${id}`);
         }
     };
 
+    const displayStats = stats || summary;
+
     return (
         <AuthenticatedLayout
             fullWidth
             header={
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Financial Accounts
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Financial</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Financial Accounts
+                        </h2>
+                    </div>
                     <Link href="/accounts/create">
                         <Button>
                             <Plus className="h-4 w-4 mr-2" />
@@ -59,8 +74,8 @@ export default function Index({ accounts, noFarm, summary }: Props) {
             <Head title="Financial Accounts" />
 
             {noFarm ? (
-                <div className="px-4 py-12 sm:px-6 lg:px-8">
-                    <Card className="max-w-3xl">
+                <div className="px-4 py-6 sm:px-6 lg:px-8">
+                    <Card>
                         <CardContent className="py-12 text-center">
                             <p className="text-muted-foreground">
                                 Please select a farm to view financial accounts.
@@ -70,90 +85,96 @@ export default function Index({ accounts, noFarm, summary }: Props) {
                 </div>
             ) : (
                 <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-                    <div className="grid gap-4 lg:grid-cols-4">
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardDescription>Total Accounts</CardDescription>
-                                <CardTitle className="text-3xl flex items-center gap-2">
-                                    <BarChart3 className="h-5 w-5 text-indigo-500" />
-                                    {summary?.total_accounts ?? accounts.total}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs text-gray-500">
-                                Active: {summary?.active_accounts ?? 0}
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardDescription>Sales Revenue</CardDescription>
-                                <CardTitle className="text-2xl flex items-center gap-2 text-emerald-600">
-                                    <DollarSign className="h-5 w-5" />
-                                    {(summary?.sales_revenue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                                </CardTitle>
-                            </CardHeader>
-                        </Card>
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardDescription>Inventory Value</CardDescription>
-                                <CardTitle className="text-2xl flex items-center gap-2 text-blue-600">
-                                    <PiggyBank className="h-5 w-5" />
-                                    {(summary?.inventory_value ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                                </CardTitle>
-                            </CardHeader>
-                        </Card>
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardDescription>Cost of Goods Sold</CardDescription>
-                                <CardTitle className="text-2xl flex items-center gap-2 text-rose-600">
-                                    <Wallet className="h-5 w-5" />
-                                    {(summary?.cogs ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                                </CardTitle>
-                            </CardHeader>
-                        </Card>
-                    </div>
+                    {/* Stats Cards */}
+                    {displayStats && (
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                            <Card className="border-0 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-indigo-100">Total Accounts</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <BarChart3 className="h-6 w-6" />
+                                        {displayStats.total_accounts || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="text-xs text-indigo-100">
+                                    Active: {displayStats.active_accounts || 0}
+                                </CardContent>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-emerald-100">Sales Revenue</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <DollarSign className="h-6 w-6" />
+                                        ${(displayStats.sales_revenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-blue-100">Inventory Value</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <PiggyBank className="h-6 w-6" />
+                                        ${(displayStats.inventory_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-rose-500 via-red-500 to-pink-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-rose-100">Cost of Goods Sold</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Wallet className="h-6 w-6" />
+                                        ${(displayStats.cogs || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+                    )}
 
                     <Card className="w-full">
-                    <CardHeader>
-                        <CardTitle>Financial Accounts</CardTitle>
-                        <CardDescription>
-                            Manage bank and financial accounts
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Account Name</TableHead>
-                                    <TableHead>Type</TableHead>
-                                    <TableHead>Bank/Institution</TableHead>
-                                    <TableHead>Account Number</TableHead>
-                                    <TableHead>Balance</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {accounts.data.length === 0 ? (
+                        <CardHeader>
+                            <CardTitle>Financial Accounts</CardTitle>
+                            <CardDescription>
+                                Manage bank and financial accounts
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Table>
+                                <TableHeader>
                                     <TableRow>
-                                        <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                                            No accounts found. Create your first account to get started.
-                                        </TableCell>
+                                        <TableHead>Account Name</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead>Bank/Institution</TableHead>
+                                        <TableHead>Account Number</TableHead>
+                                        <TableHead>Balance</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">Actions</TableHead>
                                     </TableRow>
-                                ) : (
-                                    accounts.data.map((account) => (
-                                        <TableRow key={account.id}>
-                                            <TableCell className="font-medium">{account.account_name}</TableCell>
-                                            <TableCell>
-                                                <span className="text-sm capitalize">{account.account_type}</span>
+                                </TableHeader>
+                                <TableBody>
+                                    {accounts.data.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                                                No accounts found. Create your first account to get started.
                                             </TableCell>
-                                            <TableCell>{account.bank_name || '-'}</TableCell>
-                                            <TableCell>{account.account_number || '-'}</TableCell>
-                                            <TableCell>
-                                                <span className={account.current_balance < 0 ? 'text-red-600' : ''}>
-                                                    {account.currency} {account.current_balance.toLocaleString()}
-                                                </span>
-                                            </TableCell>
-                                            <TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        accounts.data.map((account) => (
+                                            <TableRow key={account.id}>
+                                                <TableCell className="font-medium">{account.account_name}</TableCell>
+                                                <TableCell>
+                                                    <span className="text-sm capitalize">{account.account_type}</span>
+                                                </TableCell>
+                                                <TableCell>{account.bank_name || '-'}</TableCell>
+                                                <TableCell>{account.account_number || '-'}</TableCell>
+                                                <TableCell>
+                                                    <span className={account.current_balance < 0 ? 'text-red-600' : ''}>
+                                                        {account.currency} {account.current_balance.toLocaleString()}
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell>
                                                     {account.is_active ? (
                                                         <Badge variant="secondary" className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">
                                                             Active
@@ -161,60 +182,59 @@ export default function Index({ accounts, noFarm, summary }: Props) {
                                                     ) : (
                                                         <Badge variant="outline">Inactive</Badge>
                                                     )}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <div className="flex justify-end gap-2">
-                                                    <Link href={`/accounts/${account.id}`}>
-                                                        <Button variant="ghost" size="icon">
-                                                            <Eye className="h-4 w-4" />
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <div className="flex justify-end gap-2">
+                                                        <Link href={`/accounts/${account.id}`}>
+                                                            <Button variant="ghost" size="icon">
+                                                                <Eye className="h-4 w-4" />
+                                                            </Button>
+                                                        </Link>
+                                                        <Link href={`/accounts/${account.id}/edit`}>
+                                                            <Button variant="ghost" size="icon">
+                                                                <Edit className="h-4 w-4" />
+                                                            </Button>
+                                                        </Link>
+                                                        <Button 
+                                                            variant="ghost" 
+                                                            size="icon"
+                                                            onClick={() => handleDelete(account.id)}
+                                                        >
+                                                            <Trash2 className="h-4 w-4 text-red-600" />
                                                         </Button>
-                                                    </Link>
-                                                    <Link href={`/accounts/${account.id}/edit`}>
-                                                        <Button variant="ghost" size="icon">
-                                                            <Edit className="h-4 w-4" />
-                                                        </Button>
-                                                    </Link>
-                                                    <Button 
-                                                        variant="ghost" 
-                                                        size="icon"
-                                                        onClick={() => handleDelete(account.id)}
-                                                    >
-                                                        <Trash2 className="h-4 w-4 text-red-600" />
-                                                    </Button>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
 
-                        {accounts.links && accounts.links.length > 3 && (
-                            <div className="flex items-center justify-between mt-4">
-                                <div className="text-sm text-muted-foreground">
-                                    Showing {accounts.from} to {accounts.to} of {accounts.total} records
+                            {accounts.links && accounts.links.length > 3 && (
+                                <div className="flex items-center justify-between mt-4">
+                                    <div className="text-sm text-muted-foreground">
+                                        Showing {accounts.from} to {accounts.to} of {accounts.total} records
+                                    </div>
+                                    <div className="flex gap-2">
+                                        {accounts.links.map((link, index) => (
+                                            <Link
+                                                key={index}
+                                                href={link.url || '#'}
+                                                className={`px-3 py-2 rounded ${
+                                                    link.active
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'bg-background border hover:bg-accent'
+                                                } ${!link.url && 'opacity-50 cursor-not-allowed'}`}
+                                                dangerouslySetInnerHTML={{ __html: link.label }}
+                                            />
+                                        ))}
+                                    </div>
                                 </div>
-                                <div className="flex gap-2">
-                                    {accounts.links.map((link, index) => (
-                                        <Link
-                                            key={index}
-                                            href={link.url || '#'}
-                                            className={`px-3 py-2 rounded ${
-                                                link.active
-                                                    ? 'bg-primary text-primary-foreground'
-                                                    : 'bg-background border hover:bg-accent'
-                                            } ${!link.url && 'opacity-50 cursor-not-allowed'}`}
-                                            dangerouslySetInnerHTML={{ __html: link.label }}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                            )}
+                        </CardContent>
+                    </Card>
                 </div>
             )}
         </AuthenticatedLayout>
     );
 }
-

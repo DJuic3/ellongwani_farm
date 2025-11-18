@@ -40,8 +40,24 @@ class BudgetController extends Controller
             ->latest('fiscal_year')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_budgets' => Budget::where('farm_id', $farmId)->count(),
+            'active_budgets' => Budget::where('farm_id', $farmId)
+                ->where('status', 'active')
+                ->count(),
+            'total_budgeted' => Budget::where('farm_id', $farmId)->sum('total_budget'),
+            'total_spent' => Budget::where('farm_id', $farmId)->sum('spent_amount'),
+            'by_status' => Budget::where('farm_id', $farmId)
+                ->selectRaw('status, count(*) as count')
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray(),
+        ];
+
         return Inertia::render('Financial/Budgets/Index', [
             'budgets' => $budgets,
+            'stats' => $stats,
         ]);
     }
 

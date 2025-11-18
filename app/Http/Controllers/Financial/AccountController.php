@@ -43,10 +43,25 @@ class AccountController extends Controller
             ->paginate(15);
 
         $summary = $this->buildSummary($farmId, clone $accountsQuery);
+        
+        // Calculate additional stats
+        $stats = [
+            'total_accounts' => $summary['total_accounts'],
+            'active_accounts' => $summary['active_accounts'],
+            'sales_revenue' => $summary['sales_revenue'],
+            'inventory_value' => $summary['inventory_value'],
+            'cogs' => $summary['cogs'],
+            'by_type' => FinancialAccount::where('farm_id', $farmId)
+                ->selectRaw('account_type, count(*) as count')
+                ->groupBy('account_type')
+                ->pluck('count', 'account_type')
+                ->toArray(),
+        ];
 
         return Inertia::render('Financial/Accounts/Index', [
             'accounts' => $accounts,
             'summary' => $summary,
+            'stats' => $stats,
         ]);
     }
 

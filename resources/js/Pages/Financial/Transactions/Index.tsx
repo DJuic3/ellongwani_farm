@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, TrendingUp, TrendingDown } from 'lucide-react';
+import { Plus, TrendingUp, TrendingDown, DollarSign, Activity, Calendar } from 'lucide-react';
 import { PaginatedData } from '@/types';
 
 interface Transaction {
@@ -26,21 +26,34 @@ interface Summary {
     profit: number;
 }
 
+interface Stats {
+    total_transactions: number;
+    income: number;
+    expenses: number;
+    profit: number;
+    by_type: Record<string, number>;
+    recent_transactions: number;
+}
+
 interface Props {
     transactions: PaginatedData<Transaction>;
     summary: Summary;
+    stats?: Stats;
     noFarm?: boolean;
 }
 
-export default function Index({ transactions, summary, noFarm }: Props) {
+export default function Index({ transactions, summary, stats, noFarm }: Props) {
     return (
         <AuthenticatedLayout
             fullWidth
             header={
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Financial Transactions
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Financial</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Financial Transactions
+                        </h2>
+                    </div>
                     <Link href="/transactions/create">
                         <Button>
                             <Plus className="h-4 w-4 mr-2" />
@@ -52,11 +65,9 @@ export default function Index({ transactions, summary, noFarm }: Props) {
         >
             <Head title="Transactions" />
 
-            <Head title="Transactions" />
-
             {noFarm ? (
-                <div className="px-4 py-12 sm:px-6 lg:px-8">
-                    <Card className="max-w-3xl">
+                <div className="px-4 py-6 sm:px-6 lg:px-8">
+                    <Card>
                         <CardContent className="py-12 text-center">
                             <p className="text-muted-foreground">
                                 Please select a farm to view transactions.
@@ -66,53 +77,62 @@ export default function Index({ transactions, summary, noFarm }: Props) {
                 </div>
             ) : (
                 <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-                        {/* Summary Cards */}
-                        <div className="grid gap-4 md:grid-cols-3">
-                            <Card>
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-sm font-medium">Income</CardTitle>
-                                    <TrendingUp className="h-4 w-4 text-green-600" />
+                    {/* Stats Cards */}
+                    {stats && (
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                            <Card className="border-0 bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-emerald-100">Total Income</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <TrendingUp className="h-6 w-6" />
+                                        ${(stats.income || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    </CardTitle>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className="text-2xl font-bold text-green-600">
-                                        ${summary.income.toLocaleString()}
-                                    </div>
-                                </CardContent>
                             </Card>
 
-                            <Card>
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-sm font-medium">Expenses</CardTitle>
-                                    <TrendingDown className="h-4 w-4 text-red-600" />
+                            <Card className="border-0 bg-gradient-to-br from-red-500 via-rose-500 to-pink-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-red-100">Total Expenses</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <TrendingDown className="h-6 w-6" />
+                                        ${(stats.expenses || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    </CardTitle>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className="text-2xl font-bold text-red-600">
-                                        ${summary.expenses.toLocaleString()}
-                                    </div>
-                                </CardContent>
                             </Card>
 
-                            <Card>
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-sm font-medium">Profit</CardTitle>
-                                    {summary.profit >= 0 ? (
-                                        <TrendingUp className="h-4 w-4 text-green-600" />
-                                    ) : (
-                                        <TrendingDown className="h-4 w-4 text-red-600" />
-                                    )}
+                            <Card className={`border-0 text-white shadow-lg ${
+                                (stats.profit || 0) >= 0
+                                    ? 'bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500'
+                                    : 'bg-gradient-to-br from-amber-500 via-orange-500 to-red-500'
+                            }`}>
+                                <CardHeader className="pb-2">
+                                    <CardDescription className={stats.profit >= 0 ? 'text-blue-100' : 'text-amber-100'}>
+                                        Net Profit
+                                    </CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <DollarSign className="h-6 w-6" />
+                                        ${(stats.profit || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    </CardTitle>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className={`text-2xl font-bold ${
-                                        summary.profit >= 0 ? 'text-green-600' : 'text-red-600'
-                                    }`}>
-                                        ${summary.profit.toLocaleString()}
-                                    </div>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-purple-500 via-violet-500 to-indigo-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-purple-100">Total Transactions</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Activity className="h-6 w-6" />
+                                        {stats.total_transactions || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="text-xs text-purple-100">
+                                    Recent (30 days): {stats.recent_transactions || 0}
                                 </CardContent>
                             </Card>
                         </div>
+                    )}
 
                     {/* Transactions Table */}
-                    <Card>
+                    <Card className="w-full">
                         <CardHeader>
                             <CardTitle>Transaction History</CardTitle>
                             <CardDescription>
@@ -214,4 +234,3 @@ export default function Index({ transactions, summary, noFarm }: Props) {
         </AuthenticatedLayout>
     );
 }
-

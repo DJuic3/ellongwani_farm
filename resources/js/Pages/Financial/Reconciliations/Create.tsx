@@ -35,6 +35,7 @@ export default function Create({ accounts = [] }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center gap-4">
                     <Link href="/reconciliations">
@@ -42,15 +43,19 @@ export default function Create({ accounts = [] }: Props) {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                     </Link>
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Create Bank Reconciliation
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Financial</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Create Bank Reconciliation
+                        </h2>
+                    </div>
                 </div>
             }
         >
             <Head title="Create Bank Reconciliation" />
 
-            <Card className="w-full">
+            <div className="px-4 py-6 sm:px-6 lg:px-8">
+                <Card className="w-full">
                 <CardHeader>
                     <CardTitle>Reconciliation Information</CardTitle>
                     <CardDescription>
@@ -187,7 +192,8 @@ export default function Create({ accounts = [] }: Props) {
                         </div>
                     </form>
                 </CardContent>
-            </Card>
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }

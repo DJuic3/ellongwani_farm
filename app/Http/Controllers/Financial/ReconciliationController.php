@@ -43,15 +43,35 @@ class ReconciliationController extends Controller
             ->latest('statement_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_reconciliations' => BankReconciliation::where('farm_id', $farmId)->count(),
+            'completed' => BankReconciliation::where('farm_id', $farmId)
+                ->where('status', 'completed')
+                ->count(),
+            'in_progress' => BankReconciliation::where('farm_id', $farmId)
+                ->where('status', 'in_progress')
+                ->count(),
+            'discrepancies' => BankReconciliation::where('farm_id', $farmId)
+                ->where('status', 'discrepancy')
+                ->count(),
+            'by_status' => BankReconciliation::where('farm_id', $farmId)
+                ->selectRaw('status, count(*) as count')
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray(),
+        ];
+
         return Inertia::render('Financial/Reconciliations/Index', [
             'reconciliations' => $reconciliations,
+            'stats' => $stats,
         ]);
     }
 
     public function create(): Response
     {
         $farmId = request()->user()->current_farm_id;
-        $accounts = $farmId ? FinancialAccount::where('farm_id', $farmId)->where('is_active', true)->orderBy('name')->get() : [];
+        $accounts = $farmId ? FinancialAccount::where('farm_id', $farmId)->where('is_active', true)->orderBy('account_name')->get() : [];
 
         return Inertia::render('Financial/Reconciliations/Create', [
             'accounts' => $accounts,
@@ -106,7 +126,7 @@ class ReconciliationController extends Controller
     public function edit(BankReconciliation $reconciliation): Response
     {
         $farmId = request()->user()->current_farm_id;
-        $accounts = $farmId ? FinancialAccount::where('farm_id', $farmId)->where('is_active', true)->orderBy('name')->get() : [];
+        $accounts = $farmId ? FinancialAccount::where('farm_id', $farmId)->where('is_active', true)->orderBy('account_name')->get() : [];
 
         return Inertia::render('Financial/Reconciliations/Edit', [
             'reconciliation' => $reconciliation,
