@@ -208,7 +208,6 @@ export default function Index({ crops, stats, noFarm, filters = {}, statusOption
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All statuses</SelectItem>
                                             {statusOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

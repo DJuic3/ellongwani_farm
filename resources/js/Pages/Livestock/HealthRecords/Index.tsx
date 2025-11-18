@@ -205,7 +205,6 @@ export default function Index({ healthRecords, stats, noFarm, filters = {}, heal
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All statuses</SelectItem>
                                             {healthStatusOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

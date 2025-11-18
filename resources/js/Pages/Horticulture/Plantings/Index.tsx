@@ -208,7 +208,6 @@ export default function Index({ plantings, stats, noFarm, filters = {}, crops = 
                                             <SelectValue placeholder="All crops" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All crops</SelectItem>
                                             {crops.map((crop) => (
                                                 <SelectItem key={crop.id} value={String(crop.id)}>
                                                     {crop.name}
@@ -228,7 +227,6 @@ export default function Index({ plantings, stats, noFarm, filters = {}, crops = 
                                             <SelectValue placeholder="All methods" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All methods</SelectItem>
                                             {plantingMethodOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

@@ -205,7 +205,6 @@ export default function Index({ feedingRecords, stats, noFarm, filters = {}, fee
                                             <SelectValue placeholder="All feed types" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All feed types</SelectItem>
                                             {feedTypeOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

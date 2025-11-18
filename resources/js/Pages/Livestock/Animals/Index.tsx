@@ -218,7 +218,6 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                                             <SelectValue placeholder="All types" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All types</SelectItem>
                                             {typeOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -238,7 +237,6 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                                             <SelectValue placeholder="All genders" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All genders</SelectItem>
                                             {genderOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -258,7 +256,6 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All statuses</SelectItem>
                                             {statusOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

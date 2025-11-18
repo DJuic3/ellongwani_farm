@@ -204,7 +204,6 @@ export default function Index({ breedingRecords, stats, noFarm, filters = {}, br
                                             <SelectValue placeholder="All methods" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All methods</SelectItem>
                                             {breedingMethodOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -224,7 +223,6 @@ export default function Index({ breedingRecords, stats, noFarm, filters = {}, br
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All statuses</SelectItem>
                                             {pregnancyStatusOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

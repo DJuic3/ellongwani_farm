@@ -219,7 +219,6 @@ export default function Index({ irrigationRecords, stats, noFarm, filters = {}, 
                                             <SelectValue placeholder="All crops" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All crops</SelectItem>
                                             {crops.map((crop) => (
                                                 <SelectItem key={crop.id} value={String(crop.id)}>
                                                     {crop.name}
@@ -239,7 +238,6 @@ export default function Index({ irrigationRecords, stats, noFarm, filters = {}, 
                                             <SelectValue placeholder="All methods" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All methods</SelectItem>
                                             {irrigationMethodOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -259,7 +257,6 @@ export default function Index({ irrigationRecords, stats, noFarm, filters = {}, 
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All statuses</SelectItem>
                                             {irrigationStatusOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

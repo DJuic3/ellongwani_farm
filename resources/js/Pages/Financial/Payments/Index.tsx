@@ -206,7 +206,6 @@ export default function Index({ payments, stats, noFarm, filters = {}, paymentMe
                                             <SelectValue placeholder="All methods" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All methods</SelectItem>
                                             {paymentMethodOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -226,7 +225,6 @@ export default function Index({ payments, stats, noFarm, filters = {}, paymentMe
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All statuses</SelectItem>
                                             {statusOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

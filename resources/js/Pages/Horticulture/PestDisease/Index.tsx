@@ -228,7 +228,6 @@ export default function Index({ pestDiseaseRecords, stats, noFarm, filters = {},
                                             <SelectValue placeholder="All crops" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All crops</SelectItem>
                                             {crops.map((crop) => (
                                                 <SelectItem key={crop.id} value={String(crop.id)}>
                                                     {crop.name}
@@ -248,7 +247,6 @@ export default function Index({ pestDiseaseRecords, stats, noFarm, filters = {},
                                             <SelectValue placeholder="All types" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All types</SelectItem>
                                             {typeOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -268,7 +266,6 @@ export default function Index({ pestDiseaseRecords, stats, noFarm, filters = {},
                                             <SelectValue placeholder="All severities" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All severities</SelectItem>
                                             {severityOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -288,7 +285,6 @@ export default function Index({ pestDiseaseRecords, stats, noFarm, filters = {},
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All statuses</SelectItem>
                                             {statusOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

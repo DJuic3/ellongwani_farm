@@ -219,7 +219,6 @@ export default function Index({ transactions, summary, stats, noFarm, filters = 
                                             <SelectValue placeholder="All types" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All types</SelectItem>
                                             {typeOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -239,7 +238,6 @@ export default function Index({ transactions, summary, stats, noFarm, filters = 
                                             <SelectValue placeholder="All categories" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All categories</SelectItem>
                                             {categoryOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}

@@ -344,7 +344,6 @@ export default function Index({
                                             <SelectValue placeholder="All statuses" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All statuses</SelectItem>
                                             {statusOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -364,7 +363,6 @@ export default function Index({
                                             <SelectValue placeholder="All types" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All types</SelectItem>
                                             {employmentTypeOptions.map((option) => (
                                                 <SelectItem key={option.value} value={option.value}>
                                                     {option.label}
@@ -384,7 +382,6 @@ export default function Index({
                                             <SelectValue placeholder="All positions" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All positions</SelectItem>
                                             {positions.map((position) => (
                                                 <SelectItem key={position.id} value={String(position.id)}>
                                                     {position.name}
@@ -404,7 +401,6 @@ export default function Index({
                                             <SelectValue placeholder="All departments" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">All departments</SelectItem>
                                             {departments.map((department) => (
                                                 <SelectItem key={department.id} value={String(department.id)}>
                                                     {department.name}
