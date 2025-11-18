@@ -1,10 +1,10 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, Link } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { ArrowLeft } from 'lucide-react';
 
 export default function Create() {
@@ -57,7 +57,7 @@ export default function Create() {
                                 <Input
                                     id="sensor_id"
                                     value={data.sensor_id}
-                                    onChange={(e) => setData('sensor_id', e.target.value)}
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('sensor_id', e.target.value)}
                                     placeholder="Unique sensor identifier"
                                     required
                                 />
@@ -71,7 +71,7 @@ export default function Create() {
                                 <Input
                                     id="name"
                                     value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('name', e.target.value)}
                                     placeholder="Sensor name"
                                     required
                                 />
@@ -84,7 +84,7 @@ export default function Create() {
                                 <Label htmlFor="sensor_type">Sensor Type *</Label>
                                 <Select
                                     value={data.sensor_type}
-                                    onValueChange={(value) => setData('sensor_type', value)}
+                                    onValueChange={(value: string) => setData('sensor_type', value)}
                                 >
                                     <SelectTrigger>
                                         <SelectValue />
@@ -107,7 +107,7 @@ export default function Create() {
                                 <Input
                                     id="location"
                                     value={data.location}
-                                    onChange={(e) => setData('location', e.target.value)}
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('location', e.target.value)}
                                     placeholder="Sensor location"
                                 />
                             </div>
@@ -118,7 +118,7 @@ export default function Create() {
                                     id="api_endpoint"
                                     type="url"
                                     value={data.api_endpoint}
-                                    onChange={(e) => setData('api_endpoint', e.target.value)}
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('api_endpoint', e.target.value)}
                                     placeholder="https://api.example.com/sensor"
                                 />
                             </div>
@@ -129,7 +129,7 @@ export default function Create() {
                                     id="api_key"
                                     type="password"
                                     value={data.api_key}
-                                    onChange={(e) => setData('api_key', e.target.value)}
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('api_key', e.target.value)}
                                     placeholder="API authentication key"
                                 />
                             </div>
@@ -138,7 +138,7 @@ export default function Create() {
                                 <Label htmlFor="status">Status *</Label>
                                 <Select
                                     value={data.status}
-                                    onValueChange={(value) => setData('status', value)}
+                                    onValueChange={(value: string) => setData('status', value)}
                                 >
                                     <SelectTrigger>
                                         <SelectValue />
@@ -158,7 +158,7 @@ export default function Create() {
                                     type="number"
                                     min="1"
                                     value={data.reading_interval_minutes}
-                                    onChange={(e) => setData('reading_interval_minutes', e.target.value)}
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData('reading_interval_minutes', e.target.value)}
                                     placeholder="60"
                                 />
                             </div>
@@ -168,7 +168,7 @@ export default function Create() {
                                 <textarea
                                     id="notes"
                                     value={data.notes}
-                                    onChange={(e) => setData('notes', e.target.value)}
+                                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setData('notes', e.target.value)}
                                     className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                                     placeholder="Additional notes..."
                                 />

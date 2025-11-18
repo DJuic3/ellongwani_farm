@@ -1,7 +1,7 @@
 import React from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { TrendingUp, TrendingDown, Activity, AlertCircle, DollarSign, BarChart3, Leaf, Layers } from 'lucide-react';
 import {
     ResponsiveContainer,
@@ -387,7 +387,6 @@ export default function Dashboard({
                         </Card>
                     </div>
                 </div>
-            </div>
         </AuthenticatedLayout>
     );
 }
