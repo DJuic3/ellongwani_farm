@@ -24,6 +24,7 @@ export interface AuthUser {
     email: string;
     current_farm_id?: number | null;
     profile_photo_url?: string | null;
+    email_verified_at?: string | null;
     roles?: Array<{ id: number; name: string }>;
     permissions?: Array<{ id: number; name: string }>;
     farms?: Array<{ id: number; name: string; pivot?: Record<string, unknown> }>;
@@ -35,7 +36,7 @@ export interface FlashMessages {
     warning?: string;
 }
 
-export interface PageProps<T = Record<string, unknown>> {
+export type PageProps<T = Record<string, unknown>> = {
     auth: {
         user: AuthUser | null;
     };
