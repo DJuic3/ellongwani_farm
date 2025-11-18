@@ -18,8 +18,15 @@ class RoleController extends Controller
     {
         $roles = Role::with('permissions')->latest()->get();
 
+        // Calculate stats
+        $stats = [
+            'total_roles' => Role::count(),
+            'roles_with_permissions' => Role::has('permissions')->count(),
+        ];
+
         return Inertia::render('Admin/Roles/Index', [
             'roles' => $roles,
+            'stats' => $stats,
         ]);
     }
 

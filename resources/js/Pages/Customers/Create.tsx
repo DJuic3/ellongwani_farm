@@ -33,6 +33,7 @@ export default function Create() {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center gap-4">
                     <Link href="/customers">
@@ -40,15 +41,19 @@ export default function Create() {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                     </Link>
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Add New Customer
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Customers</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Add New Customer
+                        </h2>
+                    </div>
                 </div>
             }
         >
             <Head title="Add Customer" />
 
-            <Card className="w-full">
+            <div className="px-4 py-6 sm:px-6 lg:px-8">
+                <Card className="w-full">
                 <CardHeader>
                     <CardTitle>Customer Information</CardTitle>
                     <CardDescription>
@@ -244,7 +249,8 @@ export default function Create() {
                         </div>
                     </form>
                 </CardContent>
-            </Card>
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }

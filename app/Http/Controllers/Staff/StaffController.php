@@ -44,22 +44,41 @@ class StaffController extends Controller
             ]);
         }
         
-        $staffQuery = Staff::where('farm_id', $farmId);
-
-        $staff = (clone $staffQuery)
+        $filters = $request->only(['search', 'status', 'employment_type', 'position_id', 'department_id']);
+        
+        $baseQuery = Staff::where('farm_id', $farmId);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $staff = $filteredQuery
             ->with(['position', 'department', 'farm'])
             ->latest('hire_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        $stats = $this->buildStaffStats($staffQuery);
-        $employmentBreakdown = $this->buildEmploymentBreakdown($staffQuery);
-        $departmentBreakdown = $this->buildDepartmentBreakdown($staffQuery);
+        $stats = $this->buildStaffStats($baseQuery);
+        $employmentBreakdown = $this->buildEmploymentBreakdown($baseQuery);
+        $departmentBreakdown = $this->buildDepartmentBreakdown($baseQuery);
 
         return Inertia::render('Staff/Index', [
             'staff' => $staff,
             'stats' => $stats,
             'employmentBreakdown' => $employmentBreakdown,
             'departmentBreakdown' => $departmentBreakdown,
+            'filters' => $filters,
+            'statusOptions' => [
+                ['value' => 'active', 'label' => 'Active'],
+                ['value' => 'inactive', 'label' => 'Inactive'],
+                ['value' => 'terminated', 'label' => 'Terminated'],
+            ],
+            'employmentTypeOptions' => [
+                ['value' => 'full_time', 'label' => 'Full Time'],
+                ['value' => 'part_time', 'label' => 'Part Time'],
+                ['value' => 'contract', 'label' => 'Contract'],
+                ['value' => 'seasonal', 'label' => 'Seasonal'],
+            ],
+            'positions' => Position::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'departments' => Department::where('is_active', true)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -354,5 +373,36 @@ class StaffController extends Controller
 
         return redirect()->route('staff.index')
             ->with('success', 'Staff member deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('first_name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('last_name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('email', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('employee_id', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('phone', 'like', '%' . $filters['search'] . '%');
+            });
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['employment_type'])) {
+            $query->where('employment_type', $filters['employment_type']);
+        }
+
+        if (!empty($filters['position_id'])) {
+            $query->where('position_id', $filters['position_id']);
+        }
+
+        if (!empty($filters['department_id'])) {
+            $query->where('department_id', $filters['department_id']);
+        }
+
+        return $query;
     }
 }

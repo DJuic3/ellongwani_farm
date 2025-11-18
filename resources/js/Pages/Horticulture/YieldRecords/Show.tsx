@@ -97,7 +97,7 @@ export default function Show({ yieldRecord }: Props) {
                             <div>
                                 <p className="text-sm font-medium text-muted-foreground">Yield per Area</p>
                                 <p className="text-lg">
-                                    {yieldRecord.yield_per_area.toFixed(2)} {yieldRecord.yield_unit}/{yieldRecord.area_unit}
+                                    {Number(yieldRecord.yield_per_area).toFixed(2)} {yieldRecord.yield_unit}/{yieldRecord.area_unit}
                                 </p>
                             </div>
                         )}
@@ -122,7 +122,7 @@ export default function Show({ yieldRecord }: Props) {
                                     Market Price
                                 </p>
                                 <p className="text-lg">
-                                    {yieldRecord.currency} {yieldRecord.market_price.toLocaleString()}
+                                    {yieldRecord.currency} {Number(yieldRecord.market_price).toLocaleString()}
                                 </p>
                             </div>
                         )}

@@ -42,14 +42,21 @@ class AnimalController extends Controller
             ]);
         }
         
-        $animals = Animal::where('farm_id', $farmId)
+        $filters = $request->only(['search', 'type', 'gender', 'status']);
+        
+        $baseQuery = Animal::where('farm_id', $farmId)
             ->with(['healthRecords' => function ($query) {
                 $query->latest()->limit(1);
-            }])
+            }]);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $animals = $filteredQuery
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_animals' => Animal::where('farm_id', $farmId)->count(),
             'active_animals' => Animal::where('farm_id', $farmId)->where('status', 'active')->count(),
@@ -74,6 +81,26 @@ class AnimalController extends Controller
         return Inertia::render('Livestock/Animals/Index', [
             'animals' => $animals,
             'stats' => $stats,
+            'filters' => $filters,
+            'typeOptions' => [
+                ['value' => 'cattle', 'label' => 'Cattle'],
+                ['value' => 'poultry', 'label' => 'Poultry'],
+                ['value' => 'goat', 'label' => 'Goat'],
+                ['value' => 'pig', 'label' => 'Pig'],
+                ['value' => 'sheep', 'label' => 'Sheep'],
+                ['value' => 'other', 'label' => 'Other'],
+            ],
+            'genderOptions' => [
+                ['value' => 'male', 'label' => 'Male'],
+                ['value' => 'female', 'label' => 'Female'],
+                ['value' => 'castrated', 'label' => 'Castrated'],
+            ],
+            'statusOptions' => [
+                ['value' => 'active', 'label' => 'Active'],
+                ['value' => 'sold', 'label' => 'Sold'],
+                ['value' => 'deceased', 'label' => 'Deceased'],
+                ['value' => 'transferred', 'label' => 'Transferred'],
+            ],
         ]);
     }
 
@@ -170,5 +197,31 @@ class AnimalController extends Controller
 
         return redirect()->route('animals.index')
             ->with('success', 'Animal deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('animal_id', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('breed', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('location', 'like', '%' . $filters['search'] . '%');
+            });
+        }
+
+        if (!empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        if (!empty($filters['gender'])) {
+            $query->where('gender', $filters['gender']);
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        return $query;
     }
 }

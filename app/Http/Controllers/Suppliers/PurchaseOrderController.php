@@ -46,8 +46,17 @@ class PurchaseOrderController extends Controller
             ->latest()
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_orders' => PurchaseOrder::where('farm_id', $farmId)->count(),
+            'pending_orders' => PurchaseOrder::where('farm_id', $farmId)->where('status', 'pending')->count(),
+            'completed_orders' => PurchaseOrder::where('farm_id', $farmId)->where('status', 'completed')->count(),
+            'cancelled_orders' => PurchaseOrder::where('farm_id', $farmId)->where('status', 'cancelled')->count(),
+        ];
+
         return Inertia::render('Suppliers/PurchaseOrders/Index', [
             'purchaseOrders' => $purchaseOrders,
+            'stats' => $stats,
         ]);
     }
 

@@ -41,14 +41,21 @@ class CropController extends Controller
             ]);
         }
         
-        $crops = Crop::where('farm_id', $farmId)
+        $filters = $request->only(['search', 'status', 'variety', 'location']);
+        
+        $baseQuery = Crop::where('farm_id', $farmId)
             ->with(['plantings' => function ($query) {
                 $query->latest()->limit(1);
-            }])
+            }]);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $crops = $filteredQuery
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_crops' => Crop::where('farm_id', $farmId)->count(),
             'by_status' => Crop::where('farm_id', $farmId)
@@ -56,7 +63,7 @@ class CropController extends Controller
                 ->groupBy('status')
                 ->pluck('count', 'status')
                 ->toArray(),
-            'total_area' => Crop::where('farm_id', $farmId)->sum('area'),
+            'total_area' => (float) (Crop::where('farm_id', $farmId)->sum('area') ?? 0),
             'active_crops' => Crop::where('farm_id', $farmId)
                 ->whereIn('status', ['planted', 'growing'])
                 ->count(),
@@ -65,6 +72,14 @@ class CropController extends Controller
         return Inertia::render('Horticulture/Crops/Index', [
             'crops' => $crops,
             'stats' => $stats,
+            'filters' => $filters,
+            'statusOptions' => [
+                ['value' => 'planned', 'label' => 'Planned'],
+                ['value' => 'planted', 'label' => 'Planted'],
+                ['value' => 'growing', 'label' => 'Growing'],
+                ['value' => 'harvested', 'label' => 'Harvested'],
+                ['value' => 'removed', 'label' => 'Removed'],
+            ],
         ]);
     }
 
@@ -160,5 +175,30 @@ class CropController extends Controller
 
         return redirect()->route('crops.index')
             ->with('success', 'Crop deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('variety', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('location', 'like', '%' . $filters['search'] . '%');
+            });
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['variety'])) {
+            $query->where('variety', 'like', '%' . $filters['variety'] . '%');
+        }
+
+        if (!empty($filters['location'])) {
+            $query->where('location', 'like', '%' . $filters['location'] . '%');
+        }
+
+        return $query;
     }
 }

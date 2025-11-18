@@ -17,6 +17,20 @@ class DatabaseSeeder extends Seeder
             PositionDepartmentSeeder::class,
             CurrencySeeder::class,
             InventoryItemSeeder::class,
+            AnimalSeeder::class,
+            AnimalHealthRecordSeeder::class,
+            BreedingRecordSeeder::class,
+            ProductionRecordSeeder::class,
+            WeightRecordSeeder::class,
+            CropSeeder::class,
+            CropPlantingSeeder::class,
+            SoilHealthRecordSeeder::class,
+            PestDiseaseRecordSeeder::class,
+            YieldRecordSeeder::class,
+            BudgetSeeder::class,
+            SupplierSeeder::class,
+            SupplierContractSeeder::class,
+            CustomerSeeder::class,
         ]);
     }
 }

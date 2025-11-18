@@ -1,10 +1,14 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, TrendingUp, TrendingDown, DollarSign, Activity, Calendar } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Plus, TrendingUp, TrendingDown, DollarSign, Activity, Calendar, Filter, Search } from 'lucide-react';
 import { PaginatedData } from '@/types';
+import { useState } from 'react';
 
 interface Transaction {
     id: number;
@@ -35,14 +39,64 @@ interface Stats {
     recent_transactions: number;
 }
 
+interface FilterOption {
+    value: string;
+    label: string;
+}
+
 interface Props {
     transactions: PaginatedData<Transaction>;
     summary: Summary;
     stats?: Stats;
     noFarm?: boolean;
+    filters?: {
+        search?: string;
+        type?: string;
+        category?: string;
+        from_date?: string;
+        to_date?: string;
+    };
+    typeOptions?: FilterOption[];
+    categoryOptions?: FilterOption[];
 }
 
-export default function Index({ transactions, summary, stats, noFarm }: Props) {
+export default function Index({ transactions, summary, stats, noFarm, filters = {}, typeOptions = [], categoryOptions = [] }: Props) {
+    const [localFilters, setLocalFilters] = useState({
+        search: filters.search || '',
+        type: filters.type || '',
+        category: filters.category || '',
+        from_date: filters.from_date || '',
+        to_date: filters.to_date || '',
+    });
+
+    const handleInputChange = (field: keyof typeof localFilters, value: string) => {
+        setLocalFilters((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    const applyFilters = () => {
+        router.get('/transactions', localFilters, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const resetFilters = () => {
+        const cleared = {
+            search: '',
+            type: '',
+            category: '',
+            from_date: '',
+            to_date: '',
+        };
+        setLocalFilters(cleared);
+        router.get('/transactions', {}, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
     return (
         <AuthenticatedLayout
             fullWidth
@@ -130,6 +184,102 @@ export default function Index({ transactions, summary, stats, noFarm }: Props) {
                             </Card>
                         </div>
                     )}
+
+                    {/* Filters */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Filter className="h-5 w-5" />
+                                Filters
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                                <div className="space-y-2">
+                                    <Label htmlFor="search">Search</Label>
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            id="search"
+                                            placeholder="Description, reference..."
+                                            value={localFilters.search}
+                                            onChange={(e) => handleInputChange('search', e.target.value)}
+                                            className="pl-9"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="type">Type</Label>
+                                    <Select
+                                        value={localFilters.type}
+                                        onValueChange={(value) => handleInputChange('type', value)}
+                                    >
+                                        <SelectTrigger id="type">
+                                            <SelectValue placeholder="All types" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All types</SelectItem>
+                                            {typeOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="category">Category</Label>
+                                    <Select
+                                        value={localFilters.category}
+                                        onValueChange={(value) => handleInputChange('category', value)}
+                                    >
+                                        <SelectTrigger id="category">
+                                            <SelectValue placeholder="All categories" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All categories</SelectItem>
+                                            {categoryOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="from_date">From Date</Label>
+                                    <Input
+                                        id="from_date"
+                                        type="date"
+                                        value={localFilters.from_date}
+                                        onChange={(e) => handleInputChange('from_date', e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="to_date">To Date</Label>
+                                    <Input
+                                        id="to_date"
+                                        type="date"
+                                        value={localFilters.to_date}
+                                        onChange={(e) => handleInputChange('to_date', e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="flex items-end gap-2">
+                                    <Button onClick={applyFilters} className="flex-1">
+                                        Apply
+                                    </Button>
+                                    <Button onClick={resetFilters} variant="outline">
+                                        Reset
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
 
                     {/* Transactions Table */}
                     <Card className="w-full">

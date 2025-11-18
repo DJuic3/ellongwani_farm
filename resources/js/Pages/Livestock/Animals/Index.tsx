@@ -4,8 +4,12 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2, Package, Activity, Users, TrendingUp } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Plus, Eye, Edit, Trash2, Package, Activity, Users, TrendingUp, Filter, Search } from 'lucide-react';
 import { PaginatedData } from '@/types';
+import { useState } from 'react';
 
 interface Animal {
     id: number;
@@ -27,17 +31,66 @@ interface Stats {
     by_status: Record<string, number>;
 }
 
+interface FilterOption {
+    value: string;
+    label: string;
+}
+
 interface Props {
     animals: PaginatedData<Animal>;
     stats?: Stats;
     noFarm?: boolean;
+    filters?: {
+        search?: string;
+        type?: string;
+        gender?: string;
+        status?: string;
+    };
+    typeOptions?: FilterOption[];
+    genderOptions?: FilterOption[];
+    statusOptions?: FilterOption[];
 }
 
-export default function Index({ animals, stats, noFarm }: Props) {
+export default function Index({ animals, stats, noFarm, filters = {}, typeOptions = [], genderOptions = [], statusOptions = [] }: Props) {
+    const [localFilters, setLocalFilters] = useState({
+        search: filters.search || '',
+        type: filters.type || '',
+        gender: filters.gender || '',
+        status: filters.status || '',
+    });
+
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this animal?')) {
             router.delete(`/animals/${id}`);
         }
+    };
+
+    const handleInputChange = (field: keyof typeof localFilters, value: string) => {
+        setLocalFilters((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    const applyFilters = () => {
+        router.get('/animals', localFilters, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const resetFilters = () => {
+        const cleared = {
+            search: '',
+            type: '',
+            gender: '',
+            status: '',
+        };
+        setLocalFilters(cleared);
+        router.get('/animals', {}, {
+            preserveScroll: true,
+            preserveState: true,
+        });
     };
 
     return (
@@ -130,6 +183,102 @@ export default function Index({ animals, stats, noFarm }: Props) {
                             </div>
                         </>
                     )}
+
+                    {/* Filters */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Filter className="h-5 w-5" />
+                                Filters
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+                                <div className="space-y-2">
+                                    <Label htmlFor="search">Search</Label>
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            id="search"
+                                            placeholder="Name, ID, breed..."
+                                            value={localFilters.search}
+                                            onChange={(e) => handleInputChange('search', e.target.value)}
+                                            className="pl-9"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="type">Type</Label>
+                                    <Select
+                                        value={localFilters.type}
+                                        onValueChange={(value) => handleInputChange('type', value)}
+                                    >
+                                        <SelectTrigger id="type">
+                                            <SelectValue placeholder="All types" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All types</SelectItem>
+                                            {typeOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="gender">Gender</Label>
+                                    <Select
+                                        value={localFilters.gender}
+                                        onValueChange={(value) => handleInputChange('gender', value)}
+                                    >
+                                        <SelectTrigger id="gender">
+                                            <SelectValue placeholder="All genders" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All genders</SelectItem>
+                                            {genderOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="status">Status</Label>
+                                    <Select
+                                        value={localFilters.status}
+                                        onValueChange={(value) => handleInputChange('status', value)}
+                                    >
+                                        <SelectTrigger id="status">
+                                            <SelectValue placeholder="All statuses" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All statuses</SelectItem>
+                                            {statusOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="flex items-end gap-2">
+                                    <Button onClick={applyFilters} className="flex-1">
+                                        Apply
+                                    </Button>
+                                    <Button onClick={resetFilters} variant="outline">
+                                        Reset
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
 
                     <Card className="w-full">
                         <CardHeader>

@@ -42,8 +42,20 @@ class AttendanceController extends Controller
             ->latest('attendance_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => AttendanceRecord::where('farm_id', $farmId)->count(),
+            'present' => AttendanceRecord::where('farm_id', $farmId)->where('status', 'present')->count(),
+            'absent' => AttendanceRecord::where('farm_id', $farmId)->where('status', 'absent')->count(),
+            'late' => AttendanceRecord::where('farm_id', $farmId)->where('status', 'late')->count(),
+            'recent_records' => AttendanceRecord::where('farm_id', $farmId)
+                ->where('attendance_date', '>=', now()->subDays(30))
+                ->count(),
+        ];
+
         return Inertia::render('Staff/Attendance/Index', [
             'attendance' => $attendance,
+            'stats' => $stats,
         ]);
     }
 

@@ -37,12 +37,19 @@ class PestDiseaseController extends Controller
             ]);
         }
         
-        $pestDiseaseRecords = PestDiseaseRecord::where('farm_id', $farmId)
-            ->with(['crop', 'recordedBy'])
+        $filters = $request->only(['search', 'crop_id', 'type', 'severity', 'status', 'from_date', 'to_date']);
+        
+        $baseQuery = PestDiseaseRecord::where('farm_id', $farmId)
+            ->with(['crop', 'recordedBy']);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $pestDiseaseRecords = $filteredQuery
             ->latest('record_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_records' => PestDiseaseRecord::where('farm_id', $farmId)->count(),
             'by_type' => PestDiseaseRecord::where('farm_id', $farmId)
@@ -63,6 +70,25 @@ class PestDiseaseController extends Controller
         return Inertia::render('Horticulture/PestDisease/Index', [
             'pestDiseaseRecords' => $pestDiseaseRecords,
             'stats' => $stats,
+            'filters' => $filters,
+            'crops' => Crop::where('farm_id', $farmId)->get(['id', 'name']),
+            'typeOptions' => [
+                ['value' => 'pest', 'label' => 'Pest'],
+                ['value' => 'disease', 'label' => 'Disease'],
+                ['value' => 'weed', 'label' => 'Weed'],
+            ],
+            'severityOptions' => [
+                ['value' => 'low', 'label' => 'Low'],
+                ['value' => 'medium', 'label' => 'Medium'],
+                ['value' => 'high', 'label' => 'High'],
+                ['value' => 'critical', 'label' => 'Critical'],
+            ],
+            'statusOptions' => [
+                ['value' => 'detected', 'label' => 'Detected'],
+                ['value' => 'treated', 'label' => 'Treated'],
+                ['value' => 'resolved', 'label' => 'Resolved'],
+                ['value' => 'ongoing', 'label' => 'Ongoing'],
+            ],
         ]);
     }
 
@@ -171,5 +197,41 @@ class PestDiseaseController extends Controller
 
         return redirect()->route('pest-disease.index')
             ->with('success', 'Pest/Disease record deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->whereHas('crop', function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%');
+            })->orWhere('name', 'like', '%' . $filters['search'] . '%')
+              ->orWhere('location', 'like', '%' . $filters['search'] . '%');
+        }
+
+        if (!empty($filters['crop_id'])) {
+            $query->where('crop_id', $filters['crop_id']);
+        }
+
+        if (!empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        if (!empty($filters['severity'])) {
+            $query->where('severity', $filters['severity']);
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['from_date'])) {
+            $query->where('record_date', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->where('record_date', '<=', $filters['to_date']);
+        }
+
+        return $query;
     }
 }

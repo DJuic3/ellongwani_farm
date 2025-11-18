@@ -42,8 +42,22 @@ class LeaveController extends Controller
             ->latest('start_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => LeaveRecord::where('farm_id', $farmId)->count(),
+            'pending' => LeaveRecord::where('farm_id', $farmId)->where('status', 'pending')->count(),
+            'approved' => LeaveRecord::where('farm_id', $farmId)->where('status', 'approved')->count(),
+            'rejected' => LeaveRecord::where('farm_id', $farmId)->where('status', 'rejected')->count(),
+            'by_type' => LeaveRecord::where('farm_id', $farmId)
+                ->selectRaw('leave_type, count(*) as count')
+                ->groupBy('leave_type')
+                ->pluck('count', 'leave_type')
+                ->toArray(),
+        ];
+
         return Inertia::render('Staff/Leave/Index', [
             'leaveRecords' => $leaveRecords,
+            'stats' => $stats,
         ]);
     }
 

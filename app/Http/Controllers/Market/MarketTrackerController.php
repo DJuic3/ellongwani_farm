@@ -40,8 +40,17 @@ class MarketTrackerController extends Controller
             ->latest('tracking_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => MarketTracker::where('farm_id', $farmId)->count(),
+            'recent_records' => MarketTracker::where('farm_id', $farmId)
+                ->where('tracking_date', '>=', now()->subDays(30))
+                ->count(),
+        ];
+
         return Inertia::render('MarketTrackers/Index', [
             'marketTrackers' => $marketTrackers,
+            'stats' => $stats,
         ]);
     }
 

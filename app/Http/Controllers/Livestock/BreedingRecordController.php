@@ -38,12 +38,19 @@ class BreedingRecordController extends Controller
             ]);
         }
         
-        $breedingRecords = BreedingRecord::where('farm_id', $farmId)
-            ->with(['femaleAnimal', 'maleAnimal'])
+        $filters = $request->only(['search', 'breeding_method', 'pregnancy_status', 'from_date', 'to_date']);
+        
+        $baseQuery = BreedingRecord::where('farm_id', $farmId)
+            ->with(['femaleAnimal', 'maleAnimal']);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $breedingRecords = $filteredQuery
             ->latest('breeding_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_records' => BreedingRecord::where('farm_id', $farmId)->count(),
             'pregnant' => BreedingRecord::where('farm_id', $farmId)
@@ -60,6 +67,18 @@ class BreedingRecordController extends Controller
         return Inertia::render('Livestock/BreedingRecords/Index', [
             'breedingRecords' => $breedingRecords,
             'stats' => $stats,
+            'filters' => $filters,
+            'breedingMethodOptions' => [
+                ['value' => 'natural', 'label' => 'Natural'],
+                ['value' => 'artificial_insemination', 'label' => 'Artificial Insemination'],
+                ['value' => 'embryo_transfer', 'label' => 'Embryo Transfer'],
+            ],
+            'pregnancyStatusOptions' => [
+                ['value' => 'pregnant', 'label' => 'Pregnant'],
+                ['value' => 'not_pregnant', 'label' => 'Not Pregnant'],
+                ['value' => 'aborted', 'label' => 'Aborted'],
+                ['value' => 'unknown', 'label' => 'Unknown'],
+            ],
         ]);
     }
 
@@ -156,5 +175,36 @@ class BreedingRecordController extends Controller
 
         return redirect()->route('breeding-records.index')
             ->with('success', 'Breeding record deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->whereHas('femaleAnimal', function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('animal_id', 'like', '%' . $filters['search'] . '%');
+            })->orWhereHas('maleAnimal', function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('animal_id', 'like', '%' . $filters['search'] . '%');
+            });
+        }
+
+        if (!empty($filters['breeding_method'])) {
+            $query->where('breeding_method', $filters['breeding_method']);
+        }
+
+        if (!empty($filters['pregnancy_status'])) {
+            $query->where('pregnancy_status', $filters['pregnancy_status']);
+        }
+
+        if (!empty($filters['from_date'])) {
+            $query->where('breeding_date', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->where('breeding_date', '<=', $filters['to_date']);
+        }
+
+        return $query;
     }
 }

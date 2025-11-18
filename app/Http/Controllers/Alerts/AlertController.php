@@ -41,8 +41,17 @@ class AlertController extends Controller
             ->latest()
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_alerts' => Alert::where('farm_id', $farmId)->count(),
+            'active_alerts' => Alert::where('farm_id', $farmId)->where('status', 'active')->count(),
+            'acknowledged_alerts' => Alert::where('farm_id', $farmId)->where('status', 'acknowledged')->count(),
+            'resolved_alerts' => Alert::where('farm_id', $farmId)->where('status', 'resolved')->count(),
+        ];
+
         return Inertia::render('Alerts/Index', [
             'alerts' => $alerts,
+            'stats' => $stats,
         ]);
     }
 

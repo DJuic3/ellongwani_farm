@@ -3,8 +3,12 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2, Utensils, Package, TrendingUp, Calendar } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Plus, Eye, Edit, Trash2, Utensils, Package, TrendingUp, Calendar, Filter, Search } from 'lucide-react';
 import { PaginatedData } from '@/types';
+import { useState } from 'react';
 
 interface FeedingRecord {
     id: number;
@@ -23,17 +27,64 @@ interface Stats {
     recent_records: number;
 }
 
+interface FilterOption {
+    value: string;
+    label: string;
+}
+
 interface Props {
     feedingRecords: PaginatedData<FeedingRecord>;
     stats?: Stats;
     noFarm?: boolean;
+    filters?: {
+        search?: string;
+        feed_type?: string;
+        from_date?: string;
+        to_date?: string;
+    };
+    feedTypeOptions?: FilterOption[];
 }
 
-export default function Index({ feedingRecords, stats, noFarm }: Props) {
+export default function Index({ feedingRecords, stats, noFarm, filters = {}, feedTypeOptions = [] }: Props) {
+    const [localFilters, setLocalFilters] = useState({
+        search: filters.search || '',
+        feed_type: filters.feed_type || '',
+        from_date: filters.from_date || '',
+        to_date: filters.to_date || '',
+    });
+
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this feeding record?')) {
             router.delete(`/feeding-records/${id}`);
         }
+    };
+
+    const handleInputChange = (field: keyof typeof localFilters, value: string) => {
+        setLocalFilters((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    const applyFilters = () => {
+        router.get('/feeding-records', localFilters, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const resetFilters = () => {
+        const cleared = {
+            search: '',
+            feed_type: '',
+            from_date: '',
+            to_date: '',
+        };
+        setLocalFilters(cleared);
+        router.get('/feeding-records', {}, {
+            preserveScroll: true,
+            preserveState: true,
+        });
     };
 
     return (
@@ -119,6 +170,82 @@ export default function Index({ feedingRecords, stats, noFarm }: Props) {
                             </Card>
                         </div>
                     )}
+
+                    {/* Filters */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Filter className="h-5 w-5" />
+                                Filters
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+                                <div className="space-y-2">
+                                    <Label htmlFor="search">Search</Label>
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            id="search"
+                                            placeholder="Animal name, ID, feed type..."
+                                            value={localFilters.search}
+                                            onChange={(e) => handleInputChange('search', e.target.value)}
+                                            className="pl-9"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="feed_type">Feed Type</Label>
+                                    <Select
+                                        value={localFilters.feed_type}
+                                        onValueChange={(value) => handleInputChange('feed_type', value)}
+                                    >
+                                        <SelectTrigger id="feed_type">
+                                            <SelectValue placeholder="All feed types" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All feed types</SelectItem>
+                                            {feedTypeOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="from_date">From Date</Label>
+                                    <Input
+                                        id="from_date"
+                                        type="date"
+                                        value={localFilters.from_date}
+                                        onChange={(e) => handleInputChange('from_date', e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="to_date">To Date</Label>
+                                    <Input
+                                        id="to_date"
+                                        type="date"
+                                        value={localFilters.to_date}
+                                        onChange={(e) => handleInputChange('to_date', e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="flex items-end gap-2">
+                                    <Button onClick={applyFilters} className="flex-1">
+                                        Apply
+                                    </Button>
+                                    <Button onClick={resetFilters} variant="outline">
+                                        Reset
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
 
                     <Card className="w-full">
                         <CardHeader>

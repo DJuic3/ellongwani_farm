@@ -37,12 +37,19 @@ class PlantingController extends Controller
             ]);
         }
         
-        $plantings = CropPlanting::where('farm_id', $farmId)
-            ->with(['crop', 'plantedBy'])
+        $filters = $request->only(['search', 'crop_id', 'planting_method', 'from_date', 'to_date']);
+        
+        $baseQuery = CropPlanting::where('farm_id', $farmId)
+            ->with(['crop', 'plantedBy']);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $plantings = $filteredQuery
             ->latest('planting_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_plantings' => CropPlanting::where('farm_id', $farmId)->count(),
             'recent_plantings' => CropPlanting::where('farm_id', $farmId)
@@ -58,9 +65,21 @@ class PlantingController extends Controller
                 ->count(),
         ];
 
+        // Get unique planting methods for filter dropdown
+        $plantingMethods = CropPlanting::where('farm_id', $farmId)
+            ->distinct()
+            ->pluck('planting_method')
+            ->filter()
+            ->map(fn($method) => ['value' => $method, 'label' => $method])
+            ->values()
+            ->toArray();
+
         return Inertia::render('Horticulture/Plantings/Index', [
             'plantings' => $plantings,
             'stats' => $stats,
+            'filters' => $filters,
+            'crops' => Crop::where('farm_id', $farmId)->get(['id', 'name']),
+            'plantingMethodOptions' => $plantingMethods,
         ]);
     }
 
@@ -159,5 +178,33 @@ class PlantingController extends Controller
 
         return redirect()->route('plantings.index')
             ->with('success', 'Planting record deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->whereHas('crop', function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%');
+            })->orWhere('seed_variety', 'like', '%' . $filters['search'] . '%')
+              ->orWhere('planting_method', 'like', '%' . $filters['search'] . '%');
+        }
+
+        if (!empty($filters['crop_id'])) {
+            $query->where('crop_id', $filters['crop_id']);
+        }
+
+        if (!empty($filters['planting_method'])) {
+            $query->where('planting_method', $filters['planting_method']);
+        }
+
+        if (!empty($filters['from_date'])) {
+            $query->where('planting_date', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->where('planting_date', '<=', $filters['to_date']);
+        }
+
+        return $query;
     }
 }

@@ -36,12 +36,39 @@ class CustomerController extends Controller
             ]);
         }
         
-        $customers = Customer::where('farm_id', $farmId)
+        $filters = $request->only(['search', 'customer_type', 'is_active']);
+        
+        $baseQuery = Customer::where('farm_id', $farmId);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $customers = $filteredQuery
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
+
+        // Calculate stats from base query (unfiltered)
+        $stats = [
+            'total_customers' => Customer::where('farm_id', $farmId)->count(),
+            'active_customers' => Customer::where('farm_id', $farmId)->where('is_active', true)->count(),
+            'inactive_customers' => Customer::where('farm_id', $farmId)->where('is_active', false)->count(),
+        ];
 
         return Inertia::render('Customers/Index', [
             'customers' => $customers,
+            'stats' => $stats,
+            'filters' => $filters,
+            'customerTypeOptions' => [
+                ['value' => 'individual', 'label' => 'Individual'],
+                ['value' => 'business', 'label' => 'Business'],
+                ['value' => 'wholesale', 'label' => 'Wholesale'],
+                ['value' => 'retail', 'label' => 'Retail'],
+                ['value' => 'export', 'label' => 'Export'],
+            ],
+            'statusOptions' => [
+                ['value' => '1', 'label' => 'Active'],
+                ['value' => '0', 'label' => 'Inactive'],
+            ],
         ]);
     }
 
@@ -134,5 +161,27 @@ class CustomerController extends Controller
 
         return redirect()->route('customers.index')
             ->with('success', 'Customer deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('contact_person', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('email', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('phone', 'like', '%' . $filters['search'] . '%');
+            });
+        }
+
+        if (!empty($filters['customer_type'])) {
+            $query->where('customer_type', $filters['customer_type']);
+        }
+
+        if (isset($filters['is_active']) && $filters['is_active'] !== '') {
+            $query->where('is_active', $filters['is_active'] === '1');
+        }
+
+        return $query;
     }
 }

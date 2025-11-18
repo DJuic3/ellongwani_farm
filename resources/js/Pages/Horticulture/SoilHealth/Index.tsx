@@ -99,7 +99,7 @@ export default function Index({ soilRecords, stats, noFarm }: Props) {
                                     <CardDescription className="text-purple-100">Average pH</CardDescription>
                                     <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
                                         <Activity className="h-6 w-6" />
-                                        {stats.avg_ph ? stats.avg_ph.toFixed(1) : 'N/A'}
+                                        {stats.avg_ph ? Number(stats.avg_ph).toFixed(1) : 'N/A'}
                                     </CardTitle>
                                 </CardHeader>
                             </Card>
@@ -109,7 +109,7 @@ export default function Index({ soilRecords, stats, noFarm }: Props) {
                                     <CardDescription className="text-emerald-100">Avg Organic Matter</CardDescription>
                                     <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
                                         <TrendingUp className="h-6 w-6" />
-                                        {stats.avg_organic_matter ? stats.avg_organic_matter.toFixed(1) : 'N/A'}%
+                                        {stats.avg_organic_matter ? Number(stats.avg_organic_matter).toFixed(1) : 'N/A'}%
                                     </CardTitle>
                                 </CardHeader>
                             </Card>

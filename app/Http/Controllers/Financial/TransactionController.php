@@ -49,12 +49,19 @@ class TransactionController extends Controller
             ]);
         }
         
-        $transactions = Transaction::where('farm_id', $farmId)
-            ->with(['financialAccount', 'supplier', 'customer'])
+        $filters = $request->only(['search', 'type', 'category', 'from_date', 'to_date']);
+        
+        $baseQuery = Transaction::where('farm_id', $farmId)
+            ->with(['financialAccount', 'supplier', 'customer']);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $transactions = $filteredQuery
             ->latest('transaction_date')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $summary = $this->financialService->getFinancialSummary($farmId);
         $stats = [
             'total_transactions' => Transaction::where('farm_id', $farmId)->count(),
@@ -71,10 +78,26 @@ class TransactionController extends Controller
                 ->count(),
         ];
 
+        // Get unique categories for filter dropdown
+        $categories = Transaction::where('farm_id', $farmId)
+            ->distinct()
+            ->pluck('category')
+            ->filter()
+            ->map(fn($cat) => ['value' => $cat, 'label' => $cat])
+            ->values()
+            ->toArray();
+
         return Inertia::render('Financial/Transactions/Index', [
             'transactions' => $transactions,
             'summary' => $summary,
             'stats' => $stats,
+            'filters' => $filters,
+            'typeOptions' => [
+                ['value' => 'income', 'label' => 'Income'],
+                ['value' => 'expense', 'label' => 'Expense'],
+                ['value' => 'transfer', 'label' => 'Transfer'],
+            ],
+            'categoryOptions' => $categories,
         ]);
     }
 
@@ -127,5 +150,39 @@ class TransactionController extends Controller
 
         return redirect()->route('transactions.index')
             ->with('success', 'Transaction created successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('description', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('reference_number', 'like', '%' . $filters['search'] . '%')
+                  ->orWhereHas('supplier', function ($sq) use ($filters) {
+                      $sq->where('name', 'like', '%' . $filters['search'] . '%');
+                  })
+                  ->orWhereHas('customer', function ($cq) use ($filters) {
+                      $cq->where('name', 'like', '%' . $filters['search'] . '%');
+                  });
+            });
+        }
+
+        if (!empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        if (!empty($filters['category'])) {
+            $query->where('category', $filters['category']);
+        }
+
+        if (!empty($filters['from_date'])) {
+            $query->where('transaction_date', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->where('transaction_date', '<=', $filters['to_date']);
+        }
+
+        return $query;
     }
 }

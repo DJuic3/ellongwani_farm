@@ -61,10 +61,14 @@ export default function ReportsIndex({
     if (noFarm) {
         return (
             <AuthenticatedLayout
+                fullWidth
                 header={
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Reports & Analytics
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Reports & Analytics</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Reports & Analytics
+                        </h2>
+                    </div>
                 }
             >
                 <Head title="Reports" />
@@ -115,15 +119,19 @@ export default function ReportsIndex({
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    Reports & Analytics
-                </h2>
+                <div>
+                    <p className="text-xs uppercase tracking-wide text-gray-500">Reports & Analytics</p>
+                    <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                        Reports & Analytics
+                    </h2>
+                </div>
             }
         >
             <Head title="Reports & Analytics" />
 
-            <div className="space-y-6">
+            <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                     {/* Summary Cards */}
                     <div className="grid gap-4 md:grid-cols-4">
                         <Card>

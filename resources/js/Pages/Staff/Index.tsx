@@ -3,9 +3,13 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2, Users, Clock, Award, TrendingUp, UserCheck, UserX, DollarSign, Calendar } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Plus, Eye, Edit, Trash2, Users, Clock, Award, TrendingUp, UserCheck, UserX, DollarSign, Calendar, Filter, Search } from 'lucide-react';
 import { PaginatedData } from '@/types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { useState } from 'react';
 
 interface Position {
     id: number;
@@ -51,12 +55,28 @@ interface BreakdownItem {
     count: number;
 }
 
+interface FilterOption {
+    value: string;
+    label: string;
+}
+
 interface Props {
     staff: PaginatedData<Staff>;
     stats?: StaffStats;
     employmentBreakdown?: BreakdownItem[];
     departmentBreakdown?: BreakdownItem[];
     noFarm?: boolean;
+    filters?: {
+        search?: string;
+        status?: string;
+        employment_type?: string;
+        position_id?: string;
+        department_id?: string;
+    };
+    statusOptions?: FilterOption[];
+    employmentTypeOptions?: FilterOption[];
+    positions?: Position[];
+    departments?: Department[];
 }
 
 const formatNumber = (value?: number) => {
@@ -79,11 +99,53 @@ export default function Index({
     employmentBreakdown = [],
     departmentBreakdown = [],
     noFarm,
+    filters = {},
+    statusOptions = [],
+    employmentTypeOptions = [],
+    positions = [],
+    departments = [],
 }: Props) {
+    const [localFilters, setLocalFilters] = useState({
+        search: filters.search || '',
+        status: filters.status || '',
+        employment_type: filters.employment_type || '',
+        position_id: filters.position_id || '',
+        department_id: filters.department_id || '',
+    });
+
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this staff member?')) {
             router.delete(`/staff/${id}`);
         }
+    };
+
+    const handleInputChange = (field: keyof typeof localFilters, value: string) => {
+        setLocalFilters((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    const applyFilters = () => {
+        router.get('/staff', localFilters, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const resetFilters = () => {
+        const cleared = {
+            search: '',
+            status: '',
+            employment_type: '',
+            position_id: '',
+            department_id: '',
+        };
+        setLocalFilters(cleared);
+        router.get('/staff', {}, {
+            preserveScroll: true,
+            preserveState: true,
+        });
     };
 
     const COLORS = ['#6366F1', '#22C55E', '#F97316', '#14B8A6', '#EC4899', '#8B5CF6'];
@@ -247,6 +309,122 @@ export default function Index({
                             )}
                         </div>
                     )}
+
+                    {/* Filters */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Filter className="h-5 w-5" />
+                                Filters
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                                <div className="space-y-2">
+                                    <Label htmlFor="search">Search</Label>
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            id="search"
+                                            placeholder="Name, email, ID, phone..."
+                                            value={localFilters.search}
+                                            onChange={(e) => handleInputChange('search', e.target.value)}
+                                            className="pl-9"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="status">Status</Label>
+                                    <Select
+                                        value={localFilters.status}
+                                        onValueChange={(value) => handleInputChange('status', value)}
+                                    >
+                                        <SelectTrigger id="status">
+                                            <SelectValue placeholder="All statuses" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All statuses</SelectItem>
+                                            {statusOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="employment_type">Employment Type</Label>
+                                    <Select
+                                        value={localFilters.employment_type}
+                                        onValueChange={(value) => handleInputChange('employment_type', value)}
+                                    >
+                                        <SelectTrigger id="employment_type">
+                                            <SelectValue placeholder="All types" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All types</SelectItem>
+                                            {employmentTypeOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="position_id">Position</Label>
+                                    <Select
+                                        value={localFilters.position_id}
+                                        onValueChange={(value) => handleInputChange('position_id', value)}
+                                    >
+                                        <SelectTrigger id="position_id">
+                                            <SelectValue placeholder="All positions" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All positions</SelectItem>
+                                            {positions.map((position) => (
+                                                <SelectItem key={position.id} value={String(position.id)}>
+                                                    {position.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="department_id">Department</Label>
+                                    <Select
+                                        value={localFilters.department_id}
+                                        onValueChange={(value) => handleInputChange('department_id', value)}
+                                    >
+                                        <SelectTrigger id="department_id">
+                                            <SelectValue placeholder="All departments" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All departments</SelectItem>
+                                            {departments.map((department) => (
+                                                <SelectItem key={department.id} value={String(department.id)}>
+                                                    {department.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="flex items-end gap-2">
+                                    <Button onClick={applyFilters} className="flex-1">
+                                        Apply
+                                    </Button>
+                                    <Button onClick={resetFilters} variant="outline">
+                                        Reset
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
 
                     {/* Staff Table */}
                     <Card>

@@ -38,15 +38,22 @@ class PaymentController extends Controller
             ]);
         }
         
-        $payments = Payment::where('farm_id', $farmId)
-            ->with(['invoice', 'financialAccount'])
+        $filters = $request->only(['search', 'payment_method', 'status', 'from_date', 'to_date']);
+        
+        $baseQuery = Payment::where('farm_id', $farmId)
+            ->with(['invoice', 'financialAccount']);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $payments = $filteredQuery
             ->latest('payment_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_payments' => Payment::where('farm_id', $farmId)->count(),
-            'total_amount' => Payment::where('farm_id', $farmId)->sum('amount'),
+            'total_amount' => (float) (Payment::where('farm_id', $farmId)->sum('amount') ?? 0),
             'completed_payments' => Payment::where('farm_id', $farmId)
                 ->where('status', 'completed')
                 ->count(),
@@ -63,6 +70,23 @@ class PaymentController extends Controller
         return Inertia::render('Financial/Payments/Index', [
             'payments' => $payments,
             'stats' => $stats,
+            'filters' => $filters,
+            'paymentMethodOptions' => [
+                ['value' => 'cash', 'label' => 'Cash'],
+                ['value' => 'check', 'label' => 'Check'],
+                ['value' => 'card', 'label' => 'Card'],
+                ['value' => 'bank_transfer', 'label' => 'Bank Transfer'],
+                ['value' => 'mobile_money', 'label' => 'Mobile Money'],
+                ['value' => 'stripe', 'label' => 'Stripe'],
+                ['value' => 'paypal', 'label' => 'PayPal'],
+                ['value' => 'other', 'label' => 'Other'],
+            ],
+            'statusOptions' => [
+                ['value' => 'pending', 'label' => 'Pending'],
+                ['value' => 'completed', 'label' => 'Completed'],
+                ['value' => 'failed', 'label' => 'Failed'],
+                ['value' => 'refunded', 'label' => 'Refunded'],
+            ],
         ]);
     }
 
@@ -161,5 +185,36 @@ class PaymentController extends Controller
 
         return redirect()->route('payments.index')
             ->with('success', 'Payment deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('reference_number', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('transaction_id', 'like', '%' . $filters['search'] . '%')
+                  ->orWhereHas('invoice', function ($iq) use ($filters) {
+                      $iq->where('invoice_number', 'like', '%' . $filters['search'] . '%');
+                  });
+            });
+        }
+
+        if (!empty($filters['payment_method'])) {
+            $query->where('payment_method', $filters['payment_method']);
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['from_date'])) {
+            $query->where('payment_date', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->where('payment_date', '<=', $filters['to_date']);
+        }
+
+        return $query;
     }
 }

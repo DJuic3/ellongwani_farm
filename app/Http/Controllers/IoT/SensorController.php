@@ -43,8 +43,21 @@ class SensorController extends Controller
             ->latest()
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_sensors' => IoTSensor::where('farm_id', $farmId)->count(),
+            'active_sensors' => IoTSensor::where('farm_id', $farmId)->where('status', 'active')->count(),
+            'inactive_sensors' => IoTSensor::where('farm_id', $farmId)->where('status', 'inactive')->count(),
+            'by_type' => IoTSensor::where('farm_id', $farmId)
+                ->selectRaw('sensor_type, count(*) as count')
+                ->groupBy('sensor_type')
+                ->pluck('count', 'sensor_type')
+                ->toArray(),
+        ];
+
         return Inertia::render('IoTSensors/Index', [
             'sensors' => $sensors,
+            'stats' => $stats,
         ]);
     }
 

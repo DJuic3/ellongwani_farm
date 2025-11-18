@@ -46,13 +46,13 @@ class YieldController extends Controller
         // Calculate stats
         $stats = [
             'total_records' => YieldRecord::where('farm_id', $farmId)->count(),
-            'total_yield' => YieldRecord::where('farm_id', $farmId)->sum('yield_quantity'),
+            'total_yield' => (float) (YieldRecord::where('farm_id', $farmId)->sum('yield_quantity') ?? 0),
             'recent_records' => YieldRecord::where('farm_id', $farmId)
                 ->where('harvest_date', '>=', now()->subDays(30))
                 ->count(),
-            'avg_yield_per_area' => YieldRecord::where('farm_id', $farmId)
+            'avg_yield_per_area' => (float) (YieldRecord::where('farm_id', $farmId)
                 ->whereNotNull('yield_per_area')
-                ->avg('yield_per_area'),
+                ->avg('yield_per_area') ?? 0),
         ];
 
         return Inertia::render('Horticulture/YieldRecords/Index', [

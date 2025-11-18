@@ -101,7 +101,7 @@ export default function Index({ yieldRecords, stats, noFarm }: Props) {
                                     <CardDescription className="text-purple-100">Avg Yield/Area</CardDescription>
                                     <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
                                         <DollarSign className="h-6 w-6" />
-                                        {stats.avg_yield_per_area ? stats.avg_yield_per_area.toFixed(2) : 'N/A'}
+                                        {stats.avg_yield_per_area ? Number(stats.avg_yield_per_area).toFixed(2) : 'N/A'}
                                     </CardTitle>
                                 </CardHeader>
                             </Card>
@@ -157,7 +157,7 @@ export default function Index({ yieldRecords, stats, noFarm }: Props) {
                                                     {record.area_harvested ? `${record.area_harvested} ha` : '-'}
                                                 </TableCell>
                                                 <TableCell>
-                                                    {record.yield_per_area ? `${record.yield_per_area.toFixed(2)} ${record.yield_unit}/ha` : '-'}
+                                                    {record.yield_per_area ? `${Number(record.yield_per_area).toFixed(2)} ${record.yield_unit}/ha` : '-'}
                                                 </TableCell>
                                                 <TableCell>
                                                     {record.market_price ? `${record.currency} ${record.market_price.toLocaleString()}` : '-'}

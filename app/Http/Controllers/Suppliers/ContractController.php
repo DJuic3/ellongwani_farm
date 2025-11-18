@@ -43,8 +43,17 @@ class ContractController extends Controller
             ->latest()
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_contracts' => SupplierContract::where('farm_id', $farmId)->count(),
+            'active_contracts' => SupplierContract::where('farm_id', $farmId)->where('status', 'active')->count(),
+            'expired_contracts' => SupplierContract::where('farm_id', $farmId)->where('status', 'expired')->count(),
+            'draft_contracts' => SupplierContract::where('farm_id', $farmId)->where('status', 'draft')->count(),
+        ];
+
         return Inertia::render('Suppliers/Contracts/Index', [
             'contracts' => $contracts,
+            'stats' => $stats,
         ]);
     }
 

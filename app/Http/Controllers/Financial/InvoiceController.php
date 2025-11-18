@@ -39,15 +39,22 @@ class InvoiceController extends Controller
             ]);
         }
         
-        $invoices = Invoice::where('farm_id', $farmId)
-            ->with(['customer', 'supplier'])
+        $filters = $request->only(['search', 'type', 'status', 'from_date', 'to_date']);
+        
+        $baseQuery = Invoice::where('farm_id', $farmId)
+            ->with(['customer', 'supplier']);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $invoices = $filteredQuery
             ->latest('invoice_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_invoices' => Invoice::where('farm_id', $farmId)->count(),
-            'total_amount' => Invoice::where('farm_id', $farmId)->sum('total_amount'),
+            'total_amount' => (float) (Invoice::where('farm_id', $farmId)->sum('total_amount') ?? 0),
             'paid_invoices' => Invoice::where('farm_id', $farmId)
                 ->where('status', 'paid')
                 ->count(),
@@ -64,6 +71,19 @@ class InvoiceController extends Controller
         return Inertia::render('Financial/Invoices/Index', [
             'invoices' => $invoices,
             'stats' => $stats,
+            'filters' => $filters,
+            'typeOptions' => [
+                ['value' => 'sales', 'label' => 'Sales'],
+                ['value' => 'purchase', 'label' => 'Purchase'],
+            ],
+            'statusOptions' => [
+                ['value' => 'draft', 'label' => 'Draft'],
+                ['value' => 'sent', 'label' => 'Sent'],
+                ['value' => 'paid', 'label' => 'Paid'],
+                ['value' => 'partial', 'label' => 'Partial'],
+                ['value' => 'overdue', 'label' => 'Overdue'],
+                ['value' => 'cancelled', 'label' => 'Cancelled'],
+            ],
         ]);
     }
 
@@ -174,5 +194,38 @@ class InvoiceController extends Controller
 
         return redirect()->route('invoices.index')
             ->with('success', 'Invoice deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('invoice_number', 'like', '%' . $filters['search'] . '%')
+                  ->orWhereHas('customer', function ($cq) use ($filters) {
+                      $cq->where('name', 'like', '%' . $filters['search'] . '%');
+                  })
+                  ->orWhereHas('supplier', function ($sq) use ($filters) {
+                      $sq->where('name', 'like', '%' . $filters['search'] . '%');
+                  });
+            });
+        }
+
+        if (!empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['from_date'])) {
+            $query->where('invoice_date', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->where('invoice_date', '<=', $filters['to_date']);
+        }
+
+        return $query;
     }
 }

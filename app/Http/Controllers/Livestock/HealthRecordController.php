@@ -38,12 +38,19 @@ class HealthRecordController extends Controller
             ]);
         }
         
-        $healthRecords = AnimalHealthRecord::where('farm_id', $farmId)
-            ->with(['animal', 'veterinarian'])
+        $filters = $request->only(['search', 'health_status', 'from_date', 'to_date']);
+        
+        $baseQuery = AnimalHealthRecord::where('farm_id', $farmId)
+            ->with(['animal', 'veterinarian']);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $healthRecords = $filteredQuery
             ->latest('record_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_records' => AnimalHealthRecord::where('farm_id', $farmId)->count(),
             'by_status' => AnimalHealthRecord::where('farm_id', $farmId)
@@ -54,14 +61,22 @@ class HealthRecordController extends Controller
             'recent_records' => AnimalHealthRecord::where('farm_id', $farmId)
                 ->where('record_date', '>=', now()->subDays(30))
                 ->count(),
-            'total_cost' => AnimalHealthRecord::where('farm_id', $farmId)
+            'total_cost' => (float) (AnimalHealthRecord::where('farm_id', $farmId)
                 ->whereNotNull('cost')
-                ->sum('cost'),
+                ->sum('cost') ?? 0),
         ];
 
         return Inertia::render('Livestock/HealthRecords/Index', [
             'healthRecords' => $healthRecords,
             'stats' => $stats,
+            'filters' => $filters,
+            'healthStatusOptions' => [
+                ['value' => 'healthy', 'label' => 'Healthy'],
+                ['value' => 'sick', 'label' => 'Sick'],
+                ['value' => 'injured', 'label' => 'Injured'],
+                ['value' => 'recovering', 'label' => 'Recovering'],
+                ['value' => 'quarantine', 'label' => 'Quarantine'],
+            ],
         ]);
     }
 
@@ -169,5 +184,29 @@ class HealthRecordController extends Controller
 
         return redirect()->route('health-records.index')
             ->with('success', 'Health record deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->whereHas('animal', function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('animal_id', 'like', '%' . $filters['search'] . '%');
+            })->orWhere('condition', 'like', '%' . $filters['search'] . '%');
+        }
+
+        if (!empty($filters['health_status'])) {
+            $query->where('health_status', $filters['health_status']);
+        }
+
+        if (!empty($filters['from_date'])) {
+            $query->where('record_date', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->where('record_date', '<=', $filters['to_date']);
+        }
+
+        return $query;
     }
 }

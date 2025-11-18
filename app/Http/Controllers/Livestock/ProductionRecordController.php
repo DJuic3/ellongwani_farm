@@ -38,15 +38,21 @@ class ProductionRecordController extends Controller
             ]);
         }
         
-        $productionRecords = ProductionRecord::where('farm_id', $farmId)
+        $filters = $request->only(['search', 'production_type', 'from_date', 'to_date']);
+        
+        $baseQuery = ProductionRecord::where('farm_id', $farmId);
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $productionRecords = $filteredQuery
             ->with(['animal'])
             ->latest('record_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats (always from full dataset, not filtered)
         $stats = [
             'total_records' => ProductionRecord::where('farm_id', $farmId)->count(),
-            'total_production' => ProductionRecord::where('farm_id', $farmId)->sum('quantity'),
+            'total_production' => (float) (ProductionRecord::where('farm_id', $farmId)->sum('quantity') ?? 0),
             'by_type' => ProductionRecord::where('farm_id', $farmId)
                 ->select('production_type', DB::raw('sum(quantity) as total'))
                 ->groupBy('production_type')
@@ -57,10 +63,41 @@ class ProductionRecordController extends Controller
                 ->count(),
         ];
 
+        $productionTypeOptions = [
+            ['value' => 'milk', 'label' => 'Milk'],
+            ['value' => 'eggs', 'label' => 'Eggs'],
+            ['value' => 'meat', 'label' => 'Meat'],
+            ['value' => 'wool', 'label' => 'Wool'],
+            ['value' => 'honey', 'label' => 'Honey'],
+            ['value' => 'other', 'label' => 'Other'],
+        ];
+
         return Inertia::render('Livestock/ProductionRecords/Index', [
             'productionRecords' => $productionRecords,
             'stats' => $stats,
+            'filters' => $filters,
+            'productionTypeOptions' => $productionTypeOptions,
         ]);
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        return $query
+            ->when($filters['search'] ?? null, function ($q, $value) {
+                $q->whereHas('animal', function ($animalQuery) use ($value) {
+                    $animalQuery->where('name', 'like', '%' . $value . '%')
+                        ->orWhere('animal_id', 'like', '%' . $value . '%');
+                });
+            })
+            ->when($filters['production_type'] ?? null, function ($q, $value) {
+                $q->where('production_type', $value);
+            })
+            ->when($filters['from_date'] ?? null, function ($q, $value) {
+                $q->where('record_date', '>=', $value);
+            })
+            ->when($filters['to_date'] ?? null, function ($q, $value) {
+                $q->where('record_date', '<=', $value);
+            });
     }
 
     public function create(Request $request): Response

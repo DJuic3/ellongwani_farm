@@ -3,8 +3,12 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2, Scale, TrendingUp, TrendingDown, Calendar, Activity } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Plus, Eye, Edit, Trash2, Scale, TrendingUp, TrendingDown, Calendar, Activity, Filter, Search } from 'lucide-react';
 import { PaginatedData } from '@/types';
+import { useState } from 'react';
 
 interface WeightRecord {
     id: number;
@@ -23,17 +27,64 @@ interface Stats {
     recent_records: number;
 }
 
+interface PurposeOption {
+    value: string;
+    label: string;
+}
+
 interface Props {
     weightRecords: PaginatedData<WeightRecord>;
     stats?: Stats;
     noFarm?: boolean;
+    filters?: {
+        search?: string;
+        weighing_purpose?: string;
+        from_date?: string;
+        to_date?: string;
+    };
+    purposeOptions?: PurposeOption[];
 }
 
-export default function Index({ weightRecords, stats, noFarm }: Props) {
+export default function Index({ weightRecords, stats, noFarm, filters = {}, purposeOptions = [] }: Props) {
+    const [localFilters, setLocalFilters] = useState({
+        search: filters.search || '',
+        weighing_purpose: filters.weighing_purpose || '',
+        from_date: filters.from_date || '',
+        to_date: filters.to_date || '',
+    });
+
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this weight record?')) {
             router.delete(`/weight-records/${id}`);
         }
+    };
+
+    const handleInputChange = (field: keyof typeof localFilters, value: string) => {
+        setLocalFilters((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    const applyFilters = () => {
+        router.get('/weight-records', localFilters, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const resetFilters = () => {
+        const cleared = {
+            search: '',
+            weighing_purpose: '',
+            from_date: '',
+            to_date: '',
+        };
+        setLocalFilters(cleared);
+        router.get('/weight-records', cleared, {
+            preserveScroll: true,
+            preserveState: true,
+        });
     };
 
     return (
@@ -88,7 +139,7 @@ export default function Index({ weightRecords, stats, noFarm }: Props) {
                                     <CardDescription className="text-blue-100">Average Weight</CardDescription>
                                     <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
                                         <Activity className="h-6 w-6" />
-                                        {stats.avg_weight ? stats.avg_weight.toFixed(1) : '0.0'}
+                                        {stats.avg_weight ? Number(stats.avg_weight).toFixed(1) : '0.0'}
                                     </CardTitle>
                                 </CardHeader>
                             </Card>
@@ -98,7 +149,7 @@ export default function Index({ weightRecords, stats, noFarm }: Props) {
                                     <CardDescription className="text-emerald-100">Max Weight</CardDescription>
                                     <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
                                         <TrendingUp className="h-6 w-6" />
-                                        {stats.max_weight ? stats.max_weight.toFixed(1) : '0.0'}
+                                        {stats.max_weight ? Number(stats.max_weight).toFixed(1) : '0.0'}
                                     </CardTitle>
                                 </CardHeader>
                             </Card>
@@ -114,6 +165,79 @@ export default function Index({ weightRecords, stats, noFarm }: Props) {
                             </Card>
                         </div>
                     )}
+
+                    {/* Filters */}
+                    <Card>
+                        <CardHeader className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                            <div>
+                                <CardTitle className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                                    <Filter className="h-4 w-4 text-blue-500" />
+                                    Filters
+                                </CardTitle>
+                                <CardDescription>Search and filter weight records</CardDescription>
+                            </div>
+                            <div className="flex gap-2">
+                                <Button variant="outline" size="sm" onClick={resetFilters}>
+                                    Reset
+                                </Button>
+                                <Button size="sm" onClick={applyFilters}>
+                                    Apply
+                                </Button>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                            <div className="space-y-2 md:col-span-2">
+                                <Label htmlFor="filter-search">Search Animal</Label>
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                    <Input
+                                        id="filter-search"
+                                        placeholder="Search by animal name or ID"
+                                        value={localFilters.search}
+                                        onChange={(e) => handleInputChange('search', e.target.value)}
+                                        className="pl-10"
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Weighing Purpose</Label>
+                                <Select
+                                    value={localFilters.weighing_purpose || 'all'}
+                                    onValueChange={(value) => handleInputChange('weighing_purpose', value === 'all' ? '' : value)}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Purposes" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Purposes</SelectItem>
+                                        {purposeOptions.map((option) => (
+                                            <SelectItem key={option.value} value={option.value}>
+                                                {option.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="filter-from-date">From Date</Label>
+                                <Input
+                                    id="filter-from-date"
+                                    type="date"
+                                    value={localFilters.from_date}
+                                    onChange={(e) => handleInputChange('from_date', e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="filter-to-date">To Date</Label>
+                                <Input
+                                    id="filter-to-date"
+                                    type="date"
+                                    value={localFilters.to_date}
+                                    onChange={(e) => handleInputChange('to_date', e.target.value)}
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
 
                     <Card className="w-full">
                     <CardHeader>

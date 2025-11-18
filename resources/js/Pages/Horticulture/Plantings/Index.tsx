@@ -3,8 +3,12 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2, Sprout, Calendar, TrendingUp, CheckCircle } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Plus, Eye, Edit, Trash2, Sprout, Calendar, TrendingUp, CheckCircle, Filter, Search } from 'lucide-react';
 import { PaginatedData } from '@/types';
+import { useState } from 'react';
 
 interface Planting {
     id: number;
@@ -22,17 +26,73 @@ interface Stats {
     harvested: number;
 }
 
+interface Crop {
+    id: number;
+    name: string;
+}
+
+interface FilterOption {
+    value: string;
+    label: string;
+}
+
 interface Props {
     plantings: PaginatedData<Planting>;
     stats?: Stats;
     noFarm?: boolean;
+    filters?: {
+        search?: string;
+        crop_id?: string;
+        planting_method?: string;
+        from_date?: string;
+        to_date?: string;
+    };
+    crops?: Crop[];
+    plantingMethodOptions?: FilterOption[];
 }
 
-export default function Index({ plantings, stats, noFarm }: Props) {
+export default function Index({ plantings, stats, noFarm, filters = {}, crops = [], plantingMethodOptions = [] }: Props) {
+    const [localFilters, setLocalFilters] = useState({
+        search: filters.search || '',
+        crop_id: filters.crop_id || '',
+        planting_method: filters.planting_method || '',
+        from_date: filters.from_date || '',
+        to_date: filters.to_date || '',
+    });
+
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this planting record?')) {
             router.delete(`/plantings/${id}`);
         }
+    };
+
+    const handleInputChange = (field: keyof typeof localFilters, value: string) => {
+        setLocalFilters((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    const applyFilters = () => {
+        router.get('/plantings', localFilters, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const resetFilters = () => {
+        const cleared = {
+            search: '',
+            crop_id: '',
+            planting_method: '',
+            from_date: '',
+            to_date: '',
+        };
+        setLocalFilters(cleared);
+        router.get('/plantings', {}, {
+            preserveScroll: true,
+            preserveState: true,
+        });
     };
 
     return (
@@ -113,6 +173,102 @@ export default function Index({ plantings, stats, noFarm }: Props) {
                             </Card>
                         </div>
                     )}
+
+                    {/* Filters */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Filter className="h-5 w-5" />
+                                Filters
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                                <div className="space-y-2">
+                                    <Label htmlFor="search">Search</Label>
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            id="search"
+                                            placeholder="Crop name, variety..."
+                                            value={localFilters.search}
+                                            onChange={(e) => handleInputChange('search', e.target.value)}
+                                            className="pl-9"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="crop_id">Crop</Label>
+                                    <Select
+                                        value={localFilters.crop_id}
+                                        onValueChange={(value) => handleInputChange('crop_id', value)}
+                                    >
+                                        <SelectTrigger id="crop_id">
+                                            <SelectValue placeholder="All crops" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All crops</SelectItem>
+                                            {crops.map((crop) => (
+                                                <SelectItem key={crop.id} value={String(crop.id)}>
+                                                    {crop.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="planting_method">Planting Method</Label>
+                                    <Select
+                                        value={localFilters.planting_method}
+                                        onValueChange={(value) => handleInputChange('planting_method', value)}
+                                    >
+                                        <SelectTrigger id="planting_method">
+                                            <SelectValue placeholder="All methods" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">All methods</SelectItem>
+                                            {plantingMethodOptions.map((option) => (
+                                                <SelectItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="from_date">From Date</Label>
+                                    <Input
+                                        id="from_date"
+                                        type="date"
+                                        value={localFilters.from_date}
+                                        onChange={(e) => handleInputChange('from_date', e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="to_date">To Date</Label>
+                                    <Input
+                                        id="to_date"
+                                        type="date"
+                                        value={localFilters.to_date}
+                                        onChange={(e) => handleInputChange('to_date', e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="flex items-end gap-2">
+                                    <Button onClick={applyFilters} className="flex-1">
+                                        Apply
+                                    </Button>
+                                    <Button onClick={resetFilters} variant="outline">
+                                        Reset
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
 
                     <Card className="w-full">
                         <CardHeader>

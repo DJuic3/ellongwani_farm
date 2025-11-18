@@ -38,26 +38,62 @@ class WeightRecordController extends Controller
             ]);
         }
         
-        $weightRecords = WeightRecord::where('farm_id', $farmId)
+        $filters = $request->only(['search', 'weighing_purpose', 'from_date', 'to_date']);
+        
+        $baseQuery = WeightRecord::where('farm_id', $farmId);
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $weightRecords = $filteredQuery
             ->with(['animal'])
             ->latest('weighing_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats (always from full dataset, not filtered)
         $stats = [
             'total_records' => WeightRecord::where('farm_id', $farmId)->count(),
-            'avg_weight' => WeightRecord::where('farm_id', $farmId)->avg('weight'),
-            'max_weight' => WeightRecord::where('farm_id', $farmId)->max('weight'),
-            'min_weight' => WeightRecord::where('farm_id', $farmId)->min('weight'),
+            'avg_weight' => (float) (WeightRecord::where('farm_id', $farmId)->avg('weight') ?? 0),
+            'max_weight' => (float) (WeightRecord::where('farm_id', $farmId)->max('weight') ?? 0),
+            'min_weight' => (float) (WeightRecord::where('farm_id', $farmId)->min('weight') ?? 0),
             'recent_records' => WeightRecord::where('farm_id', $farmId)
                 ->where('weighing_date', '>=', now()->subDays(30))
                 ->count(),
         ];
 
+        $purposeOptions = [
+            ['value' => 'routine', 'label' => 'Routine'],
+            ['value' => 'pre_breeding', 'label' => 'Pre-Breeding'],
+            ['value' => 'pre_slaughter', 'label' => 'Pre-Slaughter'],
+            ['value' => 'health_check', 'label' => 'Health Check'],
+            ['value' => 'other', 'label' => 'Other'],
+        ];
+
         return Inertia::render('Livestock/WeightRecords/Index', [
             'weightRecords' => $weightRecords,
             'stats' => $stats,
+            'filters' => $filters,
+            'purposeOptions' => $purposeOptions,
         ]);
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        return $query
+            ->when($filters['search'] ?? null, function ($q, $value) {
+                $q->whereHas('animal', function ($animalQuery) use ($value) {
+                    $animalQuery->where('name', 'like', '%' . $value . '%')
+                        ->orWhere('animal_id', 'like', '%' . $value . '%');
+                });
+            })
+            ->when($filters['weighing_purpose'] ?? null, function ($q, $value) {
+                $q->where('weighing_purpose', $value);
+            })
+            ->when($filters['from_date'] ?? null, function ($q, $value) {
+                $q->where('weighing_date', '>=', $value);
+            })
+            ->when($filters['to_date'] ?? null, function ($q, $value) {
+                $q->where('weighing_date', '<=', $value);
+            });
     }
 
     public function create(Request $request): Response

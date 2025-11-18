@@ -36,6 +36,7 @@ export default function Create({ permissions = [] }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center gap-4">
                     <Link href="/roles">
@@ -43,15 +44,19 @@ export default function Create({ permissions = [] }: Props) {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                     </Link>
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Create Role
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Administration</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Create Role
+                        </h2>
+                    </div>
                 </div>
             }
         >
             <Head title="Create Role" />
 
-            <Card className="w-full">
+            <div className="px-4 py-6 sm:px-6 lg:px-8">
+                <Card className="w-full">
                 <CardHeader>
                     <CardTitle>Role Information</CardTitle>
                     <CardDescription>
@@ -115,7 +120,8 @@ export default function Create({ permissions = [] }: Props) {
                         </div>
                     </form>
                 </CardContent>
-            </Card>
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }

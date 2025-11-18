@@ -17,8 +17,14 @@ class PermissionController extends Controller
     {
         $permissions = Permission::orderBy('name')->get();
 
+        // Calculate stats
+        $stats = [
+            'total_permissions' => Permission::count(),
+        ];
+
         return Inertia::render('Admin/Permissions/Index', [
             'permissions' => $permissions,
+            'stats' => $stats,
         ]);
     }
 

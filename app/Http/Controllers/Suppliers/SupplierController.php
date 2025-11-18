@@ -36,12 +36,32 @@ class SupplierController extends Controller
             ]);
         }
         
-        $suppliers = Supplier::where('farm_id', $farmId)
+        $filters = $request->only(['search', 'is_active']);
+        
+        $baseQuery = Supplier::where('farm_id', $farmId);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $suppliers = $filteredQuery
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
+
+        // Calculate stats from base query (unfiltered)
+        $stats = [
+            'total_suppliers' => Supplier::where('farm_id', $farmId)->count(),
+            'active_suppliers' => Supplier::where('farm_id', $farmId)->where('is_active', true)->count(),
+            'inactive_suppliers' => Supplier::where('farm_id', $farmId)->where('is_active', false)->count(),
+        ];
 
         return Inertia::render('Suppliers/Index', [
             'suppliers' => $suppliers,
+            'stats' => $stats,
+            'filters' => $filters,
+            'statusOptions' => [
+                ['value' => '1', 'label' => 'Active'],
+                ['value' => '0', 'label' => 'Inactive'],
+            ],
         ]);
     }
 
@@ -132,5 +152,24 @@ class SupplierController extends Controller
 
         return redirect()->route('suppliers.index')
             ->with('success', 'Supplier deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('contact_person', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('email', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('phone', 'like', '%' . $filters['search'] . '%')
+                  ->orWhere('products_services', 'like', '%' . $filters['search'] . '%');
+            });
+        }
+
+        if (isset($filters['is_active']) && $filters['is_active'] !== '') {
+            $query->where('is_active', $filters['is_active'] === '1');
+        }
+
+        return $query;
     }
 }

@@ -42,8 +42,22 @@ class TrainingController extends Controller
             ->latest('training_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => StaffTrainingRecord::where('farm_id', $farmId)->count(),
+            'completed' => StaffTrainingRecord::where('farm_id', $farmId)->where('status', 'completed')->count(),
+            'in_progress' => StaffTrainingRecord::where('farm_id', $farmId)->where('status', 'in_progress')->count(),
+            'scheduled' => StaffTrainingRecord::where('farm_id', $farmId)->where('status', 'scheduled')->count(),
+            'by_type' => StaffTrainingRecord::where('farm_id', $farmId)
+                ->selectRaw('training_type, count(*) as count')
+                ->groupBy('training_type')
+                ->pluck('count', 'training_type')
+                ->toArray(),
+        ];
+
         return Inertia::render('Staff/Training/Index', [
             'trainingRecords' => $trainingRecords,
+            'stats' => $stats,
         ]);
     }
 

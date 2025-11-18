@@ -37,15 +37,22 @@ class IrrigationController extends Controller
             ]);
         }
         
-        $irrigationRecords = IrrigationRecord::where('farm_id', $farmId)
-            ->with(['crop', 'recordedBy'])
+        $filters = $request->only(['search', 'crop_id', 'irrigation_method', 'irrigation_status', 'from_date', 'to_date']);
+        
+        $baseQuery = IrrigationRecord::where('farm_id', $farmId)
+            ->with(['crop', 'recordedBy']);
+        
+        $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
+        
+        $irrigationRecords = $filteredQuery
             ->latest('irrigation_date')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Calculate stats
+        // Calculate stats from base query (unfiltered)
         $stats = [
             'total_records' => IrrigationRecord::where('farm_id', $farmId)->count(),
-            'total_water' => IrrigationRecord::where('farm_id', $farmId)->sum('water_amount'),
+            'total_water' => (float) (IrrigationRecord::where('farm_id', $farmId)->sum('water_amount') ?? 0),
             'recent_records' => IrrigationRecord::where('farm_id', $farmId)
                 ->where('irrigation_date', '>=', now()->subDays(30))
                 ->count(),
@@ -59,6 +66,21 @@ class IrrigationController extends Controller
         return Inertia::render('Horticulture/Irrigation/Index', [
             'irrigationRecords' => $irrigationRecords,
             'stats' => $stats,
+            'filters' => $filters,
+            'crops' => Crop::where('farm_id', $farmId)->get(['id', 'name']),
+            'irrigationMethodOptions' => [
+                ['value' => 'sprinkler', 'label' => 'Sprinkler'],
+                ['value' => 'drip', 'label' => 'Drip'],
+                ['value' => 'flood', 'label' => 'Flood'],
+                ['value' => 'manual', 'label' => 'Manual'],
+                ['value' => 'automated', 'label' => 'Automated'],
+            ],
+            'irrigationStatusOptions' => [
+                ['value' => 'scheduled', 'label' => 'Scheduled'],
+                ['value' => 'completed', 'label' => 'Completed'],
+                ['value' => 'skipped', 'label' => 'Skipped'],
+                ['value' => 'failed', 'label' => 'Failed'],
+            ],
         ]);
     }
 
@@ -155,5 +177,36 @@ class IrrigationController extends Controller
 
         return redirect()->route('irrigation.index')
             ->with('success', 'Irrigation record deleted successfully.');
+    }
+
+    private function applyFilters($query, array $filters)
+    {
+        if (!empty($filters['search'])) {
+            $query->whereHas('crop', function ($q) use ($filters) {
+                $q->where('name', 'like', '%' . $filters['search'] . '%');
+            })->orWhere('location', 'like', '%' . $filters['search'] . '%');
+        }
+
+        if (!empty($filters['crop_id'])) {
+            $query->where('crop_id', $filters['crop_id']);
+        }
+
+        if (!empty($filters['irrigation_method'])) {
+            $query->where('irrigation_method', $filters['irrigation_method']);
+        }
+
+        if (!empty($filters['irrigation_status'])) {
+            $query->where('irrigation_status', $filters['irrigation_status']);
+        }
+
+        if (!empty($filters['from_date'])) {
+            $query->where('irrigation_date', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->where('irrigation_date', '<=', $filters['to_date']);
+        }
+
+        return $query;
     }
 }
