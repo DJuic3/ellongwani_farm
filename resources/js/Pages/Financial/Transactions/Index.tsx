@@ -35,6 +35,7 @@ interface Props {
 export default function Index({ transactions, summary, noFarm }: Props) {
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
                     <h2 className="text-xl font-semibold leading-tight text-gray-800">
@@ -51,16 +52,20 @@ export default function Index({ transactions, summary, noFarm }: Props) {
         >
             <Head title="Transactions" />
 
+            <Head title="Transactions" />
+
             {noFarm ? (
-                <Card>
-                    <CardContent className="py-12 text-center">
-                        <p className="text-muted-foreground">
-                            Please select a farm to view transactions.
-                        </p>
-                    </CardContent>
-                </Card>
+                <div className="px-4 py-12 sm:px-6 lg:px-8">
+                    <Card className="max-w-3xl">
+                        <CardContent className="py-12 text-center">
+                            <p className="text-muted-foreground">
+                                Please select a farm to view transactions.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
             ) : (
-                <div className="space-y-6">
+                <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                         {/* Summary Cards */}
                         <div className="grid gap-4 md:grid-cols-3">
                             <Card>
@@ -151,7 +156,23 @@ export default function Index({ transactions, summary, noFarm }: Props) {
                                                     </span>
                                                 </TableCell>
                                                 <TableCell className="capitalize">{transaction.category}</TableCell>
-                                                <TableCell>{transaction.description}</TableCell>
+                                                <TableCell>
+                                                    {transaction.description?.startsWith('Sale #') ? (
+                                                        <>
+                                                            <Link
+                                                                href={`/sales/${transaction.description.replace('Sale #', '')}`}
+                                                                className="text-primary hover:underline font-semibold"
+                                                            >
+                                                                {transaction.description.replace('Sale #', '').trim()}
+                                                            </Link>
+                                                            <span className="text-gray-500 text-sm ml-2">
+                                                                ({transaction.description})
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        transaction.description
+                                                    )}
+                                                </TableCell>
                                                 <TableCell className={`font-semibold ${
                                                     transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
                                                 }`}>

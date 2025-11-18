@@ -30,10 +30,17 @@ class DashboardController extends Controller
             ]);
         }
 
+        $livestockStats = $this->livestockService->getFarmStatistics($farmId);
+        $horticultureStats = $this->horticultureService->getFarmStatistics($farmId);
+        $financialSummary = $this->financialService->getFinancialSummary($farmId);
+
         return Inertia::render('Dashboard', [
-            'livestockStats' => $this->livestockService->getFarmStatistics($farmId),
-            'horticultureStats' => $this->horticultureService->getFarmStatistics($farmId),
-            'financialSummary' => $this->financialService->getFinancialSummary($farmId),
+            'livestockStats' => $livestockStats,
+            'horticultureStats' => $horticultureStats,
+            'financialSummary' => $financialSummary,
+            'financialTrend' => $this->financialService->getIncomeExpenseTrend($farmId),
+            'financialCategoryBreakdown' => $this->financialService->getCategoryBreakdown($farmId),
+            'accountSnapshot' => $this->financialService->getAccountSnapshot($farmId),
             'alerts' => $this->getActiveAlerts($farmId),
             'farmId' => $farmId,
         ]);

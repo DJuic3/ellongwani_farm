@@ -140,6 +140,69 @@ class FinancialService
         ];
     }
 
+    public function getIncomeExpenseTrend(int $farmId, int $months = 6): array
+    {
+        $start = now()->subMonths($months - 1)->startOfMonth();
+        $transactions = Transaction::where('farm_id', $farmId)
+            ->where('transaction_date', '>=', $start)
+            ->selectRaw('DATE_FORMAT(transaction_date, "%Y-%m") as period, type, SUM(amount) as total')
+            ->groupBy('period', 'type')
+            ->orderBy('period')
+            ->get();
+
+        $periods = collect(range(0, $months - 1))->map(function ($i) use ($start) {
+            $date = (clone $start)->addMonths($i);
+            return [
+                'period' => $date->format('Y-m'),
+                'label' => $date->format('M Y'),
+            ];
+        });
+
+        return $periods->map(function ($period) use ($transactions) {
+            $data = $transactions->where('period', $period['period']);
+            return [
+                'period' => $period['label'],
+                'income' => (float) $data->where('type', 'income')->sum('total'),
+                'expenses' => (float) $data->where('type', 'expense')->sum('total'),
+            ];
+        })->values()->toArray();
+    }
+
+    public function getCategoryBreakdown(int $farmId, int $limit = 6): array
+    {
+        return Transaction::where('farm_id', $farmId)
+            ->select('category')
+            ->selectRaw('SUM(CASE WHEN type = "income" THEN amount ELSE 0 END) as income_total')
+            ->selectRaw('SUM(CASE WHEN type = "expense" THEN amount ELSE 0 END) as expense_total')
+            ->groupBy('category')
+            ->orderByRaw('SUM(ABS(amount)) DESC')
+            ->limit($limit)
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'category' => $row->category ?? 'Uncategorized',
+                    'income' => (float) $row->income_total,
+                    'expenses' => (float) $row->expense_total,
+                ];
+            })
+            ->toArray();
+    }
+
+    public function getAccountSnapshot(int $farmId): array
+    {
+        $accounts = FinancialAccount::where('farm_id', $farmId)->get();
+
+        return [
+            'cash_on_hand' => (float) $accounts->where('account_type', 'cash')->sum('current_balance'),
+            'bank_balances' => (float) $accounts->where('account_type', 'bank')->sum('current_balance'),
+            'sales_revenue' => (float) $accounts->firstWhere('account_name', 'Sales Revenue')->current_balance ?? 0,
+            'inventory_value' => (float) $accounts->firstWhere('account_name', 'Inventory')->current_balance ?? 0,
+            'cogs' => (float) $accounts->firstWhere('account_name', 'Cost of Goods Sold')->current_balance ?? 0,
+            'total_accounts' => $accounts->count(),
+            'active_accounts' => $accounts->where('is_active', true)->count(),
+        ];
+    }
+
     /**
      * Update account balance
      */

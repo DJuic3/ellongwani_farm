@@ -36,12 +36,17 @@ class AccountController extends Controller
             ]);
         }
         
-        $accounts = FinancialAccount::where('farm_id', $farmId)
+        $accountsQuery = FinancialAccount::where('farm_id', $farmId);
+
+        $accounts = (clone $accountsQuery)
             ->latest()
             ->paginate(15);
 
+        $summary = $this->buildSummary($farmId, clone $accountsQuery);
+
         return Inertia::render('Financial/Accounts/Index', [
             'accounts' => $accounts,
+            'summary' => $summary,
         ]);
     }
 
@@ -123,5 +128,20 @@ class AccountController extends Controller
 
         return redirect()->route('accounts.index')
             ->with('success', 'Financial account deleted successfully.');
+    }
+    private function buildSummary(int $farmId, $accountsQuery): array
+    {
+        $snapshot = FinancialAccount::where('farm_id', $farmId)
+            ->whereIn('account_name', ['Sales Revenue', 'Inventory', 'Cost of Goods Sold'])
+            ->get()
+            ->keyBy('account_name');
+
+        return [
+            'total_accounts' => (clone $accountsQuery)->count(),
+            'active_accounts' => (clone $accountsQuery)->where('is_active', true)->count(),
+            'sales_revenue' => $snapshot->get('Sales Revenue')->current_balance ?? 0,
+            'inventory_value' => $snapshot->get('Inventory')->current_balance ?? 0,
+            'cogs' => $snapshot->get('Cost of Goods Sold')->current_balance ?? 0,
+        ];
     }
 }

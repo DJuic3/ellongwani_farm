@@ -31,6 +31,7 @@ export default function Index({ payments, noFarm }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
                     <h2 className="text-xl font-semibold leading-tight text-gray-800">
@@ -47,15 +48,20 @@ export default function Index({ payments, noFarm }: Props) {
         >
             <Head title="Payments" />
 
+            <Head title="Payments" />
+
             {noFarm ? (
-                <Card>
-                    <CardContent className="py-12 text-center">
-                        <p className="text-muted-foreground">
-                            Please select a farm to view payments.
-                        </p>
-                    </CardContent>
-                </Card>
+                <div className="px-4 py-12 sm:px-6 lg:px-8">
+                    <Card className="max-w-3xl">
+                        <CardContent className="py-12 text-center">
+                            <p className="text-muted-foreground">
+                                Please select a farm to view payments.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
             ) : (
+                <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                 <Card className="w-full">
                     <CardHeader>
                         <CardTitle>Payments</CardTitle>
@@ -160,6 +166,7 @@ export default function Index({ payments, noFarm }: Props) {
                         )}
                     </CardContent>
                 </Card>
+                </div>
             )}
         </AuthenticatedLayout>
     );

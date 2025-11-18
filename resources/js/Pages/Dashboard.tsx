@@ -2,7 +2,22 @@ import React from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Activity, AlertCircle } from 'lucide-react';
+import { TrendingUp, TrendingDown, Activity, AlertCircle, DollarSign, BarChart3, Leaf, Layers } from 'lucide-react';
+import {
+    ResponsiveContainer,
+    LineChart,
+    Line,
+    CartesianGrid,
+    XAxis,
+    YAxis,
+    Tooltip,
+    Legend,
+    BarChart,
+    Bar,
+    PieChart,
+    Pie,
+    Cell,
+} from 'recharts';
 
 interface DashboardProps {
     livestockStats?: {
@@ -27,6 +42,17 @@ interface DashboardProps {
     }>;
     noFarm?: boolean;
     farmId?: number;
+    financialTrend?: Array<{ period: string; income: number; expenses: number }>;
+    financialCategoryBreakdown?: Array<{ category: string; income: number; expenses: number }>;
+    accountSnapshot?: {
+        cash_on_hand: number;
+        bank_balances: number;
+        sales_revenue: number;
+        inventory_value: number;
+        cogs: number;
+        total_accounts: number;
+        active_accounts: number;
+    };
 }
 
 export default function Dashboard({
@@ -37,6 +63,16 @@ export default function Dashboard({
     noFarm = false,
     farmId,
 }: DashboardProps) {
+    const incomeExpenseData = financialTrend || [];
+    const categoryData = financialCategoryBreakdown || [];
+    const animalTypeData = livestockStats?.by_type
+        ? Object.entries(livestockStats.by_type).map(([name, value]) => ({ name, value }))
+        : [];
+    const cropStatusData = horticultureStats?.by_status
+        ? Object.entries(horticultureStats.by_status).map(([name, value]) => ({ name, value }))
+        : [];
+    const COLORS = ['#6366F1', '#22C55E', '#F97316', '#14B8A6', '#EC4899', '#8B5CF6'];
+
     // Set farmId for WebSocket connections
     React.useEffect(() => {
         if (farmId) {
@@ -89,16 +125,19 @@ export default function Dashboard({
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    Dashboard
-                </h2>
+                <div>
+                    <p className="text-xs uppercase tracking-wide text-gray-500">Overview</p>
+                    <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                        Dashboard
+                    </h2>
+                </div>
             }
         >
             <Head title="Dashboard" />
 
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8 space-y-6">
+            <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                     {/* Stats Grid */}
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                         <Card>
@@ -178,6 +217,95 @@ export default function Dashboard({
                         </Card>
                     </div>
 
+                    <div className="grid gap-4 lg:grid-cols-4">
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>Cash on Hand</CardDescription>
+                                <CardTitle className="text-2xl flex items-center gap-2 text-emerald-600">
+                                    <DollarSign className="h-5 w-5" />
+                                    {(accountSnapshot?.cash_on_hand ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="text-xs text-gray-500">
+                                Bank Balance: {(accountSnapshot?.bank_balances ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>Sales Revenue</CardDescription>
+                                <CardTitle className="text-2xl text-indigo-600">
+                                    {(accountSnapshot?.sales_revenue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                </CardTitle>
+                            </CardHeader>
+                        </Card>
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>Inventory Value</CardDescription>
+                                <CardTitle className="text-2xl text-blue-600">
+                                    {(accountSnapshot?.inventory_value ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                </CardTitle>
+                            </CardHeader>
+                        </Card>
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>COGS</CardDescription>
+                                <CardTitle className="text-2xl text-rose-600">
+                                    {(accountSnapshot?.cogs ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                </CardTitle>
+                            </CardHeader>
+                        </Card>
+                    </div>
+
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Income vs Expenses</CardTitle>
+                                <CardDescription>Past {incomeExpenseData.length} months</CardDescription>
+                            </CardHeader>
+                            <CardContent className="h-72">
+                                {incomeExpenseData.length ? (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <LineChart data={incomeExpenseData}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="period" />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Line type="monotone" dataKey="income" stroke="#22C55E" strokeWidth={3} />
+                                            <Line type="monotone" dataKey="expenses" stroke="#EF4444" strokeWidth={3} />
+                                        </LineChart>
+                                    </ResponsiveContainer>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">No financial trend data</p>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Financial Breakdown</CardTitle>
+                                <CardDescription>Income vs expenses by category</CardDescription>
+                            </CardHeader>
+                            <CardContent className="h-72">
+                                {categoryData.length ? (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart data={categoryData}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="category" />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey="income" fill="#22C55E" />
+                                            <Bar dataKey="expenses" fill="#EF4444" />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">No category data</p>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+
                     {/* Alerts Section */}
                     {alerts.length > 0 && (
                         <Card>
@@ -212,23 +340,24 @@ export default function Dashboard({
                         </Card>
                     )}
 
-                    {/* Quick Stats */}
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-4 lg:grid-cols-2">
                         <Card>
                             <CardHeader>
                                 <CardTitle>Livestock Overview</CardTitle>
                                 <CardDescription>Animals by type</CardDescription>
                             </CardHeader>
-                            <CardContent>
-                                {livestockStats?.by_type ? (
-                                    <div className="space-y-2">
-                                        {Object.entries(livestockStats.by_type).map(([type, count]) => (
-                                            <div key={type} className="flex justify-between">
-                                                <span className="capitalize">{type}</span>
-                                                <span className="font-semibold">{count}</span>
-                                            </div>
-                                        ))}
-                                    </div>
+                            <CardContent className="h-64">
+                                {animalTypeData.length ? (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <PieChart>
+                                            <Pie data={animalTypeData} dataKey="value" nameKey="name" label>
+                                                {animalTypeData.map((_, index) => (
+                                                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip />
+                                        </PieChart>
+                                    </ResponsiveContainer>
                                 ) : (
                                     <p className="text-sm text-muted-foreground">No data available</p>
                                 )}
@@ -238,18 +367,19 @@ export default function Dashboard({
                         <Card>
                             <CardHeader>
                                 <CardTitle>Crop Status</CardTitle>
-                                <CardDescription>Current crop status</CardDescription>
+                                <CardDescription>Current crop distribution</CardDescription>
                             </CardHeader>
-                            <CardContent>
-                                {horticultureStats?.by_status ? (
-                                    <div className="space-y-2">
-                                        {Object.entries(horticultureStats.by_status).map(([status, count]) => (
-                                            <div key={status} className="flex justify-between">
-                                                <span className="capitalize">{status}</span>
-                                                <span className="font-semibold">{count}</span>
-                                            </div>
-                                        ))}
-                                    </div>
+                            <CardContent className="h-64">
+                                {cropStatusData.length ? (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart data={cropStatusData}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="name" />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Bar dataKey="value" fill="#10B981" />
+                                        </BarChart>
+                                    </ResponsiveContainer>
                                 ) : (
                                     <p className="text-sm text-muted-foreground">No data available</p>
                                 )}

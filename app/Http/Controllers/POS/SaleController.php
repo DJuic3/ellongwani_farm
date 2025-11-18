@@ -263,15 +263,16 @@ class SaleController extends Controller
         $revenueAccount = $this->getOrCreateSystemAccount($farmId, 'Sales Revenue', $sale->currency);
         $cogsAccount = $this->getOrCreateSystemAccount($farmId, 'Cost of Goods Sold', $sale->currency);
         $inventoryAccount = $this->getOrCreateSystemAccount($farmId, 'Inventory', $sale->currency);
+        $cashAccount = $this->getOrCreateSystemAccount($farmId, 'Cash Drawer', $sale->currency, 'cash');
 
-        // Create revenue transaction (Credit)
+        // Record cash/incoming payment (Debit)
         Transaction::create([
             'farm_id' => $farmId,
-            'financial_account_id' => $revenueAccount->id,
+            'financial_account_id' => $cashAccount->id,
             'transaction_type' => 'income',
             'amount' => $sale->total_amount,
             'currency' => $sale->currency,
-            'description' => "Sale #{$sale->sale_number}",
+            'description' => "Sale receipt #{$sale->sale_number}",
             'transaction_date' => $sale->sale_date,
             'reference_number' => $sale->sale_number,
             'created_by' => $sale->cashier_id,
@@ -304,7 +305,7 @@ class SaleController extends Controller
             Transaction::create([
                 'farm_id' => $farmId,
                 'financial_account_id' => $inventoryAccount->id,
-                'transaction_type' => 'expense', // Decrease asset
+                'transaction_type' => 'expense', // decrease asset
                 'amount' => $totalCogs,
                 'currency' => $sale->currency,
                 'description' => "Inventory sold - Sale #{$sale->sale_number}",

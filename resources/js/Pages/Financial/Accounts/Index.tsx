@@ -3,7 +3,8 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Eye, Edit, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Plus, Eye, Edit, Trash2, DollarSign, PiggyBank, Wallet, BarChart3 } from 'lucide-react';
 import { PaginatedData } from '@/types';
 
 interface Account {
@@ -17,12 +18,21 @@ interface Account {
     is_active: boolean;
 }
 
+interface Summary {
+    total_accounts: number;
+    active_accounts: number;
+    sales_revenue: number;
+    inventory_value: number;
+    cogs: number;
+}
+
 interface Props {
     accounts: PaginatedData<Account>;
     noFarm?: boolean;
+    summary?: Summary;
 }
 
-export default function Index({ accounts, noFarm }: Props) {
+export default function Index({ accounts, noFarm, summary }: Props) {
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this account?')) {
             router.delete(`/accounts/${id}`);
@@ -31,6 +41,7 @@ export default function Index({ accounts, noFarm }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
                     <h2 className="text-xl font-semibold leading-tight text-gray-800">
@@ -48,15 +59,60 @@ export default function Index({ accounts, noFarm }: Props) {
             <Head title="Financial Accounts" />
 
             {noFarm ? (
-                <Card>
-                    <CardContent className="py-12 text-center">
-                        <p className="text-muted-foreground">
-                            Please select a farm to view financial accounts.
-                        </p>
-                    </CardContent>
-                </Card>
+                <div className="px-4 py-12 sm:px-6 lg:px-8">
+                    <Card className="max-w-3xl">
+                        <CardContent className="py-12 text-center">
+                            <p className="text-muted-foreground">
+                                Please select a farm to view financial accounts.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
             ) : (
-                <Card className="w-full">
+                <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                    <div className="grid gap-4 lg:grid-cols-4">
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>Total Accounts</CardDescription>
+                                <CardTitle className="text-3xl flex items-center gap-2">
+                                    <BarChart3 className="h-5 w-5 text-indigo-500" />
+                                    {summary?.total_accounts ?? accounts.total}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="text-xs text-gray-500">
+                                Active: {summary?.active_accounts ?? 0}
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>Sales Revenue</CardDescription>
+                                <CardTitle className="text-2xl flex items-center gap-2 text-emerald-600">
+                                    <DollarSign className="h-5 w-5" />
+                                    {(summary?.sales_revenue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                </CardTitle>
+                            </CardHeader>
+                        </Card>
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>Inventory Value</CardDescription>
+                                <CardTitle className="text-2xl flex items-center gap-2 text-blue-600">
+                                    <PiggyBank className="h-5 w-5" />
+                                    {(summary?.inventory_value ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                </CardTitle>
+                            </CardHeader>
+                        </Card>
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>Cost of Goods Sold</CardDescription>
+                                <CardTitle className="text-2xl flex items-center gap-2 text-rose-600">
+                                    <Wallet className="h-5 w-5" />
+                                    {(summary?.cogs ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                </CardTitle>
+                            </CardHeader>
+                        </Card>
+                    </div>
+
+                    <Card className="w-full">
                     <CardHeader>
                         <CardTitle>Financial Accounts</CardTitle>
                         <CardDescription>
@@ -98,15 +154,13 @@ export default function Index({ accounts, noFarm }: Props) {
                                                 </span>
                                             </TableCell>
                                             <TableCell>
-                                                {account.is_active ? (
-                                                    <span className="px-2 py-1 text-xs rounded bg-green-100 text-green-800">
-                                                        Active
-                                                    </span>
-                                                ) : (
-                                                    <span className="px-2 py-1 text-xs rounded bg-gray-100 text-gray-800">
-                                                        Inactive
-                                                    </span>
-                                                )}
+                                                    {account.is_active ? (
+                                                        <Badge variant="secondary" className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">
+                                                            Active
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge variant="outline">Inactive</Badge>
+                                                    )}
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-2">
@@ -158,6 +212,7 @@ export default function Index({ accounts, noFarm }: Props) {
                         )}
                     </CardContent>
                 </Card>
+                </div>
             )}
         </AuthenticatedLayout>
     );

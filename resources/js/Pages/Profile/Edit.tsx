@@ -18,13 +18,44 @@ interface UserProfile {
     created_at?: string;
     updated_at?: string;
     email_verified_at?: string | null;
+    staff?: {
+        employee_id?: string;
+        first_name?: string;
+        last_name?: string;
+        email?: string | null;
+        phone?: string | null;
+        employment_type?: string;
+        position?: string | null;
+        department?: string | null;
+        wage_type?: string;
+        wage_amount?: number | null;
+        currency?: string;
+        status?: string;
+        hire_date?: string;
+        notes?: string | null;
+        farm?: { id: number; name: string; location?: string | null } | null;
+    } | null;
 }
 
 export default function Edit({
     mustVerifyEmail,
     status,
     userProfile,
-}: PageProps<{ mustVerifyEmail: boolean; status?: string; userProfile: UserProfile }>) {
+}: PageProps<{ mustVerifyEmail: boolean; status?: string; userProfile?: UserProfile | null }>) {
+    if (!userProfile) {
+        return (
+            <AuthenticatedLayout fullWidth>
+                <Head title="Profile" />
+                <div className="px-4 py-12 sm:px-6 lg:px-8">
+                    <Card className="max-w-3xl mx-auto">
+                        <CardContent className="py-12 text-center">
+                            <p className="text-muted-foreground">Unable to load your profile details.</p>
+                        </CardContent>
+                    </Card>
+                </div>
+            </AuthenticatedLayout>
+        );
+    }
     const formattedDate = (value?: string | null) =>
         value ? new Date(value).toLocaleString() : '—';
 
@@ -140,6 +171,74 @@ export default function Edit({
                                     </p>
                                 </div>
                             ))}
+                        </CardContent>
+                    </Card>
+                )}
+
+                {userProfile.staff && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Staff Assignment</CardTitle>
+                            <CardDescription>Details from staff registry (linked via user_id)</CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Employee ID</p>
+                                <p className="text-lg font-semibold">{userProfile.staff.employee_id || '—'}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Employment Type</p>
+                                <p className="text-lg capitalize">{userProfile.staff.employment_type || '—'}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Status</p>
+                                <Badge variant={userProfile.staff.status === 'active' ? 'secondary' : 'outline'}>
+                                    {userProfile.staff.status || '—'}
+                                </Badge>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Position</p>
+                                <p className="text-lg">{userProfile.staff.position || '—'}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Department</p>
+                                <p className="text-lg">{userProfile.staff.department || '—'}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Hire Date</p>
+                                <p className="text-lg">{formattedDate(userProfile.staff.hire_date)}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Payroll</p>
+                                <p className="text-lg">
+                                    {userProfile.staff.currency || 'USD'}{' '}
+                                    {userProfile.staff.wage_amount
+                                        ? userProfile.staff.wage_amount.toLocaleString(undefined, { maximumFractionDigits: 2 })
+                                        : '0.00'}{' '}
+                                    <span className="text-sm text-gray-500">({userProfile.staff.wage_type})</span>
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Staff Email</p>
+                                <p className="text-lg">{userProfile.staff.email || '—'}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Contact Number</p>
+                                <p className="text-lg">{userProfile.staff.phone || '—'}</p>
+                            </div>
+                            {userProfile.staff.farm && (
+                                <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground">Assigned Farm</p>
+                                    <p className="text-lg font-semibold">{userProfile.staff.farm.name}</p>
+                                    <p className="text-sm text-gray-500">{userProfile.staff.farm.location || 'Location not specified'}</p>
+                                </div>
+                            )}
+                            {userProfile.staff.notes && (
+                                <div className="md:col-span-3">
+                                    <p className="text-sm font-medium text-muted-foreground">Notes</p>
+                                    <p className="text-gray-700">{userProfile.staff.notes}</p>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 )}
