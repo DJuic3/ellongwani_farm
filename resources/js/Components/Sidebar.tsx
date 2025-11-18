@@ -1,0 +1,476 @@
+import { Link, usePage } from '@inertiajs/react';
+import { 
+    LayoutDashboard, 
+    Package, 
+    Sprout, 
+    DollarSign, 
+    FileText, 
+    User, 
+    LogOut,
+    Menu,
+    X,
+    ChevronRight,
+    Users,
+    Truck,
+    ShoppingCart,
+    Wrench,
+    Box,
+    Heart,
+    Utensils,
+    Baby,
+    Scale,
+    Milk,
+    Calendar,
+    Droplets,
+    Bug,
+    Wheat,
+    Wallet,
+    Receipt,
+    CreditCard,
+    Clock,
+    CalendarDays,
+    CheckSquare,
+    CalendarCheck,
+    Cloud,
+    TrendingUp,
+    Bell,
+    Radio,
+    Shield,
+    Key,
+    ScanLine
+} from 'lucide-react';
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
+import ApplicationLogo from '@/Components/ApplicationLogo';
+import Dropdown from '@/Components/Dropdown';
+
+interface SidebarItem {
+    name: string;
+    href: string;
+    icon: React.ComponentType<{ className?: string }>;
+    active?: boolean;
+    group?: string;
+}
+
+export default function Sidebar() {
+    const user = usePage().props.auth.user;
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+    const navigation: SidebarItem[] = [
+        {
+            name: 'Dashboard',
+            href: route('dashboard'),
+            icon: LayoutDashboard,
+            active: route().current('dashboard'),
+        },
+        // Sales & POS
+        {
+            name: 'Point of Sale',
+            href: '/pos',
+            icon: ScanLine,
+            active: route().current('pos.*'),
+            group: 'Sales & POS',
+        },
+        {
+            name: 'Sales',
+            href: '/sales',
+            icon: Receipt,
+            active: route().current('sales.*'),
+            group: 'Sales & POS',
+        },
+        // Livestock
+        {
+            name: 'Animals',
+            href: '/animals',
+            icon: Package,
+            active: route().current('animals.*'),
+            group: 'Livestock',
+        },
+        {
+            name: 'Health Records',
+            href: '/health-records',
+            icon: Heart,
+            active: route().current('health-records.*'),
+            group: 'Livestock',
+        },
+        {
+            name: 'Feeding Records',
+            href: '/feeding-records',
+            icon: Utensils,
+            active: route().current('feeding-records.*'),
+            group: 'Livestock',
+        },
+        {
+            name: 'Breeding Records',
+            href: '/breeding-records',
+            icon: Baby,
+            active: route().current('breeding-records.*'),
+            group: 'Livestock',
+        },
+        {
+            name: 'Weight Records',
+            href: '/weight-records',
+            icon: Scale,
+            active: route().current('weight-records.*'),
+            group: 'Livestock',
+        },
+        {
+            name: 'Production Records',
+            href: '/production-records',
+            icon: Milk,
+            active: route().current('production-records.*'),
+            group: 'Livestock',
+        },
+        // Horticulture
+        {
+            name: 'Crops',
+            href: '/crops',
+            icon: Sprout,
+            active: route().current('crops.*'),
+            group: 'Horticulture',
+        },
+        {
+            name: 'Plantings',
+            href: '/plantings',
+            icon: Calendar,
+            active: route().current('plantings.*'),
+            group: 'Horticulture',
+        },
+        {
+            name: 'Soil Health',
+            href: '/soil-health',
+            icon: Sprout,
+            active: route().current('soil-health.*'),
+            group: 'Horticulture',
+        },
+        {
+            name: 'Irrigation',
+            href: '/irrigation',
+            icon: Droplets,
+            active: route().current('irrigation.*'),
+            group: 'Horticulture',
+        },
+        {
+            name: 'Pest/Disease',
+            href: '/pest-disease',
+            icon: Bug,
+            active: route().current('pest-disease.*'),
+            group: 'Horticulture',
+        },
+        {
+            name: 'Yield Records',
+            href: '/yield-records',
+            icon: Wheat,
+            active: route().current('yield-records.*'),
+            group: 'Horticulture',
+        },
+        // Financial
+        {
+            name: 'Transactions',
+            href: '/transactions',
+            icon: DollarSign,
+            active: route().current('transactions.*'),
+            group: 'Financial',
+        },
+        {
+            name: 'Budgets',
+            href: '/budgets',
+            icon: Wallet,
+            active: route().current('budgets.*'),
+            group: 'Financial',
+        },
+        {
+            name: 'Invoices',
+            href: '/invoices',
+            icon: Receipt,
+            active: route().current('invoices.*'),
+            group: 'Financial',
+        },
+        {
+            name: 'Accounts',
+            href: '/accounts',
+            icon: CreditCard,
+            active: route().current('accounts.*'),
+            group: 'Financial',
+        },
+        {
+            name: 'Payments',
+            href: '/payments',
+            icon: DollarSign,
+            active: route().current('payments.*'),
+            group: 'Financial',
+        },
+        {
+            name: 'Reconciliations',
+            href: '/reconciliations',
+            icon: CreditCard,
+            active: route().current('reconciliations.*'),
+            group: 'Financial',
+        },
+        // Staff
+        {
+            name: 'Staff',
+            href: '/staff',
+            icon: Users,
+            active: route().current('staff.*'),
+            group: 'Staff',
+        },
+        {
+            name: 'Attendance',
+            href: '/attendance',
+            icon: Clock,
+            active: route().current('attendance.*'),
+            group: 'Staff',
+        },
+        {
+            name: 'Leave',
+            href: '/leave',
+            icon: CalendarDays,
+            active: route().current('leave.*'),
+            group: 'Staff',
+        },
+        {
+            name: 'Training',
+            href: '/training',
+            icon: User,
+            active: route().current('training.*'),
+            group: 'Staff',
+        },
+        // Additional
+        {
+            name: 'Suppliers',
+            href: '/suppliers',
+            icon: Truck,
+            active: route().current('suppliers.*'),
+        },
+        {
+            name: 'Contracts',
+            href: '/contracts',
+            icon: FileText,
+            active: route().current('contracts.*'),
+        },
+        {
+            name: 'Purchase Orders',
+            href: '/purchase-orders',
+            icon: Receipt,
+            active: route().current('purchase-orders.*'),
+        },
+        {
+            name: 'Customers',
+            href: '/customers',
+            icon: ShoppingCart,
+            active: route().current('customers.*'),
+        },
+        {
+            name: 'Communications',
+            href: '/communications',
+            icon: Bell,
+            active: route().current('communications.*'),
+        },
+        {
+            name: 'Equipment',
+            href: '/equipment',
+            icon: Wrench,
+            active: route().current('equipment.*'),
+        },
+        {
+            name: 'Inventory',
+            href: '/inventory',
+            icon: Box,
+            active: route().current('inventory.*'),
+        },
+        {
+            name: 'Tasks',
+            href: '/tasks',
+            icon: CheckSquare,
+            active: route().current('tasks.*'),
+        },
+        {
+            name: 'Schedules',
+            href: '/schedules',
+            icon: CalendarCheck,
+            active: route().current('schedules.*'),
+        },
+        {
+            name: 'Weather',
+            href: '/weather',
+            icon: Cloud,
+            active: route().current('weather.*'),
+        },
+        {
+            name: 'Market Trackers',
+            href: '/market-trackers',
+            icon: TrendingUp,
+            active: route().current('market-trackers.*'),
+        },
+        {
+            name: 'Alerts',
+            href: '/alerts',
+            icon: Bell,
+            active: route().current('alerts.*'),
+        },
+        {
+            name: 'IoT Sensors',
+            href: '/sensors',
+            icon: Radio,
+            active: route().current('sensors.*'),
+        },
+        {
+            name: 'Reports',
+            href: route('reports.index'),
+            icon: FileText,
+            active: route().current('reports.*'),
+        },
+        // Administration
+        {
+            name: 'Roles',
+            href: '/roles',
+            icon: Shield,
+            active: route().current('roles.*'),
+            group: 'Administration',
+        },
+        {
+            name: 'Permissions',
+            href: '/permissions',
+            icon: Key,
+            active: route().current('permissions.*'),
+            group: 'Administration',
+        },
+    ];
+
+    return (
+        <>
+            {/* Mobile menu button */}
+            <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm">
+                <Link href="/" className="flex items-center gap-2">
+                    <ApplicationLogo className="h-7 w-auto fill-current text-gray-800" />
+                    <span className="text-sm font-semibold text-gray-900">Ellongwani</span>
+                </Link>
+                <button
+                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    className="p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                    aria-label="Toggle menu"
+                >
+                    {isMobileMenuOpen ? (
+                        <X className="h-6 w-6" />
+                    ) : (
+                        <Menu className="h-6 w-6" />
+                    )}
+                </button>
+            </div>
+
+            {/* Mobile sidebar overlay */}
+            {isMobileMenuOpen && (
+                <div
+                    className="lg:hidden fixed inset-0 z-40 bg-black/50"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                />
+            )}
+
+            {/* Sidebar */}
+            <aside
+                className={cn(
+                    "fixed top-0 left-0 z-40 h-screen transition-transform duration-300 ease-in-out",
+                    "lg:translate-x-0",
+                    isMobileMenuOpen ? "translate-x-0" : "-translate-x-full",
+                    "w-64 bg-white border-r border-gray-200 flex flex-col overflow-hidden"
+                )}
+            >
+                {/* Logo */}
+                <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 bg-white flex-shrink-0">
+                    <Link href="/" className="flex items-center gap-2">
+                        <ApplicationLogo className="h-8 w-auto fill-current text-gray-800" />
+                        <span className="text-lg font-semibold text-gray-900">
+                            Ellongwani
+                        </span>
+                    </Link>
+                    <button
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="lg:hidden p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                        aria-label="Close menu"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
+                </div>
+
+                {/* Navigation */}
+                <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto min-h-0">
+                    {navigation.map((item, index) => {
+                        const Icon = item.icon;
+                        const showGroupHeader = item.group && (
+                            index === 0 || 
+                            navigation[index - 1].group !== item.group
+                        );
+                        
+                        return (
+                            <div key={item.name}>
+                                {showGroupHeader && (
+                                    <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                        {item.group}
+                                    </div>
+                                )}
+                                <Link
+                                    href={item.href}
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                    className={cn(
+                                        "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                                        item.active
+                                            ? "bg-primary text-primary-foreground"
+                                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                                    )}
+                                >
+                                    <Icon className="h-5 w-5 flex-shrink-0" />
+                                    <span className="truncate">{item.name}</span>
+                                    {item.active && (
+                                        <ChevronRight className="h-4 w-4 ml-auto flex-shrink-0" />
+                                    )}
+                                </Link>
+                            </div>
+                        );
+                    })}
+                </nav>
+
+                {/* User section */}
+                <div className="border-t border-gray-200 p-4 bg-white flex-shrink-0">
+                    <Dropdown>
+                        <Dropdown.Trigger>
+                            <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors">
+                                <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-xs font-semibold flex-shrink-0">
+                                    {user.name.charAt(0).toUpperCase()}
+                                </div>
+                                <div className="flex-1 text-left min-w-0">
+                                    <div className="text-sm font-medium text-gray-900 truncate">
+                                        {user.name}
+                                    </div>
+                                    <div className="text-xs text-gray-500 truncate">
+                                        {user.email}
+                                    </div>
+                                </div>
+                                <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                            </button>
+                        </Dropdown.Trigger>
+                        <Dropdown.Content align="left" width="48" position="top">
+                            <Dropdown.Link
+                                href={route('profile.edit')}
+                                className="flex items-center gap-2"
+                            >
+                                <User className="h-4 w-4" />
+                                Profile
+                            </Dropdown.Link>
+                            <Dropdown.Link
+                                href={route('logout')}
+                                method="post"
+                                as="button"
+                                className="flex items-center gap-2 text-red-600 hover:text-red-700"
+                            >
+                                <LogOut className="h-4 w-4" />
+                                Log Out
+                            </Dropdown.Link>
+                        </Dropdown.Content>
+                    </Dropdown>
+                </div>
+            </aside>
+        </>
+    );
+}
+

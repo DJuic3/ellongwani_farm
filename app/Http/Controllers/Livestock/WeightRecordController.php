@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Http\Controllers\Livestock;
+
+use App\Http\Controllers\Controller;
+use App\Models\WeightRecord;
+use App\Models\Animal;
+use App\Events\DataUpdated;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class WeightRecordController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return Inertia::render('Livestock/WeightRecords/Index', [
+                'noFarm' => true,
+                'weightRecords' => [
+                    'data' => [],
+                    'current_page' => 1,
+                    'first_page_url' => null,
+                    'from' => null,
+                    'last_page' => 1,
+                    'last_page_url' => null,
+                    'links' => [],
+                    'next_page_url' => null,
+                    'path' => request()->url(),
+                    'per_page' => 15,
+                    'prev_page_url' => null,
+                    'to' => null,
+                    'total' => 0,
+                ],
+            ]);
+        }
+        
+        $weightRecords = WeightRecord::where('farm_id', $farmId)
+            ->with(['animal'])
+            ->latest('weighing_date')
+            ->paginate(15);
+
+        return Inertia::render('Livestock/WeightRecords/Index', [
+            'weightRecords' => $weightRecords,
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return redirect()->route('weight-records.index')
+                ->with('error', 'Please select a farm first.');
+        }
+
+        return Inertia::render('Livestock/WeightRecords/Create', [
+            'animals' => Animal::where('farm_id', $farmId)->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'animal_id' => 'required|exists:animals,id',
+            'weighing_date' => 'required|date',
+            'weighing_time' => 'nullable',
+            'weight' => 'required|numeric|min:0',
+            'unit' => 'required|string|max:20',
+            'weighing_purpose' => 'required|in:routine,pre_breeding,pre_slaughter,health_check,other',
+            'notes' => 'nullable|string',
+        ]);
+
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $validated['farm_id'] = $farmId;
+        $validated['recorded_by'] = $request->user()->id;
+        $weightRecord = WeightRecord::create($validated);
+
+        event(new DataUpdated($farmId, 'weight_record', ['id' => $weightRecord->id]));
+
+        return redirect()->route('weight-records.show', $weightRecord->id)
+            ->with('success', 'Weight record created successfully.');
+    }
+
+    public function show(WeightRecord $weightRecord): Response
+    {
+        $weightRecord->load(['animal', 'recordedBy']);
+
+        return Inertia::render('Livestock/WeightRecords/Show', [
+            'weightRecord' => $weightRecord,
+        ]);
+    }
+
+    public function edit(WeightRecord $weightRecord): Response
+    {
+        $weightRecord->load('animal');
+        
+        return Inertia::render('Livestock/WeightRecords/Edit', [
+            'weightRecord' => $weightRecord,
+            'animals' => Animal::where('farm_id', $weightRecord->farm_id)->get(),
+        ]);
+    }
+
+    public function update(Request $request, WeightRecord $weightRecord)
+    {
+        $validated = $request->validate([
+            'animal_id' => 'required|exists:animals,id',
+            'weighing_date' => 'required|date',
+            'weighing_time' => 'nullable',
+            'weight' => 'required|numeric|min:0',
+            'unit' => 'required|string|max:20',
+            'weighing_purpose' => 'required|in:routine,pre_breeding,pre_slaughter,health_check,other',
+            'notes' => 'nullable|string',
+        ]);
+
+        $weightRecord->update($validated);
+
+        event(new DataUpdated($weightRecord->farm_id, 'weight_record', ['id' => $weightRecord->id]));
+
+        return redirect()->route('weight-records.show', $weightRecord->id)
+            ->with('success', 'Weight record updated successfully.');
+    }
+
+    public function destroy(WeightRecord $weightRecord)
+    {
+        $weightRecord->delete();
+
+        return redirect()->route('weight-records.index')
+            ->with('success', 'Weight record deleted successfully.');
+    }
+}

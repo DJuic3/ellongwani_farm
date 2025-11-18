@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Http\Controllers\Livestock;
+
+use App\Http\Controllers\Controller;
+use App\Models\AnimalHealthRecord;
+use App\Models\Animal;
+use App\Events\DataUpdated;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class HealthRecordController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return Inertia::render('Livestock/HealthRecords/Index', [
+                'noFarm' => true,
+                'healthRecords' => [
+                    'data' => [],
+                    'current_page' => 1,
+                    'first_page_url' => null,
+                    'from' => null,
+                    'last_page' => 1,
+                    'last_page_url' => null,
+                    'links' => [],
+                    'next_page_url' => null,
+                    'path' => request()->url(),
+                    'per_page' => 15,
+                    'prev_page_url' => null,
+                    'to' => null,
+                    'total' => 0,
+                ],
+            ]);
+        }
+        
+        $healthRecords = AnimalHealthRecord::where('farm_id', $farmId)
+            ->with(['animal', 'veterinarian'])
+            ->latest('record_date')
+            ->paginate(15);
+
+        return Inertia::render('Livestock/HealthRecords/Index', [
+            'healthRecords' => $healthRecords,
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return redirect()->route('health-records.index')
+                ->with('error', 'Please select a farm first.');
+        }
+
+        return Inertia::render('Livestock/HealthRecords/Create', [
+            'animals' => Animal::where('farm_id', $farmId)->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'animal_id' => 'required|exists:animals,id',
+            'record_date' => 'required|date',
+            'health_status' => 'required|in:healthy,sick,injured,recovering,quarantine',
+            'condition' => 'nullable|string|max:255',
+            'symptoms' => 'nullable|string',
+            'diagnosis' => 'nullable|string',
+            'treatment' => 'nullable|string',
+            'medication' => 'nullable|string',
+            'medication_dosage' => 'nullable|numeric|min:0',
+            'medication_unit' => 'nullable|string|max:20',
+            'treatment_start_date' => 'nullable|date',
+            'treatment_end_date' => 'nullable|date|after_or_equal:treatment_start_date',
+            'veterinarian_id' => 'nullable|exists:users,id',
+            'cost' => 'nullable|numeric|min:0',
+            'cost_currency' => 'required|string|size:3',
+            'notes' => 'nullable|string',
+        ]);
+
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $validated['farm_id'] = $farmId;
+        $healthRecord = AnimalHealthRecord::create($validated);
+
+        event(new DataUpdated($farmId, 'health_record', ['id' => $healthRecord->id]));
+
+        return redirect()->route('health-records.show', $healthRecord->id)
+            ->with('success', 'Health record created successfully.');
+    }
+
+    public function show(AnimalHealthRecord $healthRecord): Response
+    {
+        $healthRecord->load(['animal', 'veterinarian']);
+
+        return Inertia::render('Livestock/HealthRecords/Show', [
+            'healthRecord' => $healthRecord,
+        ]);
+    }
+
+    public function edit(AnimalHealthRecord $healthRecord): Response
+    {
+        $healthRecord->load('animal');
+        
+        return Inertia::render('Livestock/HealthRecords/Edit', [
+            'healthRecord' => $healthRecord,
+            'animals' => Animal::where('farm_id', $healthRecord->farm_id)->get(),
+        ]);
+    }
+
+    public function update(Request $request, AnimalHealthRecord $healthRecord)
+    {
+        $validated = $request->validate([
+            'animal_id' => 'required|exists:animals,id',
+            'record_date' => 'required|date',
+            'health_status' => 'required|in:healthy,sick,injured,recovering,quarantine',
+            'condition' => 'nullable|string|max:255',
+            'symptoms' => 'nullable|string',
+            'diagnosis' => 'nullable|string',
+            'treatment' => 'nullable|string',
+            'medication' => 'nullable|string',
+            'medication_dosage' => 'nullable|numeric|min:0',
+            'medication_unit' => 'nullable|string|max:20',
+            'treatment_start_date' => 'nullable|date',
+            'treatment_end_date' => 'nullable|date|after_or_equal:treatment_start_date',
+            'veterinarian_id' => 'nullable|exists:users,id',
+            'cost' => 'nullable|numeric|min:0',
+            'cost_currency' => 'required|string|size:3',
+            'notes' => 'nullable|string',
+        ]);
+
+        $healthRecord->update($validated);
+
+        event(new DataUpdated($healthRecord->farm_id, 'health_record', ['id' => $healthRecord->id]));
+
+        return redirect()->route('health-records.show', $healthRecord->id)
+            ->with('success', 'Health record updated successfully.');
+    }
+
+    public function destroy(AnimalHealthRecord $healthRecord)
+    {
+        $healthRecord->delete();
+
+        return redirect()->route('health-records.index')
+            ->with('success', 'Health record deleted successfully.');
+    }
+}

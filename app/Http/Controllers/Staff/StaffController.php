@@ -1,0 +1,287 @@
+<?php
+
+namespace App\Http\Controllers\Staff;
+
+use App\Http\Controllers\Controller;
+use App\Models\Staff;
+use App\Models\Position;
+use App\Models\Department;
+use App\Models\Farm;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use App\Events\DataUpdated;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class StaffController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return Inertia::render('Staff/Index', [
+                'noFarm' => true,
+                'staff' => [
+                    'data' => [],
+                    'current_page' => 1,
+                    'first_page_url' => null,
+                    'from' => null,
+                    'last_page' => 1,
+                    'last_page_url' => null,
+                    'links' => [],
+                    'next_page_url' => null,
+                    'path' => request()->url(),
+                    'per_page' => 15,
+                    'prev_page_url' => null,
+                    'to' => null,
+                    'total' => 0,
+                ],
+            ]);
+        }
+        
+        $staff = Staff::where('farm_id', $farmId)
+            ->with(['position', 'department', 'farm'])
+            ->latest('hire_date')
+            ->paginate(15);
+
+        return Inertia::render('Staff/Index', [
+            'staff' => $staff,
+        ]);
+    }
+
+    public function create(): Response
+    {
+        $positions = Position::where('is_active', true)->orderBy('name')->get();
+        $departments = Department::where('is_active', true)->orderBy('name')->get();
+        $farms = Farm::where('is_active', true)->orderBy('name')->get();
+        $roles = Role::orderBy('name')->get();
+
+        return Inertia::render('Staff/Create', [
+            'positions' => $positions,
+            'departments' => $departments,
+            'farms' => $farms,
+            'roles' => $roles,
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'farm_id' => 'required|exists:farms,id',
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255|unique:users,email',
+            'phone' => 'nullable|string|max:255',
+            'address' => 'nullable|string',
+            'date_of_birth' => 'nullable|date',
+            'hire_date' => 'required|date',
+            'employment_type' => 'required|in:full_time,part_time,contract,seasonal',
+            'position_id' => 'required|exists:positions,id',
+            'department_id' => 'nullable|exists:departments,id',
+            'wage_type' => 'required|in:salary,hourly,piecework',
+            'wage_amount' => 'required|numeric|min:0',
+            'currency' => 'required|string|size:3',
+            'status' => 'required|in:active,inactive,terminated',
+            'notes' => 'nullable|string',
+            'role_id' => 'nullable|exists:roles,id',
+            'create_user_account' => 'boolean',
+        ]);
+
+        // Auto-generate employee_id
+        $employeeId = 'EMP-' . strtoupper(Str::random(8));
+        while (Staff::where('employee_id', $employeeId)->exists()) {
+            $employeeId = 'EMP-' . strtoupper(Str::random(8));
+        }
+
+        $validated['employee_id'] = $employeeId;
+        $validated['department_id'] = $validated['department_id'] ?? null;
+        $farmId = $validated['farm_id'];
+        $createUserAccount = $validated['create_user_account'] ?? false;
+        $roleId = $validated['role_id'] ?? null;
+        
+        unset($validated['create_user_account'], $validated['role_id']);
+
+        // Create user account if email is provided and create_user_account is true
+        $userId = null;
+        if ($createUserAccount && !empty($validated['email'])) {
+            $user = User::create([
+                'name' => $validated['first_name'] . ' ' . $validated['last_name'],
+                'email' => $validated['email'],
+                'password' => Hash::make('password'), // Default password
+                'current_farm_id' => $farmId,
+                'password_changed_at' => null, // Will prompt for password change on first login
+            ]);
+
+            // Assign user to farm
+            $user->farms()->attach($farmId, ['is_active' => true]);
+
+            // Assign role if provided
+            if ($roleId) {
+                $role = Role::find($roleId);
+                if ($role) {
+                    $user->assignRole($role);
+                }
+            }
+
+            $userId = $user->id;
+        }
+
+        $validated['user_id'] = $userId;
+        $staff = Staff::create($validated);
+
+        event(new DataUpdated($farmId, 'staff', ['id' => $staff->id]));
+
+        return redirect()->route('staff.show', $staff->id)
+            ->with('success', 'Staff member created successfully.');
+    }
+
+    public function show(Staff $staff): Response
+    {
+        $staff->load([
+            'position',
+            'department',
+            'farm',
+            'user' => function ($query) {
+                $query->with('roles');
+            },
+            'attendanceRecords' => function ($query) {
+                $query->latest()->limit(10);
+            },
+            'leaveRecords' => function ($query) {
+                $query->latest()->limit(10);
+            }
+        ]);
+
+        return Inertia::render('Staff/Show', [
+            'staff' => $staff,
+        ]);
+    }
+
+    public function edit(Staff $staff): Response
+    {
+        $positions = Position::where('is_active', true)->orderBy('name')->get();
+        $departments = Department::where('is_active', true)->orderBy('name')->get();
+        $farms = Farm::where('is_active', true)->orderBy('name')->get();
+        $roles = Role::orderBy('name')->get();
+        
+        // Load user and role if staff has a user account
+        $staff->load('user');
+        $userRole = null;
+        if ($staff->user) {
+            $userRole = $staff->user->roles()->first();
+        }
+
+        return Inertia::render('Staff/Edit', [
+            'staff' => $staff,
+            'positions' => $positions,
+            'departments' => $departments,
+            'farms' => $farms,
+            'roles' => $roles,
+            'userRole' => $userRole,
+        ]);
+    }
+
+    public function update(Request $request, Staff $staff)
+    {
+        $validated = $request->validate([
+            'farm_id' => 'required|exists:farms,id',
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255|unique:users,email,' . ($staff->user_id ?? 'NULL'),
+            'phone' => 'nullable|string|max:255',
+            'address' => 'nullable|string',
+            'date_of_birth' => 'nullable|date',
+            'hire_date' => 'required|date',
+            'employment_type' => 'required|in:full_time,part_time,contract,seasonal',
+            'position_id' => 'required|exists:positions,id',
+            'department_id' => 'nullable|exists:departments,id',
+            'wage_type' => 'required|in:salary,hourly,piecework',
+            'wage_amount' => 'required|numeric|min:0',
+            'currency' => 'required|string|size:3',
+            'status' => 'required|in:active,inactive,terminated',
+            'notes' => 'nullable|string',
+            'role_id' => 'nullable|exists:roles,id',
+            'create_user_account' => 'boolean',
+        ]);
+
+        $validated['department_id'] = $validated['department_id'] ?? null;
+        $farmId = $validated['farm_id'];
+        $createUserAccount = $validated['create_user_account'] ?? false;
+        $roleId = $validated['role_id'] ?? null;
+        
+        unset($validated['create_user_account'], $validated['role_id']);
+
+        // Handle user account creation/update
+        $userId = $staff->user_id;
+        
+        if ($createUserAccount && !empty($validated['email'])) {
+            if ($userId) {
+                // Update existing user account
+                $user = User::find($userId);
+                if ($user) {
+                    $user->update([
+                        'name' => $validated['first_name'] . ' ' . $validated['last_name'],
+                        'email' => $validated['email'],
+                        'current_farm_id' => $farmId,
+                    ]);
+
+                    // Update farm assignment - replace all with the new farm
+                    $user->farms()->sync([$farmId => ['is_active' => true]]);
+
+                    // Update role
+                    if ($roleId) {
+                        $role = Role::find($roleId);
+                        if ($role) {
+                            $user->syncRoles([$role]);
+                        }
+                    } else {
+                        $user->syncRoles([]);
+                    }
+                }
+            } else {
+                // Create new user account
+                $user = User::create([
+                    'name' => $validated['first_name'] . ' ' . $validated['last_name'],
+                    'email' => $validated['email'],
+                    'password' => Hash::make('password'),
+                    'current_farm_id' => $farmId,
+                    'password_changed_at' => null,
+                ]);
+
+                $user->farms()->attach($farmId, ['is_active' => true]);
+
+                if ($roleId) {
+                    $role = Role::find($roleId);
+                    if ($role) {
+                        $user->assignRole($role);
+                    }
+                }
+
+                $userId = $user->id;
+            }
+        } else if ($userId && !$createUserAccount) {
+            // If user account exists but checkbox is unchecked, we keep the user_id but don't create/update
+            // Optionally, you could delete the user account here if needed
+        }
+
+        $validated['user_id'] = $userId;
+        $staff->update($validated);
+
+        event(new DataUpdated($farmId, 'staff', ['id' => $staff->id]));
+
+        return redirect()->route('staff.show', $staff->id)
+            ->with('success', 'Staff member updated successfully.');
+    }
+
+    public function destroy(Staff $staff)
+    {
+        $staff->delete();
+
+        return redirect()->route('staff.index')
+            ->with('success', 'Staff member deleted successfully.');
+    }
+}

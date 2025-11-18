@@ -1,0 +1,198 @@
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Head, useForm, Link } from '@inertiajs/react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowLeft } from 'lucide-react';
+
+interface Animal {
+    id: number;
+    animal_id: string;
+    name: string;
+}
+
+interface Props {
+    animals: Animal[];
+}
+
+export default function Create({ animals }: Props) {
+    const { data, setData, post, processing, errors } = useForm({
+        animal_id: '',
+        record_date: new Date().toISOString().split('T')[0],
+        production_type: 'milk',
+        quantity: '',
+        unit: 'liters',
+        quality_grade: '',
+        notes: '',
+    });
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        post('/production-records');
+    };
+
+    return (
+        <AuthenticatedLayout
+            header={
+                <div className="flex items-center gap-4">
+                    <Link href="/production-records">
+                        <Button variant="ghost" size="icon">
+                            <ArrowLeft className="h-4 w-4" />
+                        </Button>
+                    </Link>
+                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                        Add Production Record
+                    </h2>
+                </div>
+            }
+        >
+            <Head title="Add Production Record" />
+
+            <Card className="w-full">
+                <CardHeader>
+                    <CardTitle>Production Record Information</CardTitle>
+                    <CardDescription>
+                        Record milk, egg, meat, or other production
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <form onSubmit={submit} className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="animal_id">Animal *</Label>
+                                <Select
+                                    value={data.animal_id}
+                                    onValueChange={(value) => setData('animal_id', value)}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select animal" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {animals.map((animal) => (
+                                            <SelectItem key={animal.id} value={animal.id.toString()}>
+                                                {animal.name || animal.animal_id}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.animal_id && (
+                                    <p className="text-sm text-red-600">{errors.animal_id}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="record_date">Record Date *</Label>
+                                <Input
+                                    id="record_date"
+                                    type="date"
+                                    value={data.record_date}
+                                    onChange={(e) => setData('record_date', e.target.value)}
+                                    required
+                                />
+                                {errors.record_date && (
+                                    <p className="text-sm text-red-600">{errors.record_date}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="production_type">Production Type *</Label>
+                                <Select
+                                    value={data.production_type}
+                                    onValueChange={(value) => setData('production_type', value)}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="milk">Milk</SelectItem>
+                                        <SelectItem value="eggs">Eggs</SelectItem>
+                                        <SelectItem value="meat">Meat</SelectItem>
+                                        <SelectItem value="wool">Wool</SelectItem>
+                                        <SelectItem value="honey">Honey</SelectItem>
+                                        <SelectItem value="other">Other</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="quantity">Quantity *</Label>
+                                <div className="flex gap-2">
+                                    <Input
+                                        id="quantity"
+                                        type="number"
+                                        step="0.01"
+                                        value={data.quantity}
+                                        onChange={(e) => setData('quantity', e.target.value)}
+                                        placeholder="0.00"
+                                        required
+                                        className="flex-1"
+                                    />
+                                    <Select
+                                        value={data.unit}
+                                        onValueChange={(value) => setData('unit', value)}
+                                    >
+                                        <SelectTrigger className="w-32">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="liters">liters</SelectItem>
+                                            <SelectItem value="kg">kg</SelectItem>
+                                            <SelectItem value="pieces">pieces</SelectItem>
+                                            <SelectItem value="dozen">dozen</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                {errors.quantity && (
+                                    <p className="text-sm text-red-600">{errors.quantity}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="quality_grade">Quality Grade</Label>
+                                <Select
+                                    value={data.quality_grade}
+                                    onValueChange={(value) => setData('quality_grade', value)}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select grade" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="excellent">Excellent</SelectItem>
+                                        <SelectItem value="good">Good</SelectItem>
+                                        <SelectItem value="fair">Fair</SelectItem>
+                                        <SelectItem value="poor">Poor</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-2 md:col-span-2">
+                                <Label htmlFor="notes">Notes</Label>
+                                <textarea
+                                    id="notes"
+                                    value={data.notes}
+                                    onChange={(e) => setData('notes', e.target.value)}
+                                    className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                    placeholder="Additional notes..."
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-4">
+                            <Link href="/production-records">
+                                <Button type="button" variant="outline">
+                                    Cancel
+                                </Button>
+                            </Link>
+                            <Button type="submit" disabled={processing}>
+                                {processing ? 'Creating...' : 'Create Production Record'}
+                            </Button>
+                        </div>
+                    </form>
+                </CardContent>
+            </Card>
+        </AuthenticatedLayout>
+    );
+}
+

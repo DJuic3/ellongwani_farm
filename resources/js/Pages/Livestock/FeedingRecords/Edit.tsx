@@ -1,0 +1,204 @@
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Head, useForm, Link } from '@inertiajs/react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowLeft } from 'lucide-react';
+
+interface Animal {
+    id: number;
+    animal_id: string;
+    name: string;
+}
+
+interface FeedingRecord {
+    id: number;
+    animal_id: number | null;
+    feeding_group: string;
+    feeding_date: string;
+    feeding_time: string;
+    feed_type: string;
+    quantity: number;
+    unit: string;
+    supplements: string;
+    notes: string;
+}
+
+interface Props {
+    feedingRecord: FeedingRecord;
+    animals: Animal[];
+}
+
+export default function Edit({ feedingRecord, animals }: Props) {
+    const { data, setData, put, processing, errors } = useForm({
+        animal_id: feedingRecord.animal_id?.toString() || '',
+        feeding_group: feedingRecord.feeding_group || '',
+        feeding_date: feedingRecord.feeding_date,
+        feeding_time: feedingRecord.feeding_time || '',
+        feed_type: feedingRecord.feed_type,
+        quantity: feedingRecord.quantity.toString(),
+        unit: feedingRecord.unit,
+        supplements: feedingRecord.supplements || '',
+        notes: feedingRecord.notes || '',
+    });
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        put(`/feeding-records/${feedingRecord.id}`);
+    };
+
+    return (
+        <AuthenticatedLayout
+            header={
+                <div className="flex items-center gap-4">
+                    <Link href={`/feeding-records/${feedingRecord.id}`}>
+                        <Button variant="ghost" size="icon">
+                            <ArrowLeft className="h-4 w-4" />
+                        </Button>
+                    </Link>
+                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                        Edit Feeding Record
+                    </h2>
+                </div>
+            }
+        >
+            <Head title="Edit Feeding Record" />
+
+            <Card className="w-full">
+                <CardHeader>
+                    <CardTitle>Feeding Record Information</CardTitle>
+                    <CardDescription>
+                        Update the feeding record details
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <form onSubmit={submit} className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="animal_id">Animal (Optional)</Label>
+                                <Select
+                                    value={data.animal_id || undefined}
+                                    onValueChange={(value) => setData('animal_id', value)}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select animal (or leave blank for group feeding)" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {animals.map((animal) => (
+                                            <SelectItem key={animal.id} value={animal.id.toString()}>
+                                                {animal.name || animal.animal_id}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="feeding_group">Feeding Group</Label>
+                                <Input
+                                    id="feeding_group"
+                                    value={data.feeding_group}
+                                    onChange={(e) => setData('feeding_group', e.target.value)}
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="feeding_date">Feeding Date *</Label>
+                                <Input
+                                    id="feeding_date"
+                                    type="date"
+                                    value={data.feeding_date}
+                                    onChange={(e) => setData('feeding_date', e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="feeding_time">Feeding Time</Label>
+                                <Input
+                                    id="feeding_time"
+                                    type="time"
+                                    value={data.feeding_time}
+                                    onChange={(e) => setData('feeding_time', e.target.value)}
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="feed_type">Feed Type *</Label>
+                                <Input
+                                    id="feed_type"
+                                    value={data.feed_type}
+                                    onChange={(e) => setData('feed_type', e.target.value)}
+                                    required
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="quantity">Quantity *</Label>
+                                <div className="flex gap-2">
+                                    <Input
+                                        id="quantity"
+                                        type="number"
+                                        step="0.01"
+                                        value={data.quantity}
+                                        onChange={(e) => setData('quantity', e.target.value)}
+                                        required
+                                        className="flex-1"
+                                    />
+                                    <Select
+                                        value={data.unit}
+                                        onValueChange={(value) => setData('unit', value)}
+                                    >
+                                        <SelectTrigger className="w-24">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="kg">kg</SelectItem>
+                                            <SelectItem value="lbs">lbs</SelectItem>
+                                            <SelectItem value="g">g</SelectItem>
+                                            <SelectItem value="liters">liters</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2 md:col-span-2">
+                                <Label htmlFor="supplements">Supplements</Label>
+                                <textarea
+                                    id="supplements"
+                                    value={data.supplements}
+                                    onChange={(e) => setData('supplements', e.target.value)}
+                                    className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                />
+                            </div>
+
+                            <div className="space-y-2 md:col-span-2">
+                                <Label htmlFor="notes">Notes</Label>
+                                <textarea
+                                    id="notes"
+                                    value={data.notes}
+                                    onChange={(e) => setData('notes', e.target.value)}
+                                    className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-4">
+                            <Link href={`/feeding-records/${feedingRecord.id}`}>
+                                <Button type="button" variant="outline">
+                                    Cancel
+                                </Button>
+                            </Link>
+                            <Button type="submit" disabled={processing}>
+                                {processing ? 'Updating...' : 'Update Feeding Record'}
+                            </Button>
+                        </div>
+                    </form>
+                </CardContent>
+            </Card>
+        </AuthenticatedLayout>
+    );
+}
+

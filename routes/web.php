@@ -1,0 +1,104 @@
+<?php
+
+use App\Http\Controllers\ProfileController;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+    return redirect()->route('login');
+});
+
+Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    
+    // Livestock Routes
+    Route::resource('animals', App\Http\Controllers\Livestock\AnimalController::class);
+    Route::resource('health-records', App\Http\Controllers\Livestock\HealthRecordController::class);
+    Route::resource('feeding-records', App\Http\Controllers\Livestock\FeedingRecordController::class);
+    Route::resource('breeding-records', App\Http\Controllers\Livestock\BreedingRecordController::class);
+    Route::resource('weight-records', App\Http\Controllers\Livestock\WeightRecordController::class);
+    Route::resource('production-records', App\Http\Controllers\Livestock\ProductionRecordController::class);
+    
+    // Horticulture Routes
+    Route::resource('crops', App\Http\Controllers\Horticulture\CropController::class);
+    Route::resource('plantings', App\Http\Controllers\Horticulture\PlantingController::class);
+    Route::resource('soil-health', App\Http\Controllers\Horticulture\SoilHealthController::class);
+    Route::resource('irrigation', App\Http\Controllers\Horticulture\IrrigationController::class);
+    Route::resource('pest-disease', App\Http\Controllers\Horticulture\PestDiseaseController::class);
+    Route::resource('yield-records', App\Http\Controllers\Horticulture\YieldController::class);
+    
+    // Financial Routes
+    Route::resource('transactions', App\Http\Controllers\Financial\TransactionController::class);
+    Route::resource('budgets', App\Http\Controllers\Financial\BudgetController::class);
+    Route::resource('invoices', App\Http\Controllers\Financial\InvoiceController::class);
+    Route::resource('accounts', App\Http\Controllers\Financial\AccountController::class);
+    Route::resource('payments', App\Http\Controllers\Financial\PaymentController::class);
+    Route::resource('reconciliations', App\Http\Controllers\Financial\ReconciliationController::class);
+    
+    // File Upload Routes
+    Route::post('/upload', [App\Http\Controllers\FileUploadController::class, 'upload'])->name('upload');
+    Route::delete('/upload', [App\Http\Controllers\FileUploadController::class, 'delete'])->name('upload.delete');
+    
+    // Reports Routes
+    Route::get('/reports', [App\Http\Controllers\ReportsController::class, 'index'])->name('reports.index');
+    
+    // Staff Routes
+    Route::resource('staff', App\Http\Controllers\Staff\StaffController::class);
+    Route::resource('attendance', App\Http\Controllers\Staff\AttendanceController::class);
+    Route::resource('leave', App\Http\Controllers\Staff\LeaveController::class);
+    Route::resource('training', App\Http\Controllers\Staff\TrainingController::class);
+    
+    // Suppliers Routes
+    Route::resource('suppliers', App\Http\Controllers\Suppliers\SupplierController::class);
+    Route::resource('contracts', App\Http\Controllers\Suppliers\ContractController::class);
+    Route::resource('purchase-orders', App\Http\Controllers\Suppliers\PurchaseOrderController::class);
+    
+    // Customers Routes
+    Route::resource('customers', App\Http\Controllers\Customers\CustomerController::class);
+    Route::resource('communications', App\Http\Controllers\Customers\CommunicationController::class);
+    
+    // Equipment Routes
+    Route::resource('equipment', App\Http\Controllers\Equipment\EquipmentController::class);
+    
+    // Inventory Routes
+    Route::resource('inventory', App\Http\Controllers\Inventory\InventoryController::class);
+    
+    // Tasks & Schedules Routes
+    Route::resource('tasks', App\Http\Controllers\Tasks\TaskController::class);
+    Route::resource('schedules', App\Http\Controllers\Tasks\ScheduleController::class);
+    
+    // Weather Routes
+    Route::resource('weather', App\Http\Controllers\Weather\WeatherController::class);
+    
+    // Market Tracker Routes
+    Route::resource('market-trackers', App\Http\Controllers\Market\MarketTrackerController::class);
+    
+    // Alerts Routes
+    Route::resource('alerts', App\Http\Controllers\Alerts\AlertController::class);
+    
+    // IoT Sensor Routes
+    Route::resource('sensors', App\Http\Controllers\IoT\SensorController::class);
+    
+    // Admin Routes - Roles & Permissions
+    Route::resource('roles', App\Http\Controllers\Admin\RoleController::class);
+    Route::resource('permissions', App\Http\Controllers\Admin\PermissionController::class);
+    
+    // POS Routes
+    Route::get('/pos', [App\Http\Controllers\POS\PosController::class, 'index'])->name('pos.index');
+    Route::get('/pos/search-products', [App\Http\Controllers\POS\PosController::class, 'searchProducts'])->name('pos.search-products');
+    Route::get('/pos/product/barcode/{barcode}', [App\Http\Controllers\POS\PosController::class, 'getProductByBarcode'])->name('pos.product.barcode');
+    Route::resource('sales', App\Http\Controllers\POS\SaleController::class);
+    Route::get('/sales/{sale}/reprint', [App\Http\Controllers\POS\SaleController::class, 'reprintReceipt'])->name('sales.reprint');
+});
+
+require __DIR__.'/auth.php';

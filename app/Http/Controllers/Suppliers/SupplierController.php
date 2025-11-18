@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers\Suppliers;
+
+use App\Http\Controllers\Controller;
+use App\Models\Supplier;
+use App\Events\DataUpdated;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SupplierController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return Inertia::render('Suppliers/Index', [
+                'noFarm' => true,
+                'suppliers' => [
+                    'data' => [],
+                    'current_page' => 1,
+                    'first_page_url' => null,
+                    'from' => null,
+                    'last_page' => 1,
+                    'last_page_url' => null,
+                    'links' => [],
+                    'next_page_url' => null,
+                    'path' => request()->url(),
+                    'per_page' => 15,
+                    'prev_page_url' => null,
+                    'to' => null,
+                    'total' => 0,
+                ],
+            ]);
+        }
+        
+        $suppliers = Supplier::where('farm_id', $farmId)
+            ->latest()
+            ->paginate(15);
+
+        return Inertia::render('Suppliers/Index', [
+            'suppliers' => $suppliers,
+        ]);
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('Suppliers/Create');
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'contact_person' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:255',
+            'address' => 'nullable|string',
+            'city' => 'nullable|string|max:255',
+            'state' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:255',
+            'postal_code' => 'nullable|string|max:20',
+            'products_services' => 'nullable|string',
+            'payment_terms' => 'nullable|string|max:255',
+            'tax_id' => 'nullable|string|max:255',
+            'notes' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $validated['farm_id'] = $farmId;
+        $validated['is_active'] = $validated['is_active'] ?? true;
+        $supplier = Supplier::create($validated);
+
+        event(new DataUpdated($farmId, 'supplier', ['id' => $supplier->id]));
+
+        return redirect()->route('suppliers.show', $supplier->id)
+            ->with('success', 'Supplier created successfully.');
+    }
+
+    public function show(Supplier $supplier): Response
+    {
+        return Inertia::render('Suppliers/Show', [
+            'supplier' => $supplier,
+        ]);
+    }
+
+    public function edit(Supplier $supplier): Response
+    {
+        return Inertia::render('Suppliers/Edit', [
+            'supplier' => $supplier,
+        ]);
+    }
+
+    public function update(Request $request, Supplier $supplier)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'contact_person' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:255',
+            'address' => 'nullable|string',
+            'city' => 'nullable|string|max:255',
+            'state' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:255',
+            'postal_code' => 'nullable|string|max:20',
+            'products_services' => 'nullable|string',
+            'payment_terms' => 'nullable|string|max:255',
+            'tax_id' => 'nullable|string|max:255',
+            'notes' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+
+        $supplier->update($validated);
+
+        event(new DataUpdated($supplier->farm_id, 'supplier', ['id' => $supplier->id]));
+
+        return redirect()->route('suppliers.show', $supplier->id)
+            ->with('success', 'Supplier updated successfully.');
+    }
+
+    public function destroy(Supplier $supplier)
+    {
+        $supplier->delete();
+
+        return redirect()->route('suppliers.index')
+            ->with('success', 'Supplier deleted successfully.');
+    }
+}

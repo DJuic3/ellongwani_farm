@@ -1,0 +1,516 @@
+<?php
+
+namespace App\Http\Controllers\POS;
+
+use App\Http\Controllers\Controller;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\SalePayment;
+use App\Models\InventoryItem;
+use App\Models\Customer;
+use App\Models\Transaction;
+use App\Models\FinancialAccount;
+use App\Models\Currency;
+use App\Models\User;
+use App\Events\DataUpdated;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+
+class SaleController extends Controller
+{
+    /**
+     * Display a listing of sales
+     */
+    public function index(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return Inertia::render('POS/Sales/Index', [
+                'noFarm' => true,
+                'sales' => [
+                    'data' => [],
+                    'links' => [],
+                    'from' => 0,
+                    'to' => 0,
+                    'total' => 0,
+                ],
+            ]);
+        }
+
+        $salesQuery = $this->applySaleFilters(
+            Sale::where('farm_id', $farmId),
+            $request
+        );
+
+        $sales = (clone $salesQuery)
+            ->with(['customer', 'cashier', 'items', 'payments'])
+            ->withCount('items')
+            ->latest('sale_date')
+            ->latest('sale_time')
+            ->paginate(15)
+            ->withQueryString();
+
+        $stats = $this->buildSalesStats(
+            $this->applySaleFilters(Sale::where('farm_id', $farmId), $request),
+            $farmId
+        );
+
+        $filters = $request->only([
+            'search',
+            'customer_id',
+            'cashier_id',
+            'status',
+            'currency',
+            'date_from',
+            'date_to',
+        ]);
+
+        $customers = Customer::where('farm_id', $farmId)
+            ->select('id', 'name')
+            ->orderBy('name')
+            ->get();
+
+        $cashierIds = Sale::where('farm_id', $farmId)
+            ->distinct()
+            ->pluck('cashier_id')
+            ->filter();
+
+        $cashiers = $cashierIds->isNotEmpty()
+            ? User::whereIn('id', $cashierIds)->select('id', 'name')->orderBy('name')->get()
+            : collect();
+
+        $statuses = Sale::where('farm_id', $farmId)
+            ->select('status')
+            ->distinct()
+            ->pluck('status')
+            ->filter()
+            ->values();
+
+        $currencyOptions = Currency::where('is_active', true)
+            ->select('code', 'name', 'symbol')
+            ->orderBy('is_default', 'desc')
+            ->get();
+
+        return Inertia::render('POS/Sales/Index', [
+            'sales' => $sales,
+            'stats' => $stats,
+            'filters' => $filters,
+            'customers' => $customers,
+            'cashiers' => $cashiers,
+            'statuses' => $statuses,
+            'currencies' => $currencyOptions,
+        ]);
+    }
+
+    /**
+     * Process a new sale
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'customer_id' => 'nullable|exists:customers,id',
+            'items' => 'required|array|min:1',
+            'items.*.inventory_item_id' => 'required|exists:inventory_items,id',
+            'items.*.quantity' => 'required|numeric|min:0.01',
+            'items.*.price_level' => 'required|in:retail,wholesale,bulk,staff,promotional',
+            'items.*.unit_price' => 'required|numeric|min:0',
+            'items.*.discount_amount' => 'nullable|numeric|min:0',
+            'items.*.tax_amount' => 'nullable|numeric|min:0',
+            'subtotal' => 'required|numeric|min:0',
+            'tax_amount' => 'nullable|numeric|min:0',
+            'discount_amount' => 'nullable|numeric|min:0',
+            'total_amount' => 'required|numeric|min:0',
+            'currency' => 'required|string|size:3|exists:currencies,code',
+            'payments' => 'required|array|min:1',
+            'payments.*.payment_method' => 'required|in:cash,card,mobile_money,bank_transfer,account',
+            'payments.*.amount' => 'required|numeric|min:0',
+            'payments.*.change_amount' => 'nullable|numeric|min:0',
+            'payments.*.mobile_money_provider' => 'nullable|string',
+            'payments.*.transaction_reference' => 'nullable|string',
+            'notes' => 'nullable|string',
+        ]);
+
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        // Validate stock availability
+        foreach ($validated['items'] as $item) {
+            $inventoryItem = InventoryItem::find($item['inventory_item_id']);
+            if (!$inventoryItem || !$inventoryItem->isInStock($item['quantity'])) {
+                return back()->withErrors([
+                    'items' => "Insufficient stock for {$inventoryItem->name}. Available: {$inventoryItem->quantity}"
+                ]);
+            }
+        }
+
+        // Validate customer credit limit if account payment
+        $hasAccountPayment = collect($validated['payments'])->contains('payment_method', 'account');
+        if ($hasAccountPayment && $validated['customer_id']) {
+            $customer = Customer::find($validated['customer_id']);
+            // Add credit limit check here if customer has credit_limit field
+            // For now, we'll proceed
+        }
+
+        // Validate payment total equals sale total
+        $paymentTotal = collect($validated['payments'])->sum('amount');
+        if (abs($paymentTotal - $validated['total_amount']) > 0.01) {
+            return back()->withErrors([
+                'payments' => 'Payment total must equal sale total.'
+            ]);
+        }
+
+        return DB::transaction(function () use ($validated, $farmId, $request) {
+            // Generate sale number: SALE-YYYYMMDD-BRANCHCODE001
+            $farm = \App\Models\Farm::find($farmId);
+            $branchCode = strtoupper(substr($farm->name, 0, 3));
+            $datePrefix = Carbon::now()->format('Ymd');
+            $saleNumber = "SALE-{$datePrefix}-{$branchCode}001";
+            
+            // Find next sequence number for the day
+            $todaySales = Sale::where('farm_id', $farmId)
+                ->whereDate('sale_date', Carbon::today())
+                ->count();
+            $sequence = str_pad($todaySales + 1, 3, '0', STR_PAD_LEFT);
+            $saleNumber = "SALE-{$datePrefix}-{$branchCode}{$sequence}";
+
+            // Create sale
+            $sale = Sale::create([
+                'farm_id' => $farmId,
+                'sale_number' => $saleNumber,
+                'customer_id' => $validated['customer_id'] ?? null,
+                'cashier_id' => $request->user()->id,
+                'sale_date' => Carbon::today(),
+                'sale_time' => Carbon::now(),
+                'subtotal' => $validated['subtotal'],
+                'tax_amount' => $validated['tax_amount'] ?? 0,
+                'discount_amount' => $validated['discount_amount'] ?? 0,
+                'total_amount' => $validated['total_amount'],
+                'currency' => $validated['currency'],
+                'status' => 'completed',
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            // Create sale items and update inventory
+            foreach ($validated['items'] as $itemData) {
+                $inventoryItem = InventoryItem::find($itemData['inventory_item_id']);
+                
+                // Create sale item
+                SaleItem::create([
+                    'sale_id' => $sale->id,
+                    'inventory_item_id' => $itemData['inventory_item_id'],
+                    'item_name' => $inventoryItem->name,
+                    'sku' => $inventoryItem->sku,
+                    'barcode' => $inventoryItem->barcode,
+                    'quantity' => $itemData['quantity'],
+                    'unit' => $inventoryItem->unit,
+                    'price_level' => $itemData['price_level'],
+                    'unit_price' => $itemData['unit_price'],
+                    'discount_amount' => $itemData['discount_amount'] ?? 0,
+                    'tax_amount' => $itemData['tax_amount'] ?? 0,
+                    'total_price' => ($itemData['unit_price'] * $itemData['quantity']) - ($itemData['discount_amount'] ?? 0) + ($itemData['tax_amount'] ?? 0),
+                ]);
+
+                // Decrement inventory
+                $inventoryItem->decrement('quantity', $itemData['quantity']);
+            }
+
+            // Create sale payments
+            foreach ($validated['payments'] as $paymentData) {
+                SalePayment::create([
+                    'sale_id' => $sale->id,
+                    'payment_method' => $paymentData['payment_method'],
+                    'mobile_money_provider' => $paymentData['mobile_money_provider'] ?? null,
+                    'amount' => $paymentData['amount'],
+                    'change_amount' => $paymentData['change_amount'] ?? 0,
+                    'currency' => $validated['currency'],
+                    'transaction_reference' => $paymentData['transaction_reference'] ?? null,
+                    'notes' => $paymentData['notes'] ?? null,
+                ]);
+            }
+
+            // Create accounting transactions
+            $this->createAccountingTransactions($sale, $farmId);
+
+            // Generate fiscal receipt number (skeleton for integration)
+            $sale->fiscal_receipt_number = $this->generateFiscalReceiptNumber($sale);
+            $sale->save();
+
+            event(new DataUpdated($farmId, 'sale', ['id' => $sale->id]));
+
+            return response()->json([
+                'success' => true,
+                'sale' => $sale->load(['items', 'payments', 'customer', 'cashier']),
+            ]);
+        });
+    }
+
+    /**
+     * Create accounting transactions for a sale
+     */
+    private function createAccountingTransactions(Sale $sale, int $farmId)
+    {
+        $sale->loadMissing('items.inventoryItem');
+
+        $revenueAccount = $this->getOrCreateSystemAccount($farmId, 'Sales Revenue', $sale->currency);
+        $cogsAccount = $this->getOrCreateSystemAccount($farmId, 'Cost of Goods Sold', $sale->currency);
+        $inventoryAccount = $this->getOrCreateSystemAccount($farmId, 'Inventory', $sale->currency);
+
+        // Create revenue transaction (Credit)
+        Transaction::create([
+            'farm_id' => $farmId,
+            'financial_account_id' => $revenueAccount->id,
+            'transaction_type' => 'income',
+            'amount' => $sale->total_amount,
+            'currency' => $sale->currency,
+            'description' => "Sale #{$sale->sale_number}",
+            'transaction_date' => $sale->sale_date,
+            'reference_number' => $sale->sale_number,
+            'created_by' => $sale->cashier_id,
+        ]);
+
+        // Calculate total COGS
+        $totalCogs = 0;
+        foreach ($sale->items as $item) {
+            $inventoryItem = $item->inventoryItem;
+            if ($inventoryItem->unit_cost) {
+                $totalCogs += $inventoryItem->unit_cost * $item->quantity;
+            }
+        }
+
+        if ($totalCogs > 0) {
+            // Create COGS transaction (Debit)
+            Transaction::create([
+                'farm_id' => $farmId,
+                'financial_account_id' => $cogsAccount->id,
+                'transaction_type' => 'expense',
+                'amount' => $totalCogs,
+                'currency' => $sale->currency,
+                'description' => "COGS for Sale #{$sale->sale_number}",
+                'transaction_date' => $sale->sale_date,
+                'reference_number' => $sale->sale_number,
+                'created_by' => $sale->cashier_id,
+            ]);
+
+            // Create inventory adjustment (Credit - decrease inventory asset)
+            Transaction::create([
+                'farm_id' => $farmId,
+                'financial_account_id' => $inventoryAccount->id,
+                'transaction_type' => 'expense', // Decrease asset
+                'amount' => $totalCogs,
+                'currency' => $sale->currency,
+                'description' => "Inventory sold - Sale #{$sale->sale_number}",
+                'transaction_date' => $sale->sale_date,
+                'reference_number' => $sale->sale_number,
+                'created_by' => $sale->cashier_id,
+            ]);
+        }
+    }
+
+    private function getOrCreateSystemAccount(int $farmId, string $name, string $currency, string $accountType = 'other'): FinancialAccount
+    {
+        $allowedTypes = ['bank', 'cash', 'credit', 'investment', 'other'];
+        if (!in_array($accountType, $allowedTypes, true)) {
+            $accountType = 'other';
+        }
+
+        return FinancialAccount::firstOrCreate(
+            ['farm_id' => $farmId, 'account_name' => $name],
+            [
+                'account_type' => $accountType,
+                'currency' => $currency,
+                'opening_balance' => 0,
+                'current_balance' => 0,
+                'is_active' => true,
+            ]
+        );
+    }
+
+    /**
+     * Generate fiscal receipt number (skeleton for fiscal printer integration)
+     */
+    private function generateFiscalReceiptNumber(Sale $sale): string
+    {
+        // This is a skeleton - integrate with actual fiscal printer API
+        // For now, generate a placeholder
+        return 'FISCAL-' . strtoupper(Str::random(10));
+    }
+
+    /**
+     * Show a specific sale
+     */
+    public function show(Sale $sale): Response
+    {
+        $sale->load(['customer', 'cashier', 'items.inventoryItem', 'payments', 'farm']);
+
+        return Inertia::render('POS/Sales/Show', [
+            'sale' => $sale,
+        ]);
+    }
+
+    /**
+     * Reprint receipt
+     */
+    public function reprintReceipt(Sale $sale)
+    {
+        $sale->load(['customer', 'cashier', 'items.inventoryItem', 'payments', 'farm']);
+
+        return Inertia::render('POS/Receipt', [
+            'sale' => $sale,
+        ]);
+    }
+
+    private function applySaleFilters(Builder $query, Request $request): Builder
+    {
+        return $query
+            ->when($request->input('search'), function (Builder $q, $value) {
+                $q->where('sale_number', 'like', '%' . $value . '%');
+            })
+            ->when($request->input('customer_id'), function (Builder $q, $value) {
+                $q->where('customer_id', $value);
+            })
+            ->when($request->input('cashier_id'), function (Builder $q, $value) {
+                $q->where('cashier_id', $value);
+            })
+            ->when($request->input('status'), function (Builder $q, $value) {
+                $q->where('status', $value);
+            })
+            ->when($request->input('currency'), function (Builder $q, $value) {
+                $q->where('currency', $value);
+            })
+            ->when($request->input('date_from'), function (Builder $q, $value) {
+                $q->whereDate('sale_date', '>=', $value);
+            })
+            ->when($request->input('date_to'), function (Builder $q, $value) {
+                $q->whereDate('sale_date', '<=', $value);
+            });
+    }
+
+    private function buildSalesStats(Builder $query, int $farmId): array
+    {
+        $currencyRates = Currency::where('is_active', true)->get()->keyBy('code');
+
+        $currencyTotals = (clone $query)
+            ->select('currency', DB::raw('COUNT(*) as sales_count'), DB::raw('SUM(total_amount) as total'))
+            ->groupBy('currency')
+            ->get();
+
+        $currencyStats = $currencyTotals->map(function ($row) use ($currencyRates) {
+            $totalUsd = $this->convertToUsd($row->total, $row->currency, $currencyRates);
+
+            return [
+                'currency' => $row->currency,
+                'total' => (float) $row->total,
+                'total_usd' => $totalUsd,
+                'sales_count' => (int) $row->sales_count,
+            ];
+        })->values();
+
+        $totalSalesUsd = round($currencyStats->sum('total_usd'), 2);
+        $totalSalesCount = (int) $currencyTotals->sum('sales_count');
+
+        $saleIds = (clone $query)->pluck('id');
+
+        $paymentStats = collect();
+        $totalChangeUsd = 0;
+
+        if ($saleIds->isNotEmpty()) {
+            $paymentTotals = SalePayment::select(
+                'payment_method',
+                'currency',
+                DB::raw('SUM(amount) as total'),
+                DB::raw('COUNT(*) as transactions')
+            )
+                ->whereIn('sale_id', $saleIds)
+                ->groupBy('payment_method', 'currency')
+                ->get();
+
+            $paymentStats = $paymentTotals->map(function ($row) use ($currencyRates) {
+                return [
+                    'payment_method' => $row->payment_method,
+                    'currency' => $row->currency,
+                    'total' => (float) $row->total,
+                    'transactions' => (int) $row->transactions,
+                    'total_usd' => $this->convertToUsd($row->total, $row->currency, $currencyRates),
+                ];
+            })->values();
+
+            $changeTotals = SalePayment::select('currency', DB::raw('SUM(change_amount) as total'))
+                ->whereIn('sale_id', $saleIds)
+                ->groupBy('currency')
+                ->get();
+
+            $totalChangeUsd = $changeTotals->sum(function ($row) use ($currencyRates) {
+                return $this->convertToUsd($row->total, $row->currency, $currencyRates);
+            });
+        }
+
+        $trendRaw = (clone $query)
+            ->select(
+                DB::raw('DATE(sale_date) as sale_day'),
+                'currency',
+                DB::raw('SUM(total_amount) as total'),
+                DB::raw('COUNT(*) as sales_count')
+            )
+            ->groupBy('sale_day', 'currency')
+            ->orderBy('sale_day')
+            ->get();
+
+        $trend = [];
+
+        foreach ($trendRaw as $row) {
+            $day = $row->sale_day;
+
+            if (!isset($trend[$day])) {
+                $trend[$day] = [
+                    'date' => $day,
+                    'total_usd' => 0,
+                    'sales_count' => 0,
+                ];
+            }
+
+            $trend[$day]['total_usd'] += $this->convertToUsd($row->total, $row->currency, $currencyRates);
+            $trend[$day]['sales_count'] += (int) $row->sales_count;
+        }
+
+        $receiptTokens = (clone $query)
+            ->whereNotNull('fiscal_receipt_number')
+            ->count();
+
+        return [
+            'totals' => [
+                'total_sales_usd' => $totalSalesUsd,
+                'total_change_usd' => round($totalChangeUsd, 2),
+                'receipt_tokens' => $receiptTokens,
+                'total_sales_count' => $totalSalesCount,
+            ],
+            'currencies' => $currencyStats,
+            'payment_methods' => $paymentStats,
+            'trend' => array_values($trend),
+        ];
+    }
+
+    private function convertToUsd(float $amount, string $currency, $currencyRates): float
+    {
+        if ($currency === 'USD' || !$currency) {
+            return round($amount, 2);
+        }
+
+        $rate = $currencyRates[$currency]->rate_to_usd ?? 1;
+
+        if ($rate <= 0) {
+            return round($amount, 2);
+        }
+
+        return round($amount / $rate, 2);
+    }
+
+}

@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Http\Controllers\Horticulture;
+
+use App\Http\Controllers\Controller;
+use App\Models\CropPlanting;
+use App\Models\Crop;
+use App\Events\DataUpdated;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PlantingController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return Inertia::render('Horticulture/Plantings/Index', [
+                'noFarm' => true,
+                'plantings' => [
+                    'data' => [],
+                    'current_page' => 1,
+                    'first_page_url' => null,
+                    'from' => null,
+                    'last_page' => 1,
+                    'last_page_url' => null,
+                    'links' => [],
+                    'next_page_url' => null,
+                    'path' => request()->url(),
+                    'per_page' => 15,
+                    'prev_page_url' => null,
+                    'to' => null,
+                    'total' => 0,
+                ],
+            ]);
+        }
+        
+        $plantings = CropPlanting::where('farm_id', $farmId)
+            ->with(['crop', 'plantedBy'])
+            ->latest('planting_date')
+            ->paginate(15);
+
+        return Inertia::render('Horticulture/Plantings/Index', [
+            'plantings' => $plantings,
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return redirect()->route('plantings.index')
+                ->with('error', 'Please select a farm first.');
+        }
+
+        return Inertia::render('Horticulture/Plantings/Create', [
+            'crops' => Crop::where('farm_id', $farmId)->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'crop_id' => 'required|exists:crops,id',
+            'planting_date' => 'required|date',
+            'expected_harvest_date' => 'nullable|date|after:planting_date',
+            'actual_harvest_date' => 'nullable|date',
+            'seed_quantity' => 'nullable|numeric|min:0',
+            'seed_unit' => 'nullable|string|max:20',
+            'seed_variety' => 'nullable|string|max:255',
+            'planting_method' => 'nullable|string',
+            'spacing' => 'nullable|numeric|min:0',
+            'spacing_unit' => 'nullable|string|max:20',
+            'notes' => 'nullable|string',
+        ]);
+
+        $farmId = $request->user()->current_farm_id;
+        
+        if (!$farmId) {
+            return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $validated['farm_id'] = $farmId;
+        $validated['planted_by'] = $request->user()->id;
+        $planting = CropPlanting::create($validated);
+
+        event(new DataUpdated($farmId, 'planting', ['id' => $planting->id]));
+
+        return redirect()->route('plantings.show', $planting->id)
+            ->with('success', 'Planting record created successfully.');
+    }
+
+    public function show(CropPlanting $planting): Response
+    {
+        $planting->load(['crop', 'plantedBy']);
+
+        return Inertia::render('Horticulture/Plantings/Show', [
+            'planting' => $planting,
+        ]);
+    }
+
+    public function edit(CropPlanting $planting): Response
+    {
+        $planting->load('crop');
+        
+        return Inertia::render('Horticulture/Plantings/Edit', [
+            'planting' => $planting,
+            'crops' => Crop::where('farm_id', $planting->farm_id)->get(),
+        ]);
+    }
+
+    public function update(Request $request, CropPlanting $planting)
+    {
+        $validated = $request->validate([
+            'crop_id' => 'required|exists:crops,id',
+            'planting_date' => 'required|date',
+            'expected_harvest_date' => 'nullable|date|after:planting_date',
+            'actual_harvest_date' => 'nullable|date',
+            'seed_quantity' => 'nullable|numeric|min:0',
+            'seed_unit' => 'nullable|string|max:20',
+            'seed_variety' => 'nullable|string|max:255',
+            'planting_method' => 'nullable|string',
+            'spacing' => 'nullable|numeric|min:0',
+            'spacing_unit' => 'nullable|string|max:20',
+            'notes' => 'nullable|string',
+        ]);
+
+        $planting->update($validated);
+
+        event(new DataUpdated($planting->farm_id, 'planting', ['id' => $planting->id]));
+
+        return redirect()->route('plantings.show', $planting->id)
+            ->with('success', 'Planting record updated successfully.');
+    }
+
+    public function destroy(CropPlanting $planting)
+    {
+        $planting->delete();
+
+        return redirect()->route('plantings.index')
+            ->with('success', 'Planting record deleted successfully.');
+    }
+}
