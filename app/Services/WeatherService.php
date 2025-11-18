@@ -40,6 +40,8 @@ class WeatherService
                 if ($response->successful()) {
                     $data = $response->json();
                     
+                    $apiCondition = $data['weather'][0]['main'] ?? 'Clear';
+                    
                     return [
                         'temperature' => round($data['main']['temp'], 1),
                         'feels_like' => round($data['main']['feels_like'], 1),
@@ -47,7 +49,7 @@ class WeatherService
                         'pressure' => $data['main']['pressure'],
                         'wind_speed' => round($data['wind']['speed'] * 3.6, 1), // Convert m/s to km/h
                         'wind_direction' => $data['wind']['deg'] ?? null,
-                        'weather_condition' => strtolower($data['weather'][0]['main']),
+                        'weather_condition' => $this->mapWeatherCondition($apiCondition) ?? 'cloudy',
                         'weather_description' => $data['weather'][0]['description'],
                         'visibility' => isset($data['visibility']) ? round($data['visibility'] / 1000, 1) : null, // Convert to km
                         'clouds' => $data['clouds']['all'] ?? null,
@@ -106,6 +108,8 @@ class WeatherService
                     $forecasts = [];
 
                     foreach ($data['list'] as $item) {
+                        $apiCondition = $item['weather'][0]['main'] ?? 'Clear';
+                        
                         $forecasts[] = [
                             'datetime' => date('Y-m-d H:i', $item['dt']),
                             'temperature' => round($item['main']['temp'], 1),
@@ -113,7 +117,7 @@ class WeatherService
                             'humidity' => $item['main']['humidity'],
                             'pressure' => $item['main']['pressure'],
                             'wind_speed' => round($item['wind']['speed'] * 3.6, 1),
-                            'weather_condition' => strtolower($item['weather'][0]['main']),
+                            'weather_condition' => $this->mapWeatherCondition($apiCondition) ?? 'cloudy',
                             'weather_description' => $item['weather'][0]['description'],
                             'precipitation' => isset($item['rain']['3h']) ? round($item['rain']['3h'], 1) : 0,
                             'clouds' => $item['clouds']['all'] ?? null,
@@ -142,6 +146,35 @@ class WeatherService
 
         $directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
         return $directions[round($degrees / 22.5) % 16];
+    }
+
+    /**
+     * Map OpenWeatherMap API condition to database enum value
+     * 
+     * @param string $apiCondition The condition from API (e.g., "Clear", "Clouds", "Rain")
+     * @return string|null The mapped enum value or null
+     */
+    public function mapWeatherCondition(string $apiCondition): ?string
+    {
+        $condition = strtolower(trim($apiCondition));
+        
+        $mapping = [
+            'clear' => 'sunny',
+            'clouds' => 'cloudy',
+            'cloud' => 'cloudy',
+            'rain' => 'rainy',
+            'drizzle' => 'rainy',
+            'thunderstorm' => 'stormy',
+            'storm' => 'stormy',
+            'squall' => 'stormy',
+            'tornado' => 'stormy',
+            'fog' => 'foggy',
+            'mist' => 'foggy',
+            'haze' => 'foggy',
+            'snow' => 'snowy',
+        ];
+
+        return $mapping[$condition] ?? null;
     }
 }
 

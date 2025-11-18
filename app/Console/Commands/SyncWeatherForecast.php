@@ -72,6 +72,12 @@ class SyncWeatherForecast extends Command
                     continue;
                 }
 
+                // Map weather condition to enum value if needed
+                $weatherCondition = $item['weather_condition'] ?? null;
+                if ($weatherCondition && !in_array($weatherCondition, ['sunny', 'cloudy', 'rainy', 'stormy', 'foggy', 'snowy'])) {
+                    $weatherCondition = $this->weatherService->mapWeatherCondition($weatherCondition) ?? 'cloudy';
+                }
+
                 WeatherRecord::updateOrCreate(
                     [
                         'farm_id' => $farm->id,
@@ -85,7 +91,7 @@ class SyncWeatherForecast extends Command
                         'pressure' => $item['pressure'] ?? null,
                         'precipitation' => $item['precipitation'] ?? 0,
                         'wind_speed' => $item['wind_speed'] ?? null,
-                        'weather_condition' => $item['weather_condition'],
+                        'weather_condition' => $weatherCondition,
                         'notes' => ucfirst($item['weather_description'] ?? ''),
                     ]
                 );
