@@ -54,9 +54,27 @@ class TransactionController extends Controller
             ->latest('transaction_date')
             ->paginate(20);
 
+        // Calculate stats
+        $summary = $this->financialService->getFinancialSummary($farmId);
+        $stats = [
+            'total_transactions' => Transaction::where('farm_id', $farmId)->count(),
+            'income' => $summary['income'],
+            'expenses' => $summary['expenses'],
+            'profit' => $summary['profit'],
+            'by_type' => Transaction::where('farm_id', $farmId)
+                ->selectRaw('type, count(*) as count')
+                ->groupBy('type')
+                ->pluck('count', 'type')
+                ->toArray(),
+            'recent_transactions' => Transaction::where('farm_id', $farmId)
+                ->where('transaction_date', '>=', now()->subDays(30))
+                ->count(),
+        ];
+
         return Inertia::render('Financial/Transactions/Index', [
             'transactions' => $transactions,
-            'summary' => $this->financialService->getFinancialSummary($farmId),
+            'summary' => $summary,
+            'stats' => $stats,
         ]);
     }
 

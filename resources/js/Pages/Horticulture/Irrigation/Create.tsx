@@ -229,7 +229,8 @@ export default function Create({ crops }: Props) {
                         </div>
                     </form>
                 </CardContent>
-            </Card>
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }
