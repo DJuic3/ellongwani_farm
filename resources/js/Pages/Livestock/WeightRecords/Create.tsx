@@ -185,7 +185,8 @@ export default function Create({ animals }: Props) {
                         </div>
                     </form>
                 </CardContent>
-            </Card>
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }
