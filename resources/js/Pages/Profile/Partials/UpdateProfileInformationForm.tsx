@@ -4,7 +4,8 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import { Transition } from '@headlessui/react';
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import { ChangeEvent, FormEventHandler } from 'react';
+import { PageProps } from '@/types';
 
 export default function UpdateProfileInformation({
     mustVerifyEmail,
@@ -15,10 +16,15 @@ export default function UpdateProfileInformation({
     status?: string;
     className?: string;
 }) {
-    const user = usePage().props.auth.user;
+    const { props } = usePage<PageProps>();
+    const user = props.auth.user;
+
+    if (!user) {
+        return null;
+    }
 
     const { data, setData, patch, errors, processing, recentlySuccessful } =
-        useForm({
+        useForm<{ name: string; email: string }>({
             name: user.name,
             email: user.email,
         });
@@ -49,7 +55,7 @@ export default function UpdateProfileInformation({
                         id="name"
                         className="mt-1 block w-full"
                         value={data.name}
-                        onChange={(e) => setData('name', e.target.value)}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) => setData('name', e.target.value)}
                         required
                         isFocused
                         autoComplete="name"
@@ -66,7 +72,7 @@ export default function UpdateProfileInformation({
                         type="email"
                         className="mt-1 block w-full"
                         value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) => setData('email', e.target.value)}
                         required
                         autoComplete="username"
                     />

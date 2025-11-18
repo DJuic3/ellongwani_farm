@@ -1,5 +1,7 @@
+import type { ComponentType } from 'react';
+import { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
-import { 
+import {
     LayoutDashboard, 
     Package, 
     Sprout, 
@@ -39,22 +41,27 @@ import {
     Key,
     ScanLine
 } from 'lucide-react';
-import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import Dropdown from '@/Components/Dropdown';
+import { PageProps } from '@/types';
 
 interface SidebarItem {
     name: string;
     href: string;
-    icon: React.ComponentType<{ className?: string }>;
+    icon: ComponentType<{ className?: string }>;
     active?: boolean;
     group?: string;
 }
 
 export default function Sidebar() {
-    const user = usePage().props.auth.user;
+    const { props } = usePage<PageProps>();
+    const user = props.auth?.user;
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+    if (!user) {
+        return null;
+    }
 
     const navigation: SidebarItem[] = [
         {

@@ -27,11 +27,11 @@ export default function Create({ permissions = [] }: Props) {
     };
 
     const togglePermission = (permissionId: number) => {
-        setData('permissions', (prev) =>
-            prev.includes(permissionId)
-                ? prev.filter((id) => id !== permissionId)
-                : [...prev, permissionId]
-        );
+        const updatedPermissions = data.permissions.includes(permissionId)
+            ? data.permissions.filter((id) => id !== permissionId)
+            : [...data.permissions, permissionId];
+
+        setData('permissions', updatedPermissions);
     };
 
     return (

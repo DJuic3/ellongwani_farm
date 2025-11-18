@@ -84,6 +84,14 @@ const formatAmount = (value: number | string | null | undefined): string => {
     return numeric.toFixed(2);
 };
 
+const isPositive = (value: number | string | null | undefined): boolean => {
+    if (value === null || value === undefined) {
+        return false;
+    }
+    const numeric = typeof value === 'number' ? value : parseFloat(value);
+    return !Number.isNaN(numeric) && numeric > 0;
+};
+
 export default function SalesShow({ sale }: Props) {
     return (
         <AuthenticatedLayout
@@ -261,13 +269,13 @@ export default function SalesShow({ sale }: Props) {
                                     <span>Subtotal:</span>
                                     <span className="font-medium">{sale.currency} {formatAmount(sale.subtotal)}</span>
                                 </div>
-                                {sale.discount_amount > 0 && (
+                                {isPositive(sale.discount_amount) && (
                                     <div className="flex justify-between text-green-600">
                                         <span>Discount:</span>
                                         <span className="font-medium">-{sale.currency} {formatAmount(sale.discount_amount)}</span>
                                     </div>
                                 )}
-                                {sale.tax_amount > 0 && (
+                                {isPositive(sale.tax_amount) && (
                                     <div className="flex justify-between">
                                         <span>Tax:</span>
                                         <span className="font-medium">{sale.currency} {formatAmount(sale.tax_amount)}</span>

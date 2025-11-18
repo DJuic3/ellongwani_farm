@@ -92,7 +92,7 @@ export default function Edit({
                                     Current Farm: {userProfile.current_farm.name}
                                 </Badge>
                             )}
-                            {userProfile.roles?.map((role) => (
+                            {userProfile.roles?.map((role: string) => (
                                 <Badge key={role} variant="secondary" className="bg-white/20 text-white border-white/30">
                                     {role}
                                 </Badge>
@@ -147,7 +147,7 @@ export default function Edit({
                             <CardDescription>Capabilities granted to the current user</CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-wrap gap-2">
-                            {userProfile.permissions.map((permission) => (
+                            {userProfile.permissions.map((permission: string) => (
                                 <Badge key={permission} variant="outline">
                                     {permission}
                                 </Badge>
@@ -163,7 +163,7 @@ export default function Edit({
                             <CardDescription>All farms linked to your account</CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                            {userProfile.farms.map((farm) => (
+                            {userProfile.farms.map((farm: { id: number; name: string; location?: string | null }) => (
                                 <div key={farm.id} className="rounded-lg border p-3">
                                     <p className="font-semibold text-gray-900">{farm.name}</p>
                                     <p className="text-sm text-gray-500">

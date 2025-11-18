@@ -59,12 +59,15 @@ export default function Dashboard({
     livestockStats,
     horticultureStats,
     financialSummary,
+    financialTrend = [],
+    financialCategoryBreakdown = [],
+    accountSnapshot,
     alerts = [],
     noFarm = false,
     farmId,
 }: DashboardProps) {
-    const incomeExpenseData = financialTrend || [];
-    const categoryData = financialCategoryBreakdown || [];
+    const incomeExpenseData = financialTrend;
+    const categoryData = financialCategoryBreakdown;
     const animalTypeData = livestockStats?.by_type
         ? Object.entries(livestockStats.by_type).map(([name, value]) => ({ name, value }))
         : [];
