@@ -388,10 +388,19 @@ export default function Sidebar() {
         <>
             {/* Mobile menu button */}
             <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm">
-                <Link href="/" className="flex items-center gap-2">
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        router.visit('/', {
+                            preserveScroll: true,
+                        });
+                    }}
+                    className="flex items-center gap-2"
+                >
                     <ApplicationLogo className="h-7 w-auto fill-current text-gray-800" />
                     <span className="text-sm font-semibold text-gray-900">Ellongwani</span>
-                </Link>
+                </button>
                 <button
                     onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                     className="p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
@@ -424,12 +433,21 @@ export default function Sidebar() {
             >
                 {/* Logo */}
                 <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 bg-white flex-shrink-0">
-                    <Link href="/" className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            router.visit('/', {
+                                preserveScroll: true,
+                            });
+                        }}
+                        className="flex items-center gap-2"
+                    >
                         <ApplicationLogo className="h-8 w-auto fill-current text-gray-800" />
                         <span className="text-lg font-semibold text-gray-900">
                             Ellongwani
                         </span>
-                    </Link>
+                    </button>
                     <button
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="lg:hidden p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
@@ -487,11 +505,17 @@ export default function Sidebar() {
                                         {item.group}
                                     </div>
                                 )}
-                                <Link
-                                    href={item.href}
-                                    onClick={() => setIsMobileMenuOpen(false)}
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        router.visit(item.href, {
+                                            preserveScroll: true,
+                                            onSuccess: () => setIsMobileMenuOpen(false),
+                                        });
+                                    }}
                                     className={cn(
-                                        "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                                        "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left",
                                         item.active
                                             ? "bg-primary text-primary-foreground"
                                             : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
@@ -502,7 +526,7 @@ export default function Sidebar() {
                                     {item.active && (
                                         <ChevronRight className="h-4 w-4 ml-auto flex-shrink-0" />
                                     )}
-                                </Link>
+                                </button>
                             </div>
                         );
                     })}
