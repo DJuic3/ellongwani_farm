@@ -7,6 +7,7 @@ use App\Models\BreedingRecord;
 use App\Models\Animal;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,8 +43,23 @@ class BreedingRecordController extends Controller
             ->latest('breeding_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => BreedingRecord::where('farm_id', $farmId)->count(),
+            'pregnant' => BreedingRecord::where('farm_id', $farmId)
+                ->where('pregnancy_status', 'pregnant')
+                ->count(),
+            'not_pregnant' => BreedingRecord::where('farm_id', $farmId)
+                ->where('pregnancy_status', 'not_pregnant')
+                ->count(),
+            'recent_records' => BreedingRecord::where('farm_id', $farmId)
+                ->where('breeding_date', '>=', now()->subDays(90))
+                ->count(),
+        ];
+
         return Inertia::render('Livestock/BreedingRecords/Index', [
             'breedingRecords' => $breedingRecords,
+            'stats' => $stats,
         ]);
     }
 

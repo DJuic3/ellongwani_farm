@@ -42,8 +42,25 @@ class PlantingController extends Controller
             ->latest('planting_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_plantings' => CropPlanting::where('farm_id', $farmId)->count(),
+            'recent_plantings' => CropPlanting::where('farm_id', $farmId)
+                ->where('planting_date', '>=', now()->subDays(30))
+                ->count(),
+            'upcoming_harvests' => CropPlanting::where('farm_id', $farmId)
+                ->whereNotNull('expected_harvest_date')
+                ->where('expected_harvest_date', '>=', now())
+                ->where('expected_harvest_date', '<=', now()->addDays(30))
+                ->count(),
+            'harvested' => CropPlanting::where('farm_id', $farmId)
+                ->whereNotNull('actual_harvest_date')
+                ->count(),
+        ];
+
         return Inertia::render('Horticulture/Plantings/Index', [
             'plantings' => $plantings,
+            'stats' => $stats,
         ]);
     }
 

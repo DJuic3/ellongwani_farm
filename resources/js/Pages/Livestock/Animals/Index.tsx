@@ -2,8 +2,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Badge } from '@/Components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2 } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Package, Activity, Users, TrendingUp } from 'lucide-react';
 import { PaginatedData } from '@/types';
 
 interface Animal {
@@ -18,12 +19,21 @@ interface Animal {
     date_of_birth: string;
 }
 
+interface Stats {
+    total_animals: number;
+    active_animals: number;
+    by_type: Record<string, number>;
+    by_gender: Record<string, number>;
+    by_status: Record<string, number>;
+}
+
 interface Props {
     animals: PaginatedData<Animal>;
+    stats?: Stats;
     noFarm?: boolean;
 }
 
-export default function Index({ animals, noFarm }: Props) {
+export default function Index({ animals, stats, noFarm }: Props) {
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this animal?')) {
             router.delete(`/animals/${id}`);
@@ -32,11 +42,15 @@ export default function Index({ animals, noFarm }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Animals
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Livestock</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Animals
+                        </h2>
+                    </div>
                     <Link href="/animals/create">
                         <Button>
                             <Plus className="h-4 w-4 mr-2" />
@@ -49,22 +63,82 @@ export default function Index({ animals, noFarm }: Props) {
             <Head title="Animals" />
 
             {noFarm ? (
-                <Card>
-                    <CardContent className="py-12 text-center">
-                        <p className="text-muted-foreground">
-                            Please select a farm to view animals.
-                        </p>
-                    </CardContent>
-                </Card>
+                <div className="px-4 py-6 sm:px-6 lg:px-8">
+                    <Card>
+                        <CardContent className="py-12 text-center">
+                            <p className="text-muted-foreground">
+                                Please select a farm to view animals.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
             ) : (
-                <Card className="w-full">
-                    <CardHeader>
-                        <CardTitle>Livestock Management</CardTitle>
-                        <CardDescription>
-                            Manage your farm animals and track their records
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
+                <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                    {/* Stats Cards */}
+                    {stats && (
+                        <>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                                <Card className="border-0 bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 text-white shadow-lg">
+                                    <CardHeader className="pb-2">
+                                        <CardDescription className="text-blue-100">Total Animals</CardDescription>
+                                        <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                            <Package className="h-6 w-6" />
+                                            {stats.total_animals || 0}
+                                        </CardTitle>
+                                    </CardHeader>
+                                </Card>
+
+                                <Card className="border-0 bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500 text-white shadow-lg">
+                                    <CardHeader className="pb-2">
+                                        <CardDescription className="text-emerald-100">Active Animals</CardDescription>
+                                        <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                            <Activity className="h-6 w-6" />
+                                            {stats.active_animals || 0}
+                                        </CardTitle>
+                                    </CardHeader>
+                                </Card>
+
+                                <Card className="border-0 bg-gradient-to-br from-purple-500 via-violet-500 to-indigo-500 text-white shadow-lg">
+                                    <CardHeader className="pb-2">
+                                        <CardDescription className="text-purple-100">Types</CardDescription>
+                                        <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                            <Users className="h-6 w-6" />
+                                            {Object.keys(stats.by_type || {}).length}
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="text-xs text-purple-100">
+                                        {Object.entries(stats.by_type || {}).slice(0, 3).map(([type, count]) => (
+                                            <div key={type} className="capitalize">{type}: {count}</div>
+                                        ))}
+                                    </CardContent>
+                                </Card>
+
+                                <Card className="border-0 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 text-white shadow-lg">
+                                    <CardHeader className="pb-2">
+                                        <CardDescription className="text-amber-100">Status Breakdown</CardDescription>
+                                        <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                            <TrendingUp className="h-6 w-6" />
+                                            {Object.keys(stats.by_status || {}).length}
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="text-xs text-amber-100">
+                                        {Object.entries(stats.by_status || {}).slice(0, 3).map(([status, count]) => (
+                                            <div key={status} className="capitalize">{status}: {count}</div>
+                                        ))}
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        </>
+                    )}
+
+                    <Card className="w-full">
+                        <CardHeader>
+                            <CardTitle>Livestock Management</CardTitle>
+                            <CardDescription>
+                                Manage your farm animals and track their records
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -152,7 +226,8 @@ export default function Index({ animals, noFarm }: Props) {
                             </div>
                         )}
                     </CardContent>
-                </Card>
+                    </Card>
+                </div>
             )}
         </AuthenticatedLayout>
     );

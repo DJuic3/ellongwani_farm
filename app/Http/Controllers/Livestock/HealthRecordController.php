@@ -7,6 +7,7 @@ use App\Models\AnimalHealthRecord;
 use App\Models\Animal;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,8 +43,25 @@ class HealthRecordController extends Controller
             ->latest('record_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => AnimalHealthRecord::where('farm_id', $farmId)->count(),
+            'by_status' => AnimalHealthRecord::where('farm_id', $farmId)
+                ->select('health_status', DB::raw('count(*) as count'))
+                ->groupBy('health_status')
+                ->pluck('count', 'health_status')
+                ->toArray(),
+            'recent_records' => AnimalHealthRecord::where('farm_id', $farmId)
+                ->where('record_date', '>=', now()->subDays(30))
+                ->count(),
+            'total_cost' => AnimalHealthRecord::where('farm_id', $farmId)
+                ->whereNotNull('cost')
+                ->sum('cost'),
+        ];
+
         return Inertia::render('Livestock/HealthRecords/Index', [
             'healthRecords' => $healthRecords,
+            'stats' => $stats,
         ]);
     }
 

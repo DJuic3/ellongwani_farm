@@ -42,8 +42,27 @@ class PestDiseaseController extends Controller
             ->latest('record_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => PestDiseaseRecord::where('farm_id', $farmId)->count(),
+            'by_type' => PestDiseaseRecord::where('farm_id', $farmId)
+                ->selectRaw('type, count(*) as count')
+                ->groupBy('type')
+                ->pluck('count', 'type')
+                ->toArray(),
+            'by_status' => PestDiseaseRecord::where('farm_id', $farmId)
+                ->selectRaw('status, count(*) as count')
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray(),
+            'recent_records' => PestDiseaseRecord::where('farm_id', $farmId)
+                ->where('record_date', '>=', now()->subDays(30))
+                ->count(),
+        ];
+
         return Inertia::render('Horticulture/PestDisease/Index', [
             'pestDiseaseRecords' => $pestDiseaseRecords,
+            'stats' => $stats,
         ]);
     }
 

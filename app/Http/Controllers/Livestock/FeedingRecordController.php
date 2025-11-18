@@ -7,6 +7,7 @@ use App\Models\AnimalFeedingRecord;
 use App\Models\Animal;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,8 +43,23 @@ class FeedingRecordController extends Controller
             ->latest('feeding_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => AnimalFeedingRecord::where('farm_id', $farmId)->count(),
+            'total_quantity' => AnimalFeedingRecord::where('farm_id', $farmId)->sum('quantity'),
+            'by_feed_type' => AnimalFeedingRecord::where('farm_id', $farmId)
+                ->select('feed_type', DB::raw('count(*) as count'))
+                ->groupBy('feed_type')
+                ->pluck('count', 'feed_type')
+                ->toArray(),
+            'recent_records' => AnimalFeedingRecord::where('farm_id', $farmId)
+                ->where('feeding_date', '>=', now()->subDays(30))
+                ->count(),
+        ];
+
         return Inertia::render('Livestock/FeedingRecords/Index', [
             'feedingRecords' => $feedingRecords,
+            'stats' => $stats,
         ]);
     }
 

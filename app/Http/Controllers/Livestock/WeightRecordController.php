@@ -7,6 +7,7 @@ use App\Models\WeightRecord;
 use App\Models\Animal;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,8 +43,20 @@ class WeightRecordController extends Controller
             ->latest('weighing_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => WeightRecord::where('farm_id', $farmId)->count(),
+            'avg_weight' => WeightRecord::where('farm_id', $farmId)->avg('weight'),
+            'max_weight' => WeightRecord::where('farm_id', $farmId)->max('weight'),
+            'min_weight' => WeightRecord::where('farm_id', $farmId)->min('weight'),
+            'recent_records' => WeightRecord::where('farm_id', $farmId)
+                ->where('weighing_date', '>=', now()->subDays(30))
+                ->count(),
+        ];
+
         return Inertia::render('Livestock/WeightRecords/Index', [
             'weightRecords' => $weightRecords,
+            'stats' => $stats,
         ]);
     }
 

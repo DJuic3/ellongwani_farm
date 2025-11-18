@@ -4,7 +4,7 @@ import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2, Thermometer, Droplets, Wind, Gauge, Cloud, Sun, Moon, RefreshCw } from 'lucide-react';
+import { Plus, Thermometer, Droplets, Wind, Gauge, Cloud, Sun, Moon, RefreshCw } from 'lucide-react';
 import { PaginatedData } from '@/types';
 
 interface WeatherRecord {
@@ -79,12 +79,6 @@ export default function Index({ weatherRecords, midlandsWeather, midlandsForecas
             total: 0,
         };
     
-    const handleDelete = (id: number) => {
-        if (confirm('Are you sure you want to delete this weather record?')) {
-            router.delete(`/weather/${id}`);
-        }
-    };
-
     const handleRefreshWeather = () => {
         router.reload({ only: ['midlandsWeather', 'midlandsForecast'] });
     };
@@ -366,13 +360,12 @@ export default function Index({ weatherRecords, midlandsWeather, midlandsForecas
                                         <TableHead>Precipitation</TableHead>
                                         <TableHead>Condition</TableHead>
                                         <TableHead>Source</TableHead>
-                                        <TableHead className="text-right">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {weatherData.data.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                                            <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                                                 No weather records found. Manual or forecast entries will appear here.
                                             </TableCell>
                                         </TableRow>
@@ -403,27 +396,6 @@ export default function Index({ weatherRecords, midlandsWeather, midlandsForecas
                                                     >
                                                         {record.source === 'forecast' ? 'Auto Forecast' : 'Manual'}
                                                     </Badge>
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                    <div className="flex justify-end gap-2">
-                                                        <Link href={`/weather/${record.id}`}>
-                                                            <Button variant="ghost" size="icon">
-                                                                <Eye className="h-4 w-4" />
-                                                            </Button>
-                                                        </Link>
-                                                        <Link href={`/weather/${record.id}/edit`}>
-                                                            <Button variant="ghost" size="icon">
-                                                                <Edit className="h-4 w-4" />
-                                                            </Button>
-                                                        </Link>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            onClick={() => handleDelete(record.id)}
-                                                        >
-                                                            <Trash2 className="h-4 w-4 text-red-600" />
-                                                        </Button>
-                                                    </div>
                                                 </TableCell>
                                             </TableRow>
                                         ))

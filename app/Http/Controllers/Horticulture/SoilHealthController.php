@@ -42,8 +42,23 @@ class SoilHealthController extends Controller
             ->latest('record_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => SoilHealthRecord::where('farm_id', $farmId)->count(),
+            'recent_records' => SoilHealthRecord::where('farm_id', $farmId)
+                ->where('record_date', '>=', now()->subDays(30))
+                ->count(),
+            'avg_ph' => SoilHealthRecord::where('farm_id', $farmId)
+                ->whereNotNull('ph_level')
+                ->avg('ph_level'),
+            'avg_organic_matter' => SoilHealthRecord::where('farm_id', $farmId)
+                ->whereNotNull('organic_matter')
+                ->avg('organic_matter'),
+        ];
+
         return Inertia::render('Horticulture/SoilHealth/Index', [
             'soilRecords' => $soilRecords,
+            'stats' => $stats,
         ]);
     }
 

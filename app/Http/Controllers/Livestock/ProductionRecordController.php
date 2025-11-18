@@ -7,6 +7,7 @@ use App\Models\ProductionRecord;
 use App\Models\Animal;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,8 +43,23 @@ class ProductionRecordController extends Controller
             ->latest('record_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => ProductionRecord::where('farm_id', $farmId)->count(),
+            'total_production' => ProductionRecord::where('farm_id', $farmId)->sum('quantity'),
+            'by_type' => ProductionRecord::where('farm_id', $farmId)
+                ->select('production_type', DB::raw('sum(quantity) as total'))
+                ->groupBy('production_type')
+                ->pluck('total', 'production_type')
+                ->toArray(),
+            'recent_records' => ProductionRecord::where('farm_id', $farmId)
+                ->where('record_date', '>=', now()->subDays(30))
+                ->count(),
+        ];
+
         return Inertia::render('Livestock/ProductionRecords/Index', [
             'productionRecords' => $productionRecords,
+            'stats' => $stats,
         ]);
     }
 

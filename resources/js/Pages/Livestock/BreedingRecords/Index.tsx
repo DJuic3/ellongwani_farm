@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2 } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Baby, CheckCircle, Clock, Calendar } from 'lucide-react';
 import { PaginatedData } from '@/types';
 
 interface BreedingRecord {
@@ -16,12 +16,20 @@ interface BreedingRecord {
     offspring_count: number;
 }
 
+interface Stats {
+    total_records: number;
+    pregnant: number;
+    not_pregnant: number;
+    recent_records: number;
+}
+
 interface Props {
     breedingRecords: PaginatedData<BreedingRecord>;
+    stats?: Stats;
     noFarm?: boolean;
 }
 
-export default function Index({ breedingRecords, noFarm }: Props) {
+export default function Index({ breedingRecords, stats, noFarm }: Props) {
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this breeding record?')) {
             router.delete(`/breeding-records/${id}`);
@@ -30,11 +38,15 @@ export default function Index({ breedingRecords, noFarm }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Breeding Records
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Livestock</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Breeding Records
+                        </h2>
+                    </div>
                     <Link href="/breeding-records/create">
                         <Button>
                             <Plus className="h-4 w-4 mr-2" />
@@ -47,15 +59,63 @@ export default function Index({ breedingRecords, noFarm }: Props) {
             <Head title="Breeding Records" />
 
             {noFarm ? (
-                <Card>
-                    <CardContent className="py-12 text-center">
-                        <p className="text-muted-foreground">
-                            Please select a farm to view breeding records.
-                        </p>
-                    </CardContent>
-                </Card>
+                <div className="px-4 py-6 sm:px-6 lg:px-8">
+                    <Card>
+                        <CardContent className="py-12 text-center">
+                            <p className="text-muted-foreground">
+                                Please select a farm to view breeding records.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
             ) : (
-                <Card className="w-full">
+                <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                    {/* Stats Cards */}
+                    {stats && (
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                            <Card className="border-0 bg-gradient-to-br from-pink-500 via-rose-500 to-red-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-pink-100">Total Records</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Baby className="h-6 w-6" />
+                                        {stats.total_records || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-emerald-100">Pregnant</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <CheckCircle className="h-6 w-6" />
+                                        {stats.pregnant || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-amber-100">Not Pregnant</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Clock className="h-6 w-6" />
+                                        {stats.not_pregnant || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-blue-100">Recent (90 days)</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Calendar className="h-6 w-6" />
+                                        {stats.recent_records || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+                    )}
+
+                    <Card className="w-full">
                     <CardHeader>
                         <CardTitle>Breeding Records</CardTitle>
                         <CardDescription>
@@ -152,7 +212,8 @@ export default function Index({ breedingRecords, noFarm }: Props) {
                             </div>
                         )}
                     </CardContent>
-                </Card>
+                    </Card>
+                </div>
             )}
         </AuthenticatedLayout>
     );

@@ -7,6 +7,7 @@ use App\Services\LivestockService;
 use App\Models\Animal;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -48,8 +49,31 @@ class AnimalController extends Controller
             ->latest()
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_animals' => Animal::where('farm_id', $farmId)->count(),
+            'active_animals' => Animal::where('farm_id', $farmId)->where('status', 'active')->count(),
+            'by_type' => Animal::where('farm_id', $farmId)
+                ->select('type', DB::raw('count(*) as count'))
+                ->groupBy('type')
+                ->pluck('count', 'type')
+                ->toArray(),
+            'by_gender' => Animal::where('farm_id', $farmId)
+                ->select('gender', DB::raw('count(*) as count'))
+                ->whereNotNull('gender')
+                ->groupBy('gender')
+                ->pluck('count', 'gender')
+                ->toArray(),
+            'by_status' => Animal::where('farm_id', $farmId)
+                ->select('status', DB::raw('count(*) as count'))
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray(),
+        ];
+
         return Inertia::render('Livestock/Animals/Index', [
             'animals' => $animals,
+            'stats' => $stats,
         ]);
     }
 

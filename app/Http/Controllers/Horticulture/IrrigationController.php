@@ -42,8 +42,23 @@ class IrrigationController extends Controller
             ->latest('irrigation_date')
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_records' => IrrigationRecord::where('farm_id', $farmId)->count(),
+            'total_water' => IrrigationRecord::where('farm_id', $farmId)->sum('water_amount'),
+            'recent_records' => IrrigationRecord::where('farm_id', $farmId)
+                ->where('irrigation_date', '>=', now()->subDays(30))
+                ->count(),
+            'by_method' => IrrigationRecord::where('farm_id', $farmId)
+                ->selectRaw('irrigation_method, count(*) as count')
+                ->groupBy('irrigation_method')
+                ->pluck('count', 'irrigation_method')
+                ->toArray(),
+        ];
+
         return Inertia::render('Horticulture/Irrigation/Index', [
             'irrigationRecords' => $irrigationRecords,
+            'stats' => $stats,
         ]);
     }
 

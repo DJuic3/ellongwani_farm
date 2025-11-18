@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { Plus, Eye, Edit, Trash2 } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Sprout, Activity, MapPin, TrendingUp } from 'lucide-react';
 import { PaginatedData } from '@/types';
 
 interface Crop {
@@ -16,12 +16,20 @@ interface Crop {
     status: string;
 }
 
+interface Stats {
+    total_crops: number;
+    by_status: Record<string, number>;
+    total_area: number;
+    active_crops: number;
+}
+
 interface Props {
     crops: PaginatedData<Crop>;
+    stats?: Stats;
     noFarm?: boolean;
 }
 
-export default function Index({ crops, noFarm }: Props) {
+export default function Index({ crops, stats, noFarm }: Props) {
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this crop?')) {
             router.delete(`/crops/${id}`);
@@ -30,11 +38,15 @@ export default function Index({ crops, noFarm }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Crops
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Horticulture</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Crops
+                        </h2>
+                    </div>
                     <Link href="/crops/create">
                         <Button>
                             <Plus className="h-4 w-4 mr-2" />
@@ -47,22 +59,78 @@ export default function Index({ crops, noFarm }: Props) {
             <Head title="Crops" />
 
             {noFarm ? (
-                <Card>
-                    <CardContent className="py-12 text-center">
-                        <p className="text-muted-foreground">
-                            Please select a farm to view crops.
-                        </p>
-                    </CardContent>
-                </Card>
+                <div className="px-4 py-6 sm:px-6 lg:px-8">
+                    <Card>
+                        <CardContent className="py-12 text-center">
+                            <p className="text-muted-foreground">
+                                Please select a farm to view crops.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
             ) : (
-                <Card className="w-full">
-                    <CardHeader>
-                        <CardTitle>Crop Management</CardTitle>
-                        <CardDescription>
-                            Manage your crops and track their growth
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
+                <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                    {/* Stats Cards */}
+                    {stats && (
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                            <Card className="border-0 bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-green-100">Total Crops</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Sprout className="h-6 w-6" />
+                                        {stats.total_crops || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-blue-100">Active Crops</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Activity className="h-6 w-6" />
+                                        {stats.active_crops || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-purple-500 via-violet-500 to-indigo-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-purple-100">Total Area</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <MapPin className="h-6 w-6" />
+                                        {(stats.total_area || 0).toFixed(1)}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="text-xs text-purple-100">
+                                    hectares
+                                </CardContent>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-amber-100">Status Types</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <TrendingUp className="h-6 w-6" />
+                                        {Object.keys(stats.by_status || {}).length}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="text-xs text-amber-100">
+                                    {Object.entries(stats.by_status || {}).slice(0, 3).map(([status, count]) => (
+                                        <div key={status} className="capitalize">{status}: {count}</div>
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        </div>
+                    )}
+
+                    <Card className="w-full">
+                        <CardHeader>
+                            <CardTitle>Crop Management</CardTitle>
+                            <CardDescription>
+                                Manage your crops and track their growth
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -149,10 +217,10 @@ export default function Index({ crops, noFarm }: Props) {
                                     </div>
                                 </div>
                             )}
-                    </CardContent>
-                </Card>
+                        </CardContent>
+                    </Card>
+                </div>
             )}
         </AuthenticatedLayout>
     );
 }
-

@@ -48,8 +48,23 @@ class CropController extends Controller
             ->latest()
             ->paginate(15);
 
+        // Calculate stats
+        $stats = [
+            'total_crops' => Crop::where('farm_id', $farmId)->count(),
+            'by_status' => Crop::where('farm_id', $farmId)
+                ->selectRaw('status, count(*) as count')
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray(),
+            'total_area' => Crop::where('farm_id', $farmId)->sum('area'),
+            'active_crops' => Crop::where('farm_id', $farmId)
+                ->whereIn('status', ['planted', 'growing'])
+                ->count(),
+        ];
+
         return Inertia::render('Horticulture/Crops/Index', [
             'crops' => $crops,
+            'stats' => $stats,
         ]);
     }
 

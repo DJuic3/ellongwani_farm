@@ -44,6 +44,7 @@ export default function Create({ animals }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center gap-4">
                     <Link href="/health-records">
@@ -51,13 +52,18 @@ export default function Create({ animals }: Props) {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                     </Link>
-                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                        Add Health Record
-                    </h2>
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Livestock</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Add Health Record
+                        </h2>
+                    </div>
                 </div>
             }
         >
             <Head title="Add Health Record" />
+
+            <div className="px-4 py-6 sm:px-6 lg:px-8">
 
             <Card className="w-full">
                 <CardHeader>
@@ -273,7 +279,8 @@ export default function Create({ animals }: Props) {
                         </div>
                     </form>
                 </CardContent>
-            </Card>
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }
