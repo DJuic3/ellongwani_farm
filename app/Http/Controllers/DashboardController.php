@@ -6,6 +6,7 @@ use App\Services\LivestockService;
 use App\Services\HorticultureService;
 use App\Services\FinancialService;
 use App\Services\AlertService;
+use App\Services\WeatherService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,17 +17,26 @@ class DashboardController extends Controller
         private LivestockService $livestockService,
         private HorticultureService $horticultureService,
         private FinancialService $financialService,
-        private AlertService $alertService
+        private AlertService $alertService,
+        private WeatherService $weatherService,
     ) {}
 
     public function index(Request $request): Response
     {
         $farmId = $request->user()->current_farm_id;
+        $midlandsWeather = $this->weatherService->getMidlandsWeather();
+        $midlandsForecast = $this->weatherService->getMidlandsForecast();
+
+        if ($midlandsWeather && isset($midlandsWeather['wind_direction'])) {
+            $midlandsWeather['wind_direction_cardinal'] = $this->weatherService->getWindDirection($midlandsWeather['wind_direction']);
+        }
         
         if (!$farmId) {
             return Inertia::render('Dashboard', [
                 'noFarm' => true,
                 'farmId' => null,
+                'midlandsWeather' => $midlandsWeather,
+                'midlandsForecast' => $midlandsForecast,
             ]);
         }
 
@@ -43,6 +53,8 @@ class DashboardController extends Controller
             'accountSnapshot' => $this->financialService->getAccountSnapshot($farmId),
             'alerts' => $this->getActiveAlerts($farmId),
             'farmId' => $farmId,
+            'midlandsWeather' => $midlandsWeather,
+            'midlandsForecast' => $midlandsForecast,
         ]);
     }
 

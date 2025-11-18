@@ -1,8 +1,9 @@
 import React from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
-import { TrendingUp, TrendingDown, Activity, AlertCircle, DollarSign, BarChart3, Leaf, Layers } from 'lucide-react';
+import { TrendingUp, TrendingDown, Activity, AlertCircle, DollarSign, Thermometer, Droplets, Wind, Gauge, Cloud, Sun, Moon, RefreshCw } from 'lucide-react';
 import {
     ResponsiveContainer,
     LineChart,
@@ -18,6 +19,24 @@ import {
     Pie,
     Cell,
 } from 'recharts';
+
+interface MidlandsWeather {
+    temperature?: number;
+    feels_like?: number;
+    humidity?: number;
+    pressure?: number;
+    wind_speed?: number;
+    wind_direction_cardinal?: string;
+    weather_condition?: string;
+    weather_description?: string;
+    visibility?: number;
+    clouds?: number;
+    sunrise?: string;
+    sunset?: string;
+    location?: string;
+    country?: string;
+    updated_at?: string;
+}
 
 interface DashboardProps {
     livestockStats?: {
@@ -53,6 +72,8 @@ interface DashboardProps {
         total_accounts: number;
         active_accounts: number;
     };
+    midlandsWeather?: MidlandsWeather | null;
+    midlandsForecast?: Array<Record<string, unknown>> | null;
 }
 
 export default function Dashboard({
@@ -65,6 +86,8 @@ export default function Dashboard({
     alerts = [],
     noFarm = false,
     farmId,
+    midlandsWeather,
+    midlandsForecast,
 }: DashboardProps) {
     const incomeExpenseData = financialTrend;
     const categoryData = financialCategoryBreakdown;
@@ -75,6 +98,144 @@ export default function Dashboard({
         ? Object.entries(horticultureStats.by_status).map(([name, value]) => ({ name, value }))
         : [];
     const COLORS = ['#6366F1', '#22C55E', '#F97316', '#14B8A6', '#EC4899', '#8B5CF6'];
+
+    const getWeatherIcon = (condition?: string) => {
+        if (!condition) return <Cloud className="h-10 w-10 text-white" />;
+        const cond = condition.toLowerCase();
+        if (cond.includes('sun') || cond === 'clear') return <Sun className="h-10 w-10 text-yellow-200" />;
+        if (cond.includes('cloud')) return <Cloud className="h-10 w-10 text-white" />;
+        if (cond.includes('rain')) return <Droplets className="h-10 w-10 text-blue-200" />;
+        if (cond.includes('storm')) return <Cloud className="h-10 w-10 text-gray-200" />;
+        return <Thermometer className="h-10 w-10 text-white" />;
+    };
+
+    const formatTime = (value?: string) => {
+        if (!value) return '—';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return value;
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const handleRefreshWeather = () => {
+        router.reload({ only: ['midlandsWeather', 'midlandsForecast'] });
+    };
+
+    const renderWeatherSummary = () => {
+        if (!midlandsWeather) {
+            return null;
+        }
+
+        return (
+            <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Weather Focus</p>
+                        <h3 className="text-lg font-semibold text-gray-900">Midlands Region</h3>
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={handleRefreshWeather} className="gap-2">
+                        <RefreshCw className="h-4 w-4" />
+                        Refresh
+                    </Button>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <Card className="border-0 bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 text-white shadow-lg">
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-sm font-medium text-white">Current Weather</CardTitle>
+                            <CardDescription className="text-xs text-blue-100">
+                                {midlandsWeather.location} {midlandsWeather.country && `(${midlandsWeather.country})`}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex items-center gap-4">
+                            <div className="text-white">
+                                {getWeatherIcon(midlandsWeather.weather_condition)}
+                            </div>
+                            <div>
+                                <div className="text-3xl font-semibold text-white">
+                                    {midlandsWeather.temperature ?? '—'}
+                                    {typeof midlandsWeather.temperature === 'number' && '°C'}
+                                </div>
+                                <p className="text-sm capitalize text-blue-100">
+                                    {midlandsWeather.weather_description}
+                                </p>
+                                <p className="text-xs text-blue-200">
+                                    Feels like {midlandsWeather.feels_like ?? '—'}°C
+                                </p>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="border-0 bg-gradient-to-br from-cyan-500 via-teal-500 to-emerald-500 text-white shadow-lg">
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-sm font-medium flex items-center gap-2 text-white">
+                                <Droplets className="h-4 w-4" />
+                                Humidity & Pressure
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-2 gap-4">
+                            <div>
+                                <p className="text-2xl font-semibold text-white">{midlandsWeather.humidity ?? '—'}%</p>
+                                <p className="text-xs text-cyan-100">Humidity</p>
+                            </div>
+                            <div>
+                                <p className="text-2xl font-semibold text-white">{midlandsWeather.pressure ?? '—'} hPa</p>
+                                <p className="text-xs text-cyan-100">Pressure</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="border-0 bg-gradient-to-br from-purple-500 via-violet-500 to-indigo-500 text-white shadow-lg">
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-sm font-medium flex items-center gap-2 text-white">
+                                <Wind className="h-4 w-4" />
+                                Wind Conditions
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-2 gap-4">
+                            <div>
+                                <p className="text-2xl font-semibold text-white">{midlandsWeather.wind_speed ?? '—'} km/h</p>
+                                <p className="text-xs text-purple-100">Wind Speed</p>
+                            </div>
+                            <div>
+                                <p className="text-2xl font-semibold text-white">
+                                    {midlandsWeather.wind_direction_cardinal ?? '—'}
+                                </p>
+                                <p className="text-xs text-purple-100">Direction</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="border-0 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 text-white shadow-lg">
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-sm font-medium flex items-center gap-2 text-white">
+                                <Gauge className="h-4 w-4" />
+                                Additional Info
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-2 gap-4">
+                            <div>
+                                <p className="text-xl font-semibold text-white">{midlandsWeather.visibility ?? '—'} km</p>
+                                <p className="text-xs text-amber-100">Visibility</p>
+                            </div>
+                            <div>
+                                <p className="text-xl font-semibold text-white">{midlandsWeather.clouds ?? '—'}%</p>
+                                <p className="text-xs text-amber-100">Cloud Cover</p>
+                            </div>
+                            <div className="col-span-2 flex items-center gap-4 text-xs text-amber-100">
+                                <span className="flex items-center gap-1">
+                                    <Sun className="h-4 w-4 text-yellow-200" />
+                                    {formatTime(midlandsWeather.sunrise)}
+                                </span>
+                                <span className="flex items-center gap-1">
+                                    <Moon className="h-4 w-4 text-indigo-200" />
+                                    {formatTime(midlandsWeather.sunset)}
+                                </span>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        );
+    };
 
     // Set farmId for WebSocket connections
     React.useEffect(() => {
@@ -110,16 +271,19 @@ export default function Dashboard({
                 }
             >
                 <Head title="Dashboard" />
-                <div className="py-12">
-                    <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>No Farm Selected</CardTitle>
-                                <CardDescription>
-                                    Please select a farm to view the dashboard.
-                                </CardDescription>
-                            </CardHeader>
-                        </Card>
+                <div className="py-12 px-4">
+                    <div className="mx-auto max-w-5xl space-y-6 sm:px-6 lg:px-8">
+                        <div className="space-y-4">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>No Farm Selected</CardTitle>
+                                    <CardDescription>
+                                        Please select a farm to view the dashboard.
+                                    </CardDescription>
+                                </CardHeader>
+                            </Card>
+                            {renderWeatherSummary()}
+                        </div>
                     </div>
                 </div>
             </AuthenticatedLayout>
@@ -141,6 +305,7 @@ export default function Dashboard({
             <Head title="Dashboard" />
 
             <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                    {renderWeatherSummary()}
                     {/* Stats Grid */}
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                         <Card>

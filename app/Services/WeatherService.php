@@ -70,11 +70,19 @@ class WeatherService
     /**
      * Get weather forecast for the next few days
      */
-    public function getMidlandsForecast(): ?array
+    public function getMidlandsForecast(int $count = 5): ?array
+    {
+        return $this->getForecastForCoordinates(null, null, $count);
+    }
+
+    /**
+     * Get forecast for provided coordinates (falls back to Midlands defaults).
+     */
+    public function getForecastForCoordinates(?float $lat, ?float $lon, int $count = 5): ?array
     {
         try {
-            $lat = config('weather.midlands_lat', -19.0);
-            $lon = config('weather.midlands_lon', 29.0);
+            $lat ??= (float) config('weather.midlands_lat', -19.0);
+            $lon ??= (float) config('weather.midlands_lon', 29.0);
             $apiKey = config('weather.api_key', env('WEATHER_API_KEY'));
 
             if (!$apiKey) {
@@ -82,13 +90,15 @@ class WeatherService
             }
 
             $cacheDuration = config('weather.cache_duration_forecast', 1800);
-            return Cache::remember("midlands_forecast_{$lat}_{$lon}", $cacheDuration, function () use ($lat, $lon, $apiKey) {
+            $cacheKey = sprintf('forecast_%s_%s_%s', $lat, $lon, $count);
+
+            return Cache::remember($cacheKey, $cacheDuration, function () use ($lat, $lon, $apiKey, $count) {
                 $response = Http::get('https://api.openweathermap.org/data/2.5/forecast', [
                     'lat' => $lat,
                     'lon' => $lon,
                     'appid' => $apiKey,
                     'units' => 'metric',
-                    'cnt' => 5, // Get next 5 forecasts (every 3 hours = ~15 hours)
+                    'cnt' => $count,
                 ]);
 
                 if ($response->successful()) {

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, usePage, router } from '@inertiajs/react';
 import {
     LayoutDashboard, 
     Package, 
@@ -39,7 +39,9 @@ import {
     Radio,
     Shield,
     Key,
-    ScanLine
+    ScanLine,
+    Building2,
+    CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ApplicationLogo from '@/Components/ApplicationLogo';
@@ -58,12 +60,31 @@ export default function Sidebar() {
     const { props } = usePage<PageProps>();
     const user = props.auth?.user;
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const farms = (user?.farms ?? []) as Array<{ id: number; name: string }>;
+    const currentFarmId = user?.current_farm_id ?? null;
+
+    const handleFarmSwitch = (farmId: number) => {
+        if (farmId === currentFarmId) {
+            setIsMobileMenuOpen(false);
+            return;
+        }
+
+        router.post(
+            route('farms.switch'),
+            { farm_id: farmId },
+            {
+                preserveScroll: true,
+                onSuccess: () => setIsMobileMenuOpen(false),
+            }
+        );
+    };
 
     if (!user) {
         return null;
     }
 
     const navigation: SidebarItem[] = [
+        // Dashboard (no group - always at top)
         {
             name: 'Dashboard',
             href: route('dashboard'),
@@ -243,90 +264,108 @@ export default function Sidebar() {
             active: route().current('training.*'),
             group: 'Staff',
         },
-        // Additional
+        // Suppliers & Procurement
         {
             name: 'Suppliers',
             href: '/suppliers',
             icon: Truck,
             active: route().current('suppliers.*'),
+            group: 'Suppliers & Procurement',
         },
         {
             name: 'Contracts',
             href: '/contracts',
             icon: FileText,
             active: route().current('contracts.*'),
+            group: 'Suppliers & Procurement',
         },
         {
             name: 'Purchase Orders',
             href: '/purchase-orders',
             icon: Receipt,
             active: route().current('purchase-orders.*'),
+            group: 'Suppliers & Procurement',
         },
+        // Customers
         {
             name: 'Customers',
             href: '/customers',
             icon: ShoppingCart,
             active: route().current('customers.*'),
+            group: 'Customers',
         },
         {
             name: 'Communications',
             href: '/communications',
             icon: Bell,
             active: route().current('communications.*'),
+            group: 'Customers',
         },
+        // Operations
         {
             name: 'Equipment',
             href: '/equipment',
             icon: Wrench,
             active: route().current('equipment.*'),
+            group: 'Operations',
         },
         {
             name: 'Inventory',
             href: '/inventory',
             icon: Box,
             active: route().current('inventory.*'),
+            group: 'Operations',
         },
         {
             name: 'Tasks',
             href: '/tasks',
             icon: CheckSquare,
             active: route().current('tasks.*'),
+            group: 'Operations',
         },
         {
             name: 'Schedules',
             href: '/schedules',
             icon: CalendarCheck,
             active: route().current('schedules.*'),
+            group: 'Operations',
         },
+        // Monitoring & Analytics
         {
             name: 'Weather',
             href: '/weather',
             icon: Cloud,
             active: route().current('weather.*'),
+            group: 'Monitoring & Analytics',
         },
         {
             name: 'Market Trackers',
             href: '/market-trackers',
             icon: TrendingUp,
             active: route().current('market-trackers.*'),
+            group: 'Monitoring & Analytics',
         },
         {
             name: 'Alerts',
             href: '/alerts',
             icon: Bell,
             active: route().current('alerts.*'),
+            group: 'Monitoring & Analytics',
         },
         {
             name: 'IoT Sensors',
             href: '/sensors',
             icon: Radio,
             active: route().current('sensors.*'),
+            group: 'Monitoring & Analytics',
         },
+        // Reports
         {
             name: 'Reports',
             href: route('reports.index'),
             icon: FileText,
             active: route().current('reports.*'),
+            group: 'Reports & Analytics',
         },
         // Administration
         {
@@ -399,6 +438,38 @@ export default function Sidebar() {
                         <X className="h-5 w-5" />
                     </button>
                 </div>
+
+                {farms.length > 0 && (
+                    <div className="px-4 py-4 border-b border-gray-200 bg-gray-50">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Your Farms
+                        </p>
+                        <div className="mt-3 space-y-2">
+                            {farms.map((farm) => {
+                                const isActive = farm.id === currentFarmId;
+                                return (
+                                    <button
+                                        key={farm.id}
+                                        type="button"
+                                        onClick={() => handleFarmSwitch(farm.id)}
+                                        className={cn(
+                                            "w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-sm font-medium transition-all",
+                                            isActive
+                                                ? "border-primary/30 bg-primary/10 text-primary"
+                                                : "border-gray-200 bg-white text-gray-700 hover:border-primary/30 hover:text-primary"
+                                        )}
+                                    >
+                                        <Building2 className="h-4 w-4 flex-shrink-0" />
+                                        <span className="truncate">{farm.name}</span>
+                                        {isActive && (
+                                            <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0" />
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 {/* Navigation */}
                 <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto min-h-0">

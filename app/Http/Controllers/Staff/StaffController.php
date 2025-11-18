@@ -11,6 +11,7 @@ use App\Models\User;
 use Spatie\Permission\Models\Role;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -43,14 +44,84 @@ class StaffController extends Controller
             ]);
         }
         
-        $staff = Staff::where('farm_id', $farmId)
+        $staffQuery = Staff::where('farm_id', $farmId);
+
+        $staff = (clone $staffQuery)
             ->with(['position', 'department', 'farm'])
             ->latest('hire_date')
             ->paginate(15);
 
+        $stats = $this->buildStaffStats($staffQuery);
+        $employmentBreakdown = $this->buildEmploymentBreakdown($staffQuery);
+        $departmentBreakdown = $this->buildDepartmentBreakdown($staffQuery);
+
         return Inertia::render('Staff/Index', [
             'staff' => $staff,
+            'stats' => $stats,
+            'employmentBreakdown' => $employmentBreakdown,
+            'departmentBreakdown' => $departmentBreakdown,
         ]);
+    }
+
+    private function buildStaffStats($query): array
+    {
+        $totalStaff = (clone $query)->count();
+        $activeStaff = (clone $query)->where('status', 'active')->count();
+        $inactiveStaff = (clone $query)->where('status', '!=', 'active')->count();
+        $newHires = (clone $query)
+            ->whereNotNull('hire_date')
+            ->where('hire_date', '>=', now()->subDays(30))
+            ->count();
+
+        $avgTenure = (clone $query)
+            ->whereNotNull('hire_date')
+            ->selectRaw('AVG(TIMESTAMPDIFF(MONTH, hire_date, NOW())) as avg_months')
+            ->value('avg_months');
+
+        $avgWage = (clone $query)->avg('wage_amount');
+
+        return [
+            'total_staff' => $totalStaff,
+            'active_staff' => $activeStaff,
+            'inactive_staff' => $inactiveStaff,
+            'new_hires_30_days' => $newHires,
+            'avg_tenure_months' => $avgTenure ? round($avgTenure, 1) : 0,
+            'avg_wage' => $avgWage ? round($avgWage, 2) : 0,
+        ];
+    }
+
+    private function buildEmploymentBreakdown($query): array
+    {
+        $data = (clone $query)
+            ->select('employment_type as label', DB::raw('COUNT(*) as count'))
+            ->groupBy('employment_type')
+            ->orderByDesc('count')
+            ->get();
+
+        return $data->map(function ($row) {
+            return [
+                'label' => ucfirst(str_replace('_', ' ', $row->label ?? 'Unknown')),
+                'count' => (int) $row->count,
+            ];
+        })->toArray();
+    }
+
+    private function buildDepartmentBreakdown($query): array
+    {
+        $data = (clone $query)
+            ->leftJoin('departments', 'staff.department_id', '=', 'departments.id')
+            ->select(DB::raw('COALESCE(departments.name, "Unassigned") as label'), DB::raw('COUNT(*) as count'))
+            ->groupBy('label')
+            ->orderByDesc('count')
+            ->limit(6)
+            ->get();
+
+        return $data->map(function ($row) {
+            return [
+                'label' => $row->label,
+                'count' => (int) $row->count,
+            ];
+        })->toArray();
     }
 
     public function create(): Response

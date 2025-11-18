@@ -2,7 +2,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
-import { ArrowLeft, Edit, Calendar, Mail, Phone, MapPin } from 'lucide-react';
+import { Badge } from '@/Components/ui/badge';
+import { ArrowLeft, Edit, Calendar, Mail, Phone, MapPin, User, Building2, Briefcase, DollarSign, Clock, Award, FileText, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 
 interface Position {
@@ -61,8 +62,30 @@ interface Props {
 }
 
 export default function Show({ staff }: Props) {
+    const formatDate = (date: string | null | undefined) => {
+        if (!date) return '—';
+        return new Date(date).toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+    };
+
+    const calculateTenure = () => {
+        if (!staff.hire_date) return '—';
+        const hireDate = new Date(staff.hire_date);
+        const now = new Date();
+        const years = now.getFullYear() - hireDate.getFullYear();
+        const months = now.getMonth() - hireDate.getMonth();
+        if (years > 0) {
+            return `${years} year${years > 1 ? 's' : ''} ${months > 0 ? `${months} month${months > 1 ? 's' : ''}` : ''}`;
+        }
+        return `${months} month${months > 1 ? 's' : ''}`;
+    };
+
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
@@ -71,9 +94,12 @@ export default function Show({ staff }: Props) {
                                 <ArrowLeft className="h-4 w-4" />
                             </Button>
                         </Link>
-                        <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                            {staff.first_name} {staff.last_name}
-                        </h2>
+                        <div>
+                            <p className="text-xs uppercase tracking-wide text-gray-500">Employee Profile</p>
+                            <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                                {staff.first_name} {staff.last_name}
+                            </h2>
+                        </div>
                     </div>
                     <Link href={`/staff/${staff.id}/edit`}>
                         <Button>
@@ -86,128 +112,209 @@ export default function Show({ staff }: Props) {
         >
             <Head title={`Staff: ${staff.first_name} ${staff.last_name}`} />
 
-            <div className="space-y-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Staff Details</CardTitle>
-                        <CardDescription>Basic information about the staff member</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">Employee ID</p>
-                                <p className="text-lg font-semibold">{staff.employee_id || '-'}</p>
+            <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                {/* Hero Card */}
+                <Card className="border-0 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 text-white shadow-xl">
+                    <CardContent className="flex flex-col gap-4 p-6">
+                        <div className="flex flex-wrap items-center gap-4">
+                            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/20 text-3xl font-semibold">
+                                {staff.first_name?.charAt(0)}{staff.last_name?.charAt(0)}
                             </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">Full Name</p>
-                                <p className="text-lg">{staff.first_name} {staff.last_name}</p>
+                            <div className="flex-1">
+                                <p className="text-sm uppercase tracking-wide text-white/80">Employee</p>
+                                <h3 className="text-3xl font-semibold">{staff.first_name} {staff.last_name}</h3>
+                                <p className="text-sm text-white/80 mt-1">{staff.employee_id || 'No ID'}</p>
                             </div>
-                            {staff.farm && (
-                                <div>
-                                    <p className="text-sm font-medium text-muted-foreground">Farm</p>
-                                    <p className="text-lg font-semibold">{staff.farm.name}</p>
-                                </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2 text-sm">
+                            <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                                {staff.status === 'active' ? 'Active' : staff.status}
+                            </Badge>
+                            {staff.position && (
+                                <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                                    {staff.position.name}
+                                </Badge>
                             )}
-                            {staff.user && (
-                                <div>
-                                    <p className="text-sm font-medium text-muted-foreground">User Account</p>
-                                    <p className="text-lg">{staff.user.email}</p>
-                                    {staff.user.roles && staff.user.roles.length > 0 && (
-                                        <div className="mt-1">
-                                            <p className="text-sm font-medium text-muted-foreground">Role(s)</p>
-                                            <div className="flex flex-wrap gap-1 mt-1">
-                                                {staff.user.roles.map((role) => (
-                                                    <span
-                                                        key={role.id}
-                                                        className="px-2 py-1 text-xs rounded bg-blue-100 text-blue-800 capitalize"
-                                                    >
-                                                        {role.name}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
+                            {staff.department && (
+                                <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                                    {staff.department.name}
+                                </Badge>
                             )}
-                            {staff.email && (
-                                <div>
-                                    <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                                        <Mail className="h-4 w-4" />
-                                        Email
-                                    </p>
-                                    <p className="text-lg">{staff.email}</p>
-                                </div>
-                            )}
-                            {staff.phone && (
-                                <div>
-                                    <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                                        <Phone className="h-4 w-4" />
-                                        Phone
-                                    </p>
-                                    <p className="text-lg">{staff.phone}</p>
-                                </div>
-                            )}
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                                    <Calendar className="h-4 w-4" />
-                                    Hire Date
-                                </p>
-                                <p className="text-lg">{new Date(staff.hire_date).toLocaleDateString()}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">Position</p>
-                                <p className="text-lg">{staff.position?.name || '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">Department</p>
-                                <p className="text-lg">{staff.department?.name || '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">Employment Type</p>
-                                <p className="text-lg capitalize">{staff.employment_type}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">Wage Type</p>
-                                <p className="text-lg capitalize">{staff.wage_type}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">Wage Amount</p>
-                                <p className="text-lg">{staff.currency} {staff.wage_amount.toLocaleString()}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground">Status</p>
-                                <span className={`inline-block px-2 py-1 text-xs rounded ${
-                                    staff.status === 'active' 
-                                        ? 'bg-green-100 text-green-800' 
-                                        : 'bg-gray-100 text-gray-800'
-                                }`}>
-                                    {staff.status}
-                                </span>
-                            </div>
-                            {staff.address && (
-                                <div className="md:col-span-2">
-                                    <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                                        <MapPin className="h-4 w-4" />
-                                        Address
-                                    </p>
-                                    <p className="text-lg">{staff.address}</p>
-                                </div>
-                            )}
-                            {staff.notes && (
-                                <div className="md:col-span-2">
-                                    <p className="text-sm font-medium text-muted-foreground">Notes</p>
-                                    <p className="text-lg">{staff.notes}</p>
-                                </div>
-                            )}
+                            <Badge variant="secondary" className="bg-white/20 text-white border-white/30 capitalize">
+                                {staff.employment_type?.replace('_', ' ')}
+                            </Badge>
                         </div>
                     </CardContent>
                 </Card>
 
+                {/* Quick Stats */}
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardDescription>Hire Date</CardDescription>
+                            <CardTitle className="text-xl flex items-center gap-2">
+                                <Calendar className="h-5 w-5 text-blue-600" />
+                                {formatDate(staff.hire_date)}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-xs text-gray-500">
+                            Tenure: {calculateTenure()}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardDescription>Wage</CardDescription>
+                            <CardTitle className="text-xl flex items-center gap-2 text-emerald-600">
+                                <DollarSign className="h-5 w-5" />
+                                {staff.currency} {staff.wage_amount?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-xs text-gray-500 capitalize">
+                            {staff.wage_type?.replace('_', ' ')} basis
+                        </CardContent>
+                    </Card>
+
+                    {staff.farm && (
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>Assigned Farm</CardDescription>
+                                <CardTitle className="text-xl flex items-center gap-2 text-indigo-600">
+                                    <Building2 className="h-5 w-5" />
+                                    {staff.farm.name}
+                                </CardTitle>
+                        </CardHeader>
+                    </Card>
+                    )}
+
+                    {staff.user && (
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardDescription>User Account</CardDescription>
+                                <CardTitle className="text-xl flex items-center gap-2 text-purple-600">
+                                    <User className="h-5 w-5" />
+                                    {staff.user.email}
+                                </CardTitle>
+                            </CardHeader>
+                            {staff.user.roles && staff.user.roles.length > 0 && (
+                                <CardContent className="flex flex-wrap gap-1 mt-2">
+                                    {staff.user.roles.map((role) => (
+                                        <Badge key={role.id} variant="outline" className="text-xs">
+                                            {role.name}
+                                        </Badge>
+                                    ))}
+                                </CardContent>
+                            )}
+                        </Card>
+                    )}
+                </div>
+
+                {/* Contact Information */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Mail className="h-5 w-5" />
+                                Contact Information
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {staff.email && (
+                                <div className="flex items-start gap-3">
+                                    <Mail className="h-5 w-5 text-gray-400 mt-0.5" />
+                                    <div>
+                                        <p className="text-sm font-medium text-muted-foreground">Email</p>
+                                        <p className="text-base">{staff.email}</p>
+                                    </div>
+                                </div>
+                            )}
+                            {staff.phone && (
+                                <div className="flex items-start gap-3">
+                                    <Phone className="h-5 w-5 text-gray-400 mt-0.5" />
+                                    <div>
+                                        <p className="text-sm font-medium text-muted-foreground">Phone</p>
+                                        <p className="text-base">{staff.phone}</p>
+                                    </div>
+                                </div>
+                            )}
+                            {staff.address && (
+                                <div className="flex items-start gap-3">
+                                    <MapPin className="h-5 w-5 text-gray-400 mt-0.5" />
+                                    <div>
+                                        <p className="text-sm font-medium text-muted-foreground">Address</p>
+                                        <p className="text-base">{staff.address}</p>
+                                    </div>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Briefcase className="h-5 w-5" />
+                                Employment Details
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex items-start gap-3">
+                                <Award className="h-5 w-5 text-gray-400 mt-0.5" />
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Position</p>
+                                    <p className="text-base font-semibold">{staff.position?.name || '—'}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <Building2 className="h-5 w-5 text-gray-400 mt-0.5" />
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Department</p>
+                                    <p className="text-base font-semibold">{staff.department?.name || '—'}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <Clock className="h-5 w-5 text-gray-400 mt-0.5" />
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Employment Type</p>
+                                    <p className="text-base capitalize">{staff.employment_type?.replace('_', ' ') || '—'}</p>
+                                </div>
+                            </div>
+                            {staff.date_of_birth && (
+                                <div className="flex items-start gap-3">
+                                    <Calendar className="h-5 w-5 text-gray-400 mt-0.5" />
+                                    <div>
+                                        <p className="text-sm font-medium text-muted-foreground">Date of Birth</p>
+                                        <p className="text-base">{formatDate(staff.date_of_birth)}</p>
+                                    </div>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+
+                {/* Notes */}
+                {staff.notes && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <FileText className="h-5 w-5" />
+                                Notes
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-gray-700 whitespace-pre-wrap">{staff.notes}</p>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Attendance Records */}
                 {staff.attendance_records && staff.attendance_records.length > 0 && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Recent Attendance</CardTitle>
-                            <CardDescription>Latest attendance records</CardDescription>
+                            <CardTitle className="flex items-center gap-2">
+                                <CheckCircle className="h-5 w-5" />
+                                Recent Attendance
+                            </CardTitle>
+                            <CardDescription>Latest attendance records for this employee</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Table>
@@ -223,14 +330,23 @@ export default function Show({ staff }: Props) {
                                 <TableBody>
                                     {staff.attendance_records.map((record: any) => (
                                         <TableRow key={record.id}>
-                                            <TableCell>{new Date(record.attendance_date).toLocaleDateString()}</TableCell>
-                                            <TableCell>{record.check_in_time || '-'}</TableCell>
-                                            <TableCell>{record.check_out_time || '-'}</TableCell>
-                                            <TableCell>{record.hours_worked || '-'}</TableCell>
+                                            <TableCell className="font-medium">
+                                                {new Date(record.attendance_date).toLocaleDateString('en-US', {
+                                                    year: 'numeric',
+                                                    month: 'short',
+                                                    day: 'numeric'
+                                                })}
+                                            </TableCell>
+                                            <TableCell>{record.check_in_time || '—'}</TableCell>
+                                            <TableCell>{record.check_out_time || '—'}</TableCell>
+                                            <TableCell>{record.hours_worked ? `${record.hours_worked}h` : '—'}</TableCell>
                                             <TableCell>
-                                                <span className="px-2 py-1 text-xs rounded bg-gray-100 text-gray-800 capitalize">
-                                                    {record.status}
-                                                </span>
+                                                <Badge 
+                                                    variant={record.status === 'present' ? 'secondary' : 'outline'}
+                                                    className={record.status === 'present' ? 'bg-green-100 text-green-800' : ''}
+                                                >
+                                                    {record.status || '—'}
+                                                </Badge>
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -240,11 +356,15 @@ export default function Show({ staff }: Props) {
                     </Card>
                 )}
 
+                {/* Leave Records */}
                 {staff.leave_records && staff.leave_records.length > 0 && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Recent Leave Records</CardTitle>
-                            <CardDescription>Latest leave requests</CardDescription>
+                            <CardTitle className="flex items-center gap-2">
+                                <Calendar className="h-5 w-5" />
+                                Recent Leave Records
+                            </CardTitle>
+                            <CardDescription>Latest leave requests and approvals</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Table>
@@ -260,20 +380,41 @@ export default function Show({ staff }: Props) {
                                 <TableBody>
                                     {staff.leave_records.map((record: any) => (
                                         <TableRow key={record.id}>
-                                            <TableCell className="capitalize">{record.leave_type}</TableCell>
-                                            <TableCell>{new Date(record.start_date).toLocaleDateString()}</TableCell>
-                                            <TableCell>{new Date(record.end_date).toLocaleDateString()}</TableCell>
-                                            <TableCell>{record.days_requested}</TableCell>
+                                            <TableCell className="font-medium capitalize">
+                                                {record.leave_type?.replace('_', ' ') || '—'}
+                                            </TableCell>
                                             <TableCell>
-                                                <span className={`px-2 py-1 text-xs rounded ${
-                                                    record.status === 'approved' 
-                                                        ? 'bg-green-100 text-green-800'
-                                                        : record.status === 'rejected'
-                                                        ? 'bg-red-100 text-red-800'
-                                                        : 'bg-yellow-100 text-yellow-800'
-                                                }`}>
-                                                    {record.status}
-                                                </span>
+                                                {new Date(record.start_date).toLocaleDateString('en-US', {
+                                                    year: 'numeric',
+                                                    month: 'short',
+                                                    day: 'numeric'
+                                                })}
+                                            </TableCell>
+                                            <TableCell>
+                                                {new Date(record.end_date).toLocaleDateString('en-US', {
+                                                    year: 'numeric',
+                                                    month: 'short',
+                                                    day: 'numeric'
+                                                })}
+                                            </TableCell>
+                                            <TableCell>{record.days_requested || '—'}</TableCell>
+                                            <TableCell>
+                                                {record.status === 'approved' ? (
+                                                    <Badge className="bg-green-100 text-green-800">
+                                                        <CheckCircle className="h-3 w-3 mr-1" />
+                                                        Approved
+                                                    </Badge>
+                                                ) : record.status === 'rejected' ? (
+                                                    <Badge className="bg-red-100 text-red-800">
+                                                        <XCircle className="h-3 w-3 mr-1" />
+                                                        Rejected
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge className="bg-yellow-100 text-yellow-800">
+                                                        <AlertCircle className="h-3 w-3 mr-1" />
+                                                        Pending
+                                                    </Badge>
+                                                )}
                                             </TableCell>
                                         </TableRow>
                                     ))}
