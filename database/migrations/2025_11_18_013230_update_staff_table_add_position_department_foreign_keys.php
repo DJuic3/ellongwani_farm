@@ -11,15 +11,35 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('staff', function (Blueprint $table) {
-            // Drop old columns
-            $table->dropColumn(['position', 'department']);
-        });
+        $columnsToDrop = [];
+        if (Schema::hasColumn('staff', 'position')) {
+            $columnsToDrop[] = 'position';
+        }
+        if (Schema::hasColumn('staff', 'department')) {
+            $columnsToDrop[] = 'department';
+        }
+
+        if (!empty($columnsToDrop)) {
+            Schema::table('staff', function (Blueprint $table) use ($columnsToDrop) {
+                $table->dropColumn($columnsToDrop);
+            });
+        }
 
         Schema::table('staff', function (Blueprint $table) {
-            // Add new foreign key columns
-            $table->foreignId('position_id')->nullable()->after('employment_type')->constrained()->onDelete('set null');
-            $table->foreignId('department_id')->nullable()->after('position_id')->constrained()->onDelete('set null');
+            if (!Schema::hasColumn('staff', 'position_id')) {
+                $table->foreignId('position_id')
+                    ->nullable()
+                    ->after('employment_type')
+                    ->constrained()
+                    ->onDelete('set null');
+            }
+            if (!Schema::hasColumn('staff', 'department_id')) {
+                $table->foreignId('department_id')
+                    ->nullable()
+                    ->after('position_id')
+                    ->constrained()
+                    ->onDelete('set null');
+            }
         });
     }
 
@@ -29,14 +49,23 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('staff', function (Blueprint $table) {
-            $table->dropForeign(['position_id']);
-            $table->dropForeign(['department_id']);
-            $table->dropColumn(['position_id', 'department_id']);
+            if (Schema::hasColumn('staff', 'position_id')) {
+                $table->dropForeign(['position_id']);
+                $table->dropColumn('position_id');
+            }
+            if (Schema::hasColumn('staff', 'department_id')) {
+                $table->dropForeign(['department_id']);
+                $table->dropColumn('department_id');
+            }
         });
 
         Schema::table('staff', function (Blueprint $table) {
-            $table->string('position')->nullable()->after('employment_type');
-            $table->string('department')->nullable()->after('position');
+            if (!Schema::hasColumn('staff', 'position')) {
+                $table->string('position')->nullable()->after('employment_type');
+            }
+            if (!Schema::hasColumn('staff', 'department')) {
+                $table->string('department')->nullable()->after('position');
+            }
         });
     }
 };
