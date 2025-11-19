@@ -6,11 +6,20 @@ use App\Models\Farm;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class FarmSeeder extends Seeder
 {
     public function run(): void
     {
+        // Ensure required roles exist
+        foreach (['admin', 'manager', 'staff'] as $roleName) {
+            Role::firstOrCreate(
+                ['name' => $roleName, 'guard_name' => 'web'],
+                ['guard_name' => 'web']
+            );
+        }
+
         // Create sample farms
         $farm1 = Farm::firstOrCreate(
             ['email' => 'main@ellongwani.com'],
