@@ -28,6 +28,7 @@ interface SaleItem {
     item_name: string;
     sku?: string;
     barcode?: string;
+    inventory_item_id?: number;
     quantity: number;
     unit: string;
     price_level: string;
@@ -202,7 +203,18 @@ export default function SalesShow({ sale }: Props) {
                                 <TableBody>
                                     {sale.items.map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="font-medium">{item.item_name}</TableCell>
+                                            <TableCell className="font-medium">
+                                                {item.inventory_item ? (
+                                                    <Link
+                                                        href={`/inventory/${item.inventory_item.id}`}
+                                                        className="text-primary hover:underline"
+                                                    >
+                                                        {item.item_name}
+                                                    </Link>
+                                                ) : (
+                                                    item.item_name
+                                                )}
+                                            </TableCell>
                                             <TableCell>{item.sku || 'N/A'}</TableCell>
                                             <TableCell>
                                                 <span className="px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">

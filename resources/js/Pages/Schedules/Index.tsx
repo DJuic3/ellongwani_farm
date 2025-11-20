@@ -35,6 +35,7 @@ export default function Index({ schedules, noFarm }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
                     <h2 className="text-xl font-semibold leading-tight text-gray-800">
@@ -51,24 +52,26 @@ export default function Index({ schedules, noFarm }: Props) {
         >
             <Head title="Schedules" />
 
-            {noFarm ? (
-                <Card>
-                    <CardContent className="py-12 text-center">
-                        <p className="text-muted-foreground">
-                            Please select a farm to view schedules.
-                        </p>
-                    </CardContent>
-                </Card>
-            ) : (
-                <Card className="w-full">
-                    <CardHeader>
-                        <CardTitle>Schedules</CardTitle>
-                        <CardDescription>
-                            Manage recurring and one-time schedules
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
+            <div className="py-6">
+                <div className="space-y-6 px-4 sm:px-6 lg:px-8">
+                    {noFarm ? (
+                        <Card>
+                            <CardContent className="py-12 text-center">
+                                <p className="text-muted-foreground">
+                                    Please select a farm to view schedules.
+                                </p>
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <Card className="w-full shadow-sm">
+                            <CardHeader>
+                                <CardTitle>Schedules</CardTitle>
+                                <CardDescription>
+                                    Manage recurring and one-time schedules
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <Table>
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Title</TableHead>
@@ -168,6 +171,8 @@ export default function Index({ schedules, noFarm }: Props) {
                     </CardContent>
                 </Card>
             )}
+                </div>
+            </div>
         </AuthenticatedLayout>
     );
 }

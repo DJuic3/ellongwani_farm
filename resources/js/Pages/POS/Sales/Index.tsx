@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Eye, Receipt, TrendingUp, DollarSign, Wallet, ReceiptText } from 'lucide-react';
 import { PaginatedData } from '@/types';
 import { useEffect, useMemo, useState } from 'react';
@@ -135,6 +136,31 @@ export default function SalesIndex({
     };
 
     const [localFilters, setLocalFilters] = useState(initialFilterState);
+    const [exportDialogOpen, setExportDialogOpen] = useState(false);
+    const [exportSections, setExportSections] = useState<string[]>(['summary', 'currencies', 'payments']);
+
+    const exportOptions = [
+        {
+            value: 'summary',
+            label: 'Summary totals',
+            description: 'Overall USD totals, change, receipts, and transaction count.',
+        },
+        {
+            value: 'currencies',
+            label: 'Currency breakdown',
+            description: 'Totals grouped by transaction currency.',
+        },
+        {
+            value: 'payments',
+            label: 'Payment methods',
+            description: 'Totals grouped by payment method with USD conversions.',
+        },
+        {
+            value: 'trend',
+            label: 'Sales trend',
+            description: 'Daily converted USD totals for the selected filters.',
+        },
+    ];
 
     useEffect(() => {
         setLocalFilters({
@@ -182,6 +208,31 @@ export default function SalesIndex({
             preserveScroll: true,
             preserveState: true,
         });
+    };
+
+    const handleSectionToggle = (section: string) => {
+        setExportSections((prev) =>
+            prev.includes(section) ? prev.filter((value) => value !== section) : [...prev, section]
+        );
+    };
+
+    const handleExport = () => {
+        if (!exportSections.length) {
+            return;
+        }
+
+        const params = new URLSearchParams();
+
+        Object.entries(filters ?? {}).forEach(([key, value]) => {
+            if (value) {
+                params.append(key, String(value));
+            }
+        });
+
+        exportSections.forEach((section) => params.append('sections[]', section));
+
+        window.location.href = `/sales/export/stats?${params.toString()}`;
+        setExportDialogOpen(false);
     };
 
     const usdFormatter = useMemo(
@@ -279,7 +330,7 @@ export default function SalesIndex({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-xl font-semibold leading-tight text-gray-800">Sales</h2>
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" disabled title="Export coming soon">
+                        <Button variant="outline" onClick={() => setExportDialogOpen(true)}>
                             Export Stats
                         </Button>
                         <Link href="/pos">
@@ -290,6 +341,38 @@ export default function SalesIndex({
             }
         >
             <Head title="Sales" />
+            <Dialog open={exportDialogOpen} onOpenChange={setExportDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Export Sales Stats</DialogTitle>
+                        <DialogDescription>Select which sections to include in the exported spreadsheet.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-3 py-2">
+                        {exportOptions.map((option) => (
+                            <label key={option.value} className="flex items-start gap-3 rounded border p-3">
+                                <input
+                                    type="checkbox"
+                                    checked={exportSections.includes(option.value)}
+                                    onChange={() => handleSectionToggle(option.value)}
+                                    className="mt-1"
+                                />
+                                <div>
+                                    <p className="text-sm font-medium">{option.label}</p>
+                                    <p className="text-xs text-gray-500">{option.description}</p>
+                                </div>
+                            </label>
+                        ))}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setExportDialogOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleExport} disabled={!exportSections.length}>
+                            Download CSV
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <div className="py-6">
                 <div className="space-y-6 px-4 sm:px-6 lg:px-8">
                     <div className="grid gap-4 lg:grid-cols-4">

@@ -20,6 +20,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SaleController extends Controller
 {
@@ -106,6 +107,115 @@ class SaleController extends Controller
             'statuses' => $statuses,
             'currencies' => $currencyOptions,
         ]);
+    }
+
+    /**
+     * Export sales stats as CSV
+     */
+    public function exportStats(Request $request)
+    {
+        $farmId = $request->user()->current_farm_id;
+
+        if (!$farmId) {
+            return redirect()->route('sales.index')
+                ->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $sections = $request->input('sections', ['summary']);
+        if (!is_array($sections)) {
+            $sections = explode(',', (string) $sections);
+        }
+
+        $sections = array_values(array_unique(array_filter($sections)));
+        if (empty($sections)) {
+            $sections = ['summary'];
+        }
+
+        $filters = $request->only([
+            'search',
+            'customer_id',
+            'cashier_id',
+            'status',
+            'currency',
+            'date_from',
+            'date_to',
+        ]);
+
+        $query = $this->applySaleFilters(Sale::where('farm_id', $farmId), $request);
+        $stats = $this->buildSalesStats(clone $query, $farmId);
+
+        $filename = 'sales_stats_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($sections, $stats, $filters) {
+            $handle = fopen('php://output', 'w');
+
+            fputcsv($handle, ['Sales Statistics Export']);
+            fputcsv($handle, ['Generated At', now()->toDateTimeString()]);
+
+            if (!empty($filters)) {
+                fputcsv($handle, []);
+                fputcsv($handle, ['Applied Filters']);
+                foreach ($filters as $key => $value) {
+                    if (!empty($value)) {
+                        fputcsv($handle, [$key, $value]);
+                    }
+                }
+            }
+
+            foreach ($sections as $section) {
+                switch ($section) {
+                    case 'summary':
+                        fputcsv($handle, []);
+                        fputcsv($handle, ['Summary Totals']);
+                        fputcsv($handle, ['Total Sales (USD)', $stats['totals']['total_sales_usd']]);
+                        fputcsv($handle, ['Total Change (USD)', $stats['totals']['total_change_usd']]);
+                        fputcsv($handle, ['Receipt Tokens', $stats['totals']['receipt_tokens']]);
+                        fputcsv($handle, ['Total Sales Count', $stats['totals']['total_sales_count']]);
+                        break;
+                    case 'currencies':
+                        fputcsv($handle, []);
+                        fputcsv($handle, ['Currency Breakdown']);
+                        fputcsv($handle, ['Currency', 'Total Amount', 'Total (USD)', 'Sales Count']);
+                        foreach ($stats['currencies'] as $currency) {
+                            fputcsv($handle, [
+                                $currency['currency'],
+                                number_format($currency['total'], 2),
+                                number_format($currency['total_usd'], 2),
+                                $currency['sales_count'],
+                            ]);
+                        }
+                        break;
+                    case 'payments':
+                        fputcsv($handle, []);
+                        fputcsv($handle, ['Payment Methods']);
+                        fputcsv($handle, ['Method', 'Currency', 'Total Amount', 'Total (USD)', 'Transactions']);
+                        foreach ($stats['payment_methods'] as $payment) {
+                            fputcsv($handle, [
+                                strtoupper(str_replace('_', ' ', $payment['payment_method'])),
+                                $payment['currency'],
+                                number_format($payment['total'], 2),
+                                number_format($payment['total_usd'], 2),
+                                $payment['transactions'],
+                            ]);
+                        }
+                        break;
+                    case 'trend':
+                        fputcsv($handle, []);
+                        fputcsv($handle, ['Sales Trend (USD)']);
+                        fputcsv($handle, ['Date', 'Total (USD)', 'Sales Count']);
+                        foreach ($stats['trend'] as $point) {
+                            fputcsv($handle, [
+                                $point['date'],
+                                number_format($point['total_usd'], 2),
+                                $point['sales_count'],
+                            ]);
+                        }
+                        break;
+                }
+            }
+
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
     /**

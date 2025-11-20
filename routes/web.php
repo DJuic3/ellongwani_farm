@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/pos', [App\Http\Controllers\POS\PosController::class, 'index'])->name('pos.index');
     Route::get('/pos/search-products', [App\Http\Controllers\POS\PosController::class, 'searchProducts'])->name('pos.search-products');
     Route::get('/pos/product/barcode/{barcode}', [App\Http\Controllers\POS\PosController::class, 'getProductByBarcode'])->name('pos.product.barcode');
+    Route::get('/sales/export/stats', [App\Http\Controllers\POS\SaleController::class, 'exportStats'])->name('sales.export');
     Route::resource('sales', App\Http\Controllers\POS\SaleController::class);
     Route::get('/sales/{sale}/reprint', [App\Http\Controllers\POS\SaleController::class, 'reprintReceipt'])->name('sales.reprint');
 });
