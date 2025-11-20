@@ -22,7 +22,7 @@ return new class extends Migration
         if (!empty($columnsToDrop)) {
             Schema::table('staff', function (Blueprint $table) use ($columnsToDrop) {
                 $table->dropColumn($columnsToDrop);
-            });
+        });
         }
 
         Schema::table('staff', function (Blueprint $table) {
@@ -50,21 +50,21 @@ return new class extends Migration
     {
         Schema::table('staff', function (Blueprint $table) {
             if (Schema::hasColumn('staff', 'position_id')) {
-                $table->dropForeign(['position_id']);
+            $table->dropForeign(['position_id']);
                 $table->dropColumn('position_id');
             }
             if (Schema::hasColumn('staff', 'department_id')) {
-                $table->dropForeign(['department_id']);
+            $table->dropForeign(['department_id']);
                 $table->dropColumn('department_id');
             }
         });
 
         Schema::table('staff', function (Blueprint $table) {
             if (!Schema::hasColumn('staff', 'position')) {
-                $table->string('position')->nullable()->after('employment_type');
+            $table->string('position')->nullable()->after('employment_type');
             }
             if (!Schema::hasColumn('staff', 'department')) {
-                $table->string('department')->nullable()->after('position');
+            $table->string('department')->nullable()->after('position');
             }
         });
     }

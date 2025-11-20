@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         if (!Schema::hasColumn('users', 'password_changed_at')) {
-            Schema::table('users', function (Blueprint $table) {
-                $table->timestamp('password_changed_at')->nullable()->after('password');
-            });
+        Schema::table('users', function (Blueprint $table) {
+            $table->timestamp('password_changed_at')->nullable()->after('password');
+        });
         }
     }
 
@@ -24,9 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasColumn('users', 'password_changed_at')) {
-            Schema::table('users', function (Blueprint $table) {
-                $table->dropColumn('password_changed_at');
-            });
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropColumn('password_changed_at');
+        });
         }
     }
 };

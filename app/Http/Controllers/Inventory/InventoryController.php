@@ -49,7 +49,7 @@ class InventoryController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $stats = $this->buildInventoryStats($baseQuery);
+        $stats = $this->buildInventoryStats($baseQuery, $farmId);
 
         $categories = (clone $baseQuery)
             ->whereNotNull('category')
@@ -111,7 +111,7 @@ class InventoryController extends Controller
             });
     }
 
-    private function buildInventoryStats(Builder $query): array
+    private function buildInventoryStats(Builder $query, int $farmId): array
     {
         $baseQuery = clone $query;
 
@@ -148,6 +148,20 @@ class InventoryController extends Controller
                 'total' => (float) $row->total,
             ]);
 
+        $soldQuantity = SaleItem::whereHas('sale', function ($q) use ($farmId) {
+            $q->where('farm_id', $farmId);
+        })->sum('quantity');
+
+        $soldValue = SaleItem::join('sales', 'sale_items.sale_id', '=', 'sales.id')
+            ->where('sales.farm_id', $farmId)
+            ->select('sales.currency', DB::raw('SUM(sale_items.total_price) as total'))
+            ->groupBy('sales.currency')
+            ->get()
+            ->map(fn ($row) => [
+                'currency' => $row->currency,
+                'total' => (float) $row->total,
+            ]);
+
         return [
             'total_items' => $totalItems,
             'total_quantity' => $totalQuantity,
@@ -156,6 +170,8 @@ class InventoryController extends Controller
             'expiring_soon' => $expiringSoon,
             'categories' => $categories,
             'total_value' => $totalValue,
+            'sold_quantity' => (float) $soldQuantity,
+            'sold_value' => $soldValue,
         ];
     }
 

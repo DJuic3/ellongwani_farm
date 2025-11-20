@@ -16,11 +16,13 @@ interface Account {
     currency: string;
     current_balance: number;
     is_active: boolean;
+    calculated_balance?: number;
 }
 
 interface Summary {
     total_accounts: number;
     active_accounts: number;
+    cash_balance: number;
     sales_revenue: number;
     inventory_value: number;
     cogs: number;
@@ -29,6 +31,7 @@ interface Summary {
 interface Stats {
     total_accounts: number;
     active_accounts: number;
+    cash_balance: number;
     sales_revenue: number;
     inventory_value: number;
     cogs: number;
@@ -87,7 +90,7 @@ export default function Index({ accounts, noFarm, summary, stats }: Props) {
                 <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                     {/* Stats Cards */}
                     {displayStats && (
-                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
                             <Card className="border-0 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white shadow-lg">
                                 <CardHeader className="pb-2">
                                     <CardDescription className="text-indigo-100">Total Accounts</CardDescription>
@@ -99,6 +102,16 @@ export default function Index({ accounts, noFarm, summary, stats }: Props) {
                                 <CardContent className="text-xs text-indigo-100">
                                     Active: {displayStats.active_accounts || 0}
                                 </CardContent>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-emerald-100">Cash on Hand</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Wallet className="h-6 w-6" />
+                                        ${(displayStats.cash_balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    </CardTitle>
+                                </CardHeader>
                             </Card>
 
                             <Card className="border-0 bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500 text-white shadow-lg">
@@ -125,7 +138,7 @@ export default function Index({ accounts, noFarm, summary, stats }: Props) {
                                 <CardHeader className="pb-2">
                                     <CardDescription className="text-rose-100">Cost of Goods Sold</CardDescription>
                                     <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
-                                        <Wallet className="h-6 w-6" />
+                                        <Activity className="h-6 w-6" />
                                         ${(displayStats.cogs || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                     </CardTitle>
                                 </CardHeader>
@@ -170,8 +183,9 @@ export default function Index({ accounts, noFarm, summary, stats }: Props) {
                                                 <TableCell>{account.bank_name || '-'}</TableCell>
                                                 <TableCell>{account.account_number || '-'}</TableCell>
                                                 <TableCell>
-                                                    <span className={account.current_balance < 0 ? 'text-red-600' : ''}>
-                                                        {account.currency} {account.current_balance.toLocaleString()}
+                                                    <span className={(account.calculated_balance ?? account.current_balance) < 0 ? 'text-red-600' : ''}>
+                                                        {account.currency}{' '}
+                                                        {(account.calculated_balance ?? account.current_balance).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                                     </span>
                                                 </TableCell>
                                                 <TableCell>

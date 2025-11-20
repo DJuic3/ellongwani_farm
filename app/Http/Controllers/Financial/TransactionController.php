@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Models\FinancialAccount;
 use App\Models\Supplier;
 use App\Models\Customer;
+use App\Models\Sale;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -60,6 +61,8 @@ class TransactionController extends Controller
             ->latest('transaction_date')
             ->paginate(20)
             ->withQueryString();
+
+        $this->attachSaleReferences($transactions, $farmId);
 
         // Calculate stats from base query (unfiltered)
         $summary = $this->financialService->getFinancialSummary($farmId);
@@ -184,5 +187,62 @@ class TransactionController extends Controller
         }
 
         return $query;
+    }
+
+    private function attachSaleReferences($transactions, int $farmId): void
+    {
+        $collection = $transactions->getCollection();
+
+        if ($collection->isEmpty()) {
+            return;
+        }
+
+        $referenceNumbers = $collection
+            ->pluck('reference_number')
+            ->filter(fn ($ref) => filled($ref) && str_starts_with($ref, 'SALE-'));
+
+        $descriptionNumbers = $collection
+            ->map(function ($transaction) {
+                if (preg_match('/Sale #(?P<number>SALE-[A-Z0-9\-]+)/i', $transaction->description ?? '', $matches)) {
+                    return strtoupper($matches['number']);
+                }
+
+                return null;
+            })
+            ->filter();
+
+        $saleNumbers = $referenceNumbers
+            ->merge($descriptionNumbers)
+            ->unique()
+            ->values();
+
+        if ($saleNumbers->isEmpty()) {
+            return;
+        }
+
+        $sales = Sale::where('farm_id', $farmId)
+            ->whereIn('sale_number', $saleNumbers)
+            ->get(['id', 'sale_number'])
+            ->keyBy('sale_number');
+
+        $collection->transform(function ($transaction) use ($sales) {
+            $saleNumber = null;
+
+            if ($transaction->reference_number && isset($sales[$transaction->reference_number])) {
+                $saleNumber = $transaction->reference_number;
+            } elseif (preg_match('/Sale #(?P<number>SALE-[A-Z0-9\-]+)/i', $transaction->description ?? '', $matches)) {
+                $matched = strtoupper($matches['number']);
+                if (isset($sales[$matched])) {
+                    $saleNumber = $matched;
+                }
+            }
+
+            if ($saleNumber) {
+                $transaction->sale_reference = $saleNumber;
+                $transaction->sale_id = $sales[$saleNumber]->id;
+            }
+
+            return $transaction;
+        });
     }
 }

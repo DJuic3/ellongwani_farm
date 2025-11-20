@@ -33,6 +33,8 @@ interface InventoryStats {
     expiring_soon: number;
     categories: { category: string; count: number }[];
     total_value: { currency: string; total: number }[];
+    sold_quantity: number;
+    sold_value: { currency: string; total: number }[];
 }
 
 interface Props {
@@ -72,6 +74,8 @@ export default function Index({
         expiring_soon: 0,
         categories: [],
         total_value: [],
+        sold_quantity: 0,
+        sold_value: [],
     };
 
     const formatNumber = (value: number | null | undefined): string => {
@@ -244,6 +248,25 @@ export default function Index({
                             <CardContent className="text-xs text-gray-500 flex items-center gap-1">
                                 <Clock className="h-4 w-4 text-orange-500" />
                                 Within 30 days
+                            </CardContent>
+                        </Card>
+                        <Card className="col-span-2 border border-emerald-100 bg-white">
+                            <CardHeader className="pb-2">
+                                <CardDescription>Items Sold</CardDescription>
+                                <CardTitle className="text-2xl">
+                                    {formatNumber(statsData.sold_quantity)} units
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="text-xs text-gray-500 flex flex-col gap-1">
+                                <div className="flex items-center gap-1">
+                                    <DollarSign className="h-4 w-4 text-emerald-500" />
+                                    {statsData.sold_value.length
+                                        ? statsData.sold_value
+                                              .map((value) => `${value.currency} ${value.total.toLocaleString(undefined, { maximumFractionDigits: 2 })}`)
+                                              .join(' · ')
+                                        : 'No sales recorded'}
+                                </div>
+                                <span className="text-gray-400">Cumulative sold value</span>
                             </CardContent>
                         </Card>
                     </div>

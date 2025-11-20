@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         if (!Schema::hasColumn('users', 'current_farm_id')) {
-            Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table) {
                 $table->foreignId('current_farm_id')
                     ->nullable()
                     ->after('id')
                     ->constrained('farms')
                     ->onDelete('set null');
-            });
+        });
         }
     }
 
@@ -28,10 +28,10 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasColumn('users', 'current_farm_id')) {
-            Schema::table('users', function (Blueprint $table) {
-                $table->dropForeign(['current_farm_id']);
-                $table->dropColumn('current_farm_id');
-            });
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropForeign(['current_farm_id']);
+            $table->dropColumn('current_farm_id');
+        });
         }
     }
 };

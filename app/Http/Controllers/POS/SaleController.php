@@ -169,18 +169,7 @@ class SaleController extends Controller
         }
 
         return DB::transaction(function () use ($validated, $farmId, $request) {
-            // Generate sale number: SALE-YYYYMMDD-BRANCHCODE001
-            $farm = \App\Models\Farm::find($farmId);
-            $branchCode = strtoupper(substr($farm->name, 0, 3));
-            $datePrefix = Carbon::now()->format('Ymd');
-            $saleNumber = "SALE-{$datePrefix}-{$branchCode}001";
-            
-            // Find next sequence number for the day
-            $todaySales = Sale::where('farm_id', $farmId)
-                ->whereDate('sale_date', Carbon::today())
-                ->count();
-            $sequence = str_pad($todaySales + 1, 3, '0', STR_PAD_LEFT);
-            $saleNumber = "SALE-{$datePrefix}-{$branchCode}{$sequence}";
+            $saleNumber = $this->generateUniqueSaleNumber($farmId);
 
             // Create sale
             $sale = Sale::create([
@@ -253,6 +242,30 @@ class SaleController extends Controller
         });
     }
 
+    private function generateUniqueSaleNumber(int $farmId): string
+    {
+        $farm = \App\Models\Farm::find($farmId);
+        $branchCode = $farm && $farm->name
+            ? strtoupper(Str::slug(substr(preg_replace('/[^A-Za-z]/', '', $farm->name), 0, 3)))
+            : 'FAR';
+
+        $branchCode = str_pad(substr($branchCode, 0, 3), 3, 'X');
+        $datePrefix = Carbon::now()->format('Ymd');
+
+        $sequence = Sale::withTrashed()
+            ->where('farm_id', $farmId)
+            ->whereDate('sale_date', Carbon::today())
+            ->count() + 1;
+
+        do {
+            $sequenceStr = str_pad($sequence, 3, '0', STR_PAD_LEFT);
+            $saleNumber = "SALE-{$datePrefix}-{$branchCode}{$sequenceStr}";
+            $sequence++;
+        } while (Sale::withTrashed()->where('sale_number', $saleNumber)->exists());
+
+        return $saleNumber;
+    }
+
     /**
      * Create accounting transactions for a sale
      */
@@ -269,10 +282,25 @@ class SaleController extends Controller
         Transaction::create([
             'farm_id' => $farmId,
             'financial_account_id' => $cashAccount->id,
-            'transaction_type' => 'income',
+            'type' => 'transfer',
             'amount' => $sale->total_amount,
             'currency' => $sale->currency,
             'description' => "Sale receipt #{$sale->sale_number}",
+            'transaction_date' => $sale->sale_date,
+            'reference_number' => $sale->sale_number,
+            'created_by' => $sale->cashier_id,
+        ]);
+        $cashAccount->increment('current_balance', $sale->total_amount);
+        $revenueAccount->increment('current_balance', $sale->total_amount);
+
+        // Recognize sales revenue (Credit)
+        Transaction::create([
+            'farm_id' => $farmId,
+            'financial_account_id' => $revenueAccount->id,
+            'type' => 'income',
+            'amount' => $sale->total_amount,
+            'currency' => $sale->currency,
+            'description' => "Sales revenue #{$sale->sale_number}",
             'transaction_date' => $sale->sale_date,
             'reference_number' => $sale->sale_number,
             'created_by' => $sale->cashier_id,
@@ -292,7 +320,7 @@ class SaleController extends Controller
             Transaction::create([
                 'farm_id' => $farmId,
                 'financial_account_id' => $cogsAccount->id,
-                'transaction_type' => 'expense',
+                'type' => 'expense',
                 'amount' => $totalCogs,
                 'currency' => $sale->currency,
                 'description' => "COGS for Sale #{$sale->sale_number}",
@@ -300,12 +328,13 @@ class SaleController extends Controller
                 'reference_number' => $sale->sale_number,
                 'created_by' => $sale->cashier_id,
             ]);
+            $cogsAccount->increment('current_balance', $totalCogs);
 
             // Create inventory adjustment (Credit - decrease inventory asset)
             Transaction::create([
                 'farm_id' => $farmId,
                 'financial_account_id' => $inventoryAccount->id,
-                'transaction_type' => 'expense', // decrease asset
+                'type' => 'transfer', // decrease asset (balance sheet)
                 'amount' => $totalCogs,
                 'currency' => $sale->currency,
                 'description' => "Inventory sold - Sale #{$sale->sale_number}",
@@ -313,6 +342,7 @@ class SaleController extends Controller
                 'reference_number' => $sale->sale_number,
                 'created_by' => $sale->cashier_id,
             ]);
+            $inventoryAccount->decrement('current_balance', $totalCogs);
         }
     }
 

@@ -56,6 +56,9 @@ npm install --legacy-peer-deps
 npm run build
 ```
 
+npm install @headlessui/react
+
+
 ### 5. Start Development Servers
 
 ```bash

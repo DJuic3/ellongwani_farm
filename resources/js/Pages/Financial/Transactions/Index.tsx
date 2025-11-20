@@ -22,6 +22,9 @@ interface Transaction {
     financial_account?: { name: string };
     supplier?: { name: string };
     customer?: { name: string };
+    reference_number?: string;
+    sale_id?: number;
+    sale_reference?: string | null;
 }
 
 interface Summary {
@@ -81,6 +84,44 @@ export default function Index({ transactions, summary, stats, noFarm, filters = 
             preserveScroll: true,
             preserveState: true,
         });
+    };
+
+    const extractSaleNumber = (description?: string) => {
+        if (!description) return null;
+        const match = description.match(/Sale\s+#(SALE-[A-Z0-9-]+)/i);
+        return match ? match[1].toUpperCase() : null;
+    };
+
+    const renderDescription = (transaction: Transaction) => {
+        const explicitReference = transaction.sale_reference
+            || (transaction.reference_number?.startsWith('SALE-') ? transaction.reference_number : null);
+        const inferredReference = explicitReference || extractSaleNumber(transaction.description);
+        const description = transaction.description || '';
+
+        if (!inferredReference) {
+            return description || '-';
+        }
+
+        const token = `Sale #${inferredReference}`;
+        const [before = '', after = ''] = description.includes(token)
+            ? description.split(token)
+            : [description, ''];
+
+        const saleLink = transaction.sale_id ? `/sales/${transaction.sale_id}` : undefined;
+
+        return (
+            <span>
+                {before}
+                {saleLink ? (
+                    <Link href={saleLink} className="text-primary hover:underline font-semibold">
+                        {token}
+                    </Link>
+                ) : (
+                    <span className="font-semibold text-muted-foreground">{token}</span>
+                )}
+                {after}
+            </span>
+        );
     };
 
     const resetFilters = () => {
@@ -324,23 +365,7 @@ export default function Index({ transactions, summary, stats, noFarm, filters = 
                                                     </span>
                                                 </TableCell>
                                                 <TableCell className="capitalize">{transaction.category}</TableCell>
-                                                <TableCell>
-                                                    {transaction.description?.startsWith('Sale #') ? (
-                                                        <>
-                                                            <Link
-                                                                href={`/sales/${transaction.description.replace('Sale #', '')}`}
-                                                                className="text-primary hover:underline font-semibold"
-                                                            >
-                                                                {transaction.description.replace('Sale #', '').trim()}
-                                                            </Link>
-                                                            <span className="text-gray-500 text-sm ml-2">
-                                                                ({transaction.description})
-                                                            </span>
-                                                        </>
-                                                    ) : (
-                                                        transaction.description
-                                                    )}
-                                                </TableCell>
+                                                <TableCell>{renderDescription(transaction)}</TableCell>
                                                 <TableCell className={`font-semibold ${
                                                     transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
                                                 }`}>
