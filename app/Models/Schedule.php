@@ -21,6 +21,9 @@ class Schedule extends Model
         'status',
         'assigned_to',
         'notes',
+        'last_reminder_sent_at',
+        'next_reminder_at',
+        'reminder_hours_before',
     ];
 
     protected $casts = [
@@ -28,6 +31,9 @@ class Schedule extends Model
         'end_date' => 'date',
         'is_recurring' => 'boolean',
         'frequency_details' => 'array',
+        'last_reminder_sent_at' => 'datetime',
+        'next_reminder_at' => 'datetime',
+        'reminder_hours_before' => 'integer',
     ];
 
     public function farm(): BelongsTo

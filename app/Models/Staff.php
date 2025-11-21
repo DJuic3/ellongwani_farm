@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Staff extends Model
 {
@@ -25,6 +26,7 @@ class Staff extends Model
         'employment_type',
         'position_id',
         'department_id',
+        'manager_id',
         'wage_type',
         'wage_amount',
         'currency',
@@ -72,5 +74,65 @@ class Staff extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    public function manager(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'manager_id');
+    }
+
+    public function directReports(): HasMany
+    {
+        return $this->hasMany(Staff::class, 'manager_id');
+    }
+
+    public function onboardingRecord(): HasMany
+    {
+        return $this->hasMany(OnboardingRecord::class);
+    }
+
+    public function assets(): HasMany
+    {
+        return $this->hasMany(EmployeeAsset::class);
+    }
+
+    public function loans(): HasMany
+    {
+        return $this->hasMany(EmployeeLoan::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(EmployeeDocument::class);
+    }
+
+    public function salaryLogs(): HasMany
+    {
+        return $this->hasMany(SalaryLog::class);
+    }
+
+    public function travelSubsistence(): HasMany
+    {
+        return $this->hasMany(TravelSubsistence::class);
+    }
+
+    public function performanceAppraisals(): HasMany
+    {
+        return $this->hasMany(PerformanceAppraisal::class);
+    }
+
+    public function disciplineRecords(): HasMany
+    {
+        return $this->hasMany(DisciplineRecord::class);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(EmployeeEvent::class);
+    }
+
+    public function exitClearance(): HasOne
+    {
+        return $this->hasOne(ExitClearance::class);
     }
 }

@@ -5,9 +5,13 @@ namespace App\Http\Controllers\Tasks;
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use App\Events\DataUpdated;
+use App\Mail\ScheduleReminderMail;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
+use Carbon\Carbon;
 
 class ScheduleController extends Controller
 {
@@ -81,7 +85,52 @@ class ScheduleController extends Controller
 
         $validated['farm_id'] = $farmId;
         $validated['is_recurring'] = $validated['is_recurring'] ?? false;
+        $validated['reminder_hours_before'] = $validated['reminder_hours_before'] ?? 24;
+        
+        // Convert scheduled_time from datetime string to time format if provided
+        if (isset($validated['scheduled_time']) && $validated['scheduled_time']) {
+            try {
+                // Try to parse as datetime and extract time
+                $datetime = Carbon::parse($validated['scheduled_time']);
+                $validated['scheduled_time'] = $datetime->format('H:i:s');
+            } catch (\Exception $e) {
+                // If parsing fails, try to extract time from string directly
+                if (preg_match('/(\d{1,2}):(\d{2})/', $validated['scheduled_time'], $matches)) {
+                    $validated['scheduled_time'] = sprintf('%02d:%02d:00', $matches[1], $matches[2]);
+                } else {
+                    $validated['scheduled_time'] = null;
+                }
+            }
+        }
+        
         $schedule = Schedule::create($validated);
+
+        // Calculate next reminder time
+        if ($schedule->assigned_to && $schedule->status === 'active') {
+            $scheduleDateTime = Carbon::parse($schedule->start_date);
+            if ($schedule->scheduled_time) {
+                $timeParts = explode(':', $schedule->scheduled_time);
+                $scheduleDateTime->setTime((int)$timeParts[0], (int)$timeParts[1], 0);
+            }
+            $schedule->update([
+                'next_reminder_at' => $scheduleDateTime->copy()->subHours($schedule->reminder_hours_before),
+            ]);
+
+            // Optionally send immediate notification when schedule is created
+            if ($request->has('send_notification') && $request->input('send_notification')) {
+                try {
+                    $schedule->load('assignedTo');
+                    Mail::to($schedule->assignedTo->email)
+                        ->send(new ScheduleReminderMail($schedule));
+                } catch (\Exception $e) {
+                    // Log error but don't fail the request
+                    \Log::error('Failed to send schedule creation notification', [
+                        'schedule_id' => $schedule->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
 
         event(new DataUpdated($farmId, 'schedule', ['id' => $schedule->id]));
 
@@ -124,9 +173,43 @@ class ScheduleController extends Controller
             'status' => 'required|in:active,paused,completed,cancelled',
             'assigned_to' => 'nullable|exists:users,id',
             'notes' => 'nullable|string',
+            'reminder_hours_before' => 'nullable|integer|min:1|max:168', // Max 1 week
         ]);
 
+        // Convert scheduled_time from datetime string to time format if provided
+        if (isset($validated['scheduled_time']) && $validated['scheduled_time']) {
+            try {
+                // Try to parse as datetime and extract time
+                $datetime = Carbon::parse($validated['scheduled_time']);
+                $validated['scheduled_time'] = $datetime->format('H:i:s');
+            } catch (\Exception $e) {
+                // If parsing fails, try to extract time from string directly
+                if (preg_match('/(\d{1,2}):(\d{2})/', $validated['scheduled_time'], $matches)) {
+                    $validated['scheduled_time'] = sprintf('%02d:%02d:00', $matches[1], $matches[2]);
+                } else {
+                    $validated['scheduled_time'] = null;
+                }
+            }
+        }
+
+        // Set default reminder hours if not provided
+        if (!isset($validated['reminder_hours_before'])) {
+            $validated['reminder_hours_before'] = $schedule->reminder_hours_before ?? 24;
+        }
+
         $schedule->update($validated);
+
+        // Recalculate next reminder time if schedule details changed
+        if ($schedule->assigned_to && $schedule->status === 'active') {
+            $scheduleDateTime = Carbon::parse($schedule->start_date);
+            if ($schedule->scheduled_time) {
+                $timeParts = explode(':', $schedule->scheduled_time);
+                $scheduleDateTime->setTime((int)$timeParts[0], (int)$timeParts[1], 0);
+            }
+            $schedule->update([
+                'next_reminder_at' => $scheduleDateTime->copy()->subHours($schedule->reminder_hours_before),
+            ]);
+        }
 
         event(new DataUpdated($schedule->farm_id, 'schedule', ['id' => $schedule->id]));
 

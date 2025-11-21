@@ -1,339 +1,620 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
-import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { TrendingUp, TrendingDown, Activity, DollarSign } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
-import { Button } from '@/Components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/Components/ui/tabs';
+import { 
+    TrendingUp, TrendingDown, DollarSign, Package, 
+    BarChart3, PieChart, Download, Calendar,
+    ShoppingCart, Users, Coins, Warehouse,
+    Heart, Sprout
+} from 'lucide-react';
+import { useState } from 'react';
+import {
+    ResponsiveContainer,
+    LineChart,
+    Line,
+    BarChart,
+    Bar,
+    PieChart as RechartsPieChart,
+    Pie,
+    Cell,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    Legend,
+} from 'recharts';
 
-interface LivestockStats {
-    total_animals: number;
-    by_type: Record<string, number>;
-    by_gender: Record<string, number>;
-}
-
-interface HorticultureStats {
-    total_crops: number;
-    by_status: Record<string, number>;
-    total_area: number;
-}
-
-interface FinancialSummary {
-    income: number;
-    expenses: number;
-    profit: number;
-    by_category: Record<string, { income: number; expenses: number }>;
-}
-
-interface Trends {
-    labels: string[];
-    data?: number[];
-    income?: number[];
-    expenses?: number[];
-}
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
 interface Props {
-    livestockStats?: LivestockStats;
-    horticultureStats?: HorticultureStats;
-    financialSummary?: FinancialSummary;
-    livestockTrends?: Trends;
-    cropTrends?: Trends;
-    financialTrends?: Trends;
+    salesReports?: any;
+    financialReports?: any;
+    inventoryReports?: any;
+    livestockReports?: any;
+    cropReports?: any;
     startDate: string;
     endDate: string;
     noFarm?: boolean;
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
-
 export default function ReportsIndex({
-    livestockStats,
-    horticultureStats,
-    financialSummary,
-    livestockTrends,
-    cropTrends,
-    financialTrends,
+    salesReports = {},
+    financialReports = {},
+    inventoryReports = {},
+    livestockReports = {},
+    cropReports = {},
     startDate,
     endDate,
     noFarm = false,
 }: Props) {
+    const [localStartDate, setLocalStartDate] = useState(startDate);
+    const [localEndDate, setLocalEndDate] = useState(endDate);
+
+    // Helper function to safely format numbers
+    const formatCurrency = (value: any): string => {
+        const num = typeof value === 'string' ? parseFloat(value) : (value || 0);
+        return isNaN(num) ? '0.00' : num.toFixed(2);
+    };
+
+    // Helper function to format numbers with specified decimal places
+    const formatNumber = (value: any, decimals: number = 2): string => {
+        const num = typeof value === 'string' ? parseFloat(value) : (value || 0);
+        if (isNaN(num)) return '0';
+        // If it's a whole number, don't show decimals
+        if (decimals === 0 || num % 1 === 0) {
+            return num.toLocaleString();
+        }
+        return num.toLocaleString(undefined, { 
+            minimumFractionDigits: 0, 
+            maximumFractionDigits: decimals 
+        });
+    };
+
+    const applyDateFilter = () => {
+        router.get('/reports', {
+            start_date: localStartDate,
+            end_date: localEndDate,
+        }, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const exportReport = (reportType: string) => {
+        const url = `/reports/export/${reportType}?start_date=${localStartDate}&end_date=${localEndDate}`;
+        window.open(url, '_blank');
+    };
+
     if (noFarm) {
         return (
-            <AuthenticatedLayout
-                fullWidth
-                header={
-                    <div>
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Reports & Analytics</p>
-                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
-                            Reports & Analytics
-                        </h2>
-                    </div>
-                }
-            >
+            <AuthenticatedLayout fullWidth>
                 <Head title="Reports" />
                 <Card>
-                    <CardHeader>
-                        <CardTitle>No Farm Selected</CardTitle>
-                        <CardDescription>
-                            Please select a farm to view reports.
-                        </CardDescription>
-                    </CardHeader>
+                    <CardContent className="py-12 text-center">
+                        <p className="text-muted-foreground">Please select a farm to view reports.</p>
+                    </CardContent>
                 </Card>
             </AuthenticatedLayout>
         );
     }
 
-    // Prepare data for charts
-    const livestockTypeData = livestockStats?.by_type 
-        ? Object.entries(livestockStats.by_type).map(([name, value]) => ({ name, value }))
-        : [];
-
-    const cropStatusData = horticultureStats?.by_status
-        ? Object.entries(horticultureStats.by_status).map(([name, value]) => ({ name, value }))
-        : [];
-
-    const financialCategoryData = financialSummary?.by_category
-        ? Object.entries(financialSummary.by_category).map(([name, data]) => ({
-              name,
-              income: data.income,
-              expenses: data.expenses,
-          }))
-        : [];
-
-    const livestockTrendData = livestockTrends?.labels?.map((label, index) => ({
-        month: label,
-        animals: livestockTrends.data?.[index] || 0,
-    })) || [];
-
-    const cropTrendData = cropTrends?.labels?.map((label, index) => ({
-        month: label,
-        crops: cropTrends.data?.[index] || 0,
-    })) || [];
-
-    const financialTrendData = financialTrends?.labels?.map((label, index) => ({
-        month: label,
-        income: financialTrends.income?.[index] || 0,
-        expenses: financialTrends.expenses?.[index] || 0,
-    })) || [];
-
     return (
         <AuthenticatedLayout
             fullWidth
             header={
-                <div>
-                    <p className="text-xs uppercase tracking-wide text-gray-500">Reports & Analytics</p>
-                    <h2 className="text-xl font-semibold leading-tight text-gray-900">
-                        Reports & Analytics
-                    </h2>
+                <div className="flex items-center justify-between">
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Analytics</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Reports & Analytics
+                        </h2>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2">
+                            <Input
+                                type="date"
+                                value={localStartDate}
+                                onChange={(e) => setLocalStartDate(e.target.value)}
+                                className="w-40"
+                            />
+                            <span className="text-sm text-gray-500">to</span>
+                            <Input
+                                type="date"
+                                value={localEndDate}
+                                onChange={(e) => setLocalEndDate(e.target.value)}
+                                className="w-40"
+                            />
+                            <Button onClick={applyDateFilter} size="sm">
+                                <Calendar className="h-4 w-4 mr-2" />
+                                Apply
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             }
         >
             <Head title="Reports & Analytics" />
 
             <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-                    {/* Summary Cards */}
-                    <div className="grid gap-4 md:grid-cols-4">
-                        <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Total Animals</CardTitle>
-                                <Activity className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">
-                                    {livestockStats?.total_animals || 0}
-                                </div>
-                            </CardContent>
-                        </Card>
+                <Tabs defaultValue="sales" className="w-full">
+                    <TabsList className="grid w-full grid-cols-5">
+                        <TabsTrigger value="sales">
+                            <ShoppingCart className="h-4 w-4 mr-2" />
+                            Sales
+                        </TabsTrigger>
+                        <TabsTrigger value="financial">
+                            <DollarSign className="h-4 w-4 mr-2" />
+                            Financial
+                        </TabsTrigger>
+                        <TabsTrigger value="inventory">
+                            <Warehouse className="h-4 w-4 mr-2" />
+                            Inventory
+                        </TabsTrigger>
+                        <TabsTrigger value="livestock">
+                            <Heart className="h-4 w-4 mr-2" />
+                            Livestock
+                        </TabsTrigger>
+                        <TabsTrigger value="crops">
+                            <Sprout className="h-4 w-4 mr-2" />
+                            Crops
+                        </TabsTrigger>
+                    </TabsList>
 
-                        <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Total Crops</CardTitle>
-                                <Activity className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">
-                                    {horticultureStats?.total_crops || 0}
-                                </div>
-                            </CardContent>
-                        </Card>
+                    {/* SALES REPORTS */}
+                    <TabsContent value="sales" className="space-y-6">
+                        <div className="flex justify-end">
+                            <Button onClick={() => exportReport('sales')} variant="outline">
+                                <Download className="h-4 w-4 mr-2" />
+                                Export Sales Report
+                            </Button>
+                        </div>
 
-                        <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Total Income</CardTitle>
-                                <TrendingUp className="h-4 w-4 text-green-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold text-green-600">
-                                    ${financialSummary?.income?.toLocaleString() || '0.00'}
-                                </div>
-                            </CardContent>
-                        </Card>
+                        {/* Sales Summary Cards */}
+                        <div className="grid gap-4 md:grid-cols-4">
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Sales</CardDescription>
+                                    <CardTitle className="text-3xl">
+                                        ${salesReports?.summary?.total_sales?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Transactions</CardDescription>
+                                    <CardTitle className="text-3xl">{salesReports?.summary?.total_count || 0}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Gross Profit</CardDescription>
+                                    <CardTitle className="text-3xl text-green-600">
+                                        ${salesReports?.summary?.gross_profit?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Profit Margin</CardDescription>
+                                    <CardTitle className="text-3xl">
+                                        {salesReports?.summary?.margin_percentage || 0}%
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
 
-                        <Card>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
-                                {financialSummary && financialSummary.profit >= 0 ? (
-                                    <TrendingUp className="h-4 w-4 text-green-600" />
-                                ) : (
-                                    <TrendingDown className="h-4 w-4 text-red-600" />
-                                )}
-                            </CardHeader>
-                            <CardContent>
-                                <div className={`text-2xl font-bold ${
-                                    financialSummary && financialSummary.profit >= 0 
-                                        ? 'text-green-600' 
-                                        : 'text-red-600'
-                                }`}>
-                                    ${financialSummary?.profit?.toLocaleString() || '0.00'}
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    {/* Financial Trends Chart */}
-                    {financialTrendData.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Financial Trends</CardTitle>
-                                <CardDescription>Income vs Expenses over time</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <ResponsiveContainer width="100%" height={300}>
-                                    <LineChart data={financialTrendData}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis dataKey="month" />
-                                        <YAxis />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Line type="monotone" dataKey="income" stroke="#22c55e" strokeWidth={2} name="Income" />
-                                        <Line type="monotone" dataKey="expenses" stroke="#ef4444" strokeWidth={2} name="Expenses" />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </CardContent>
-                        </Card>
-                    )}
-
-                    {/* Livestock Charts */}
-                    <div className="grid gap-4 md:grid-cols-2">
-                        {livestockTypeData.length > 0 && (
+                        {/* Sales by Product */}
+                        {salesReports?.by_product && salesReports.by_product.length > 0 && (
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Animals by Type</CardTitle>
-                                    <CardDescription>Distribution of livestock types</CardDescription>
+                                    <CardTitle>Top Selling Products</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <ResponsiveContainer width="100%" height={300}>
-                                        <PieChart>
-                                            <Pie
-                                                data={livestockTypeData}
-                                                cx="50%"
-                                                cy="50%"
-                                                labelLine={false}
-                                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                                outerRadius={80}
-                                                fill="#8884d8"
-                                                dataKey="value"
-                                            >
-                                                {livestockTypeData.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip />
-                                        </PieChart>
-                                    </ResponsiveContainer>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Product</TableHead>
+                                                <TableHead>Quantity Sold</TableHead>
+                                                <TableHead>Total Revenue</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {salesReports.by_product.map((item: any, idx: number) => (
+                                                <TableRow key={idx}>
+                                                    <TableCell>{item.item_name}</TableCell>
+                                                    <TableCell>{formatNumber(item.total_quantity, 2)}</TableCell>
+                                                    <TableCell>${formatCurrency(item.total_revenue)}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
                                 </CardContent>
                             </Card>
                         )}
 
-                        {livestockTrendData.length > 0 && (
+                        {/* Sales by Customer */}
+                        {salesReports?.by_customer && salesReports.by_customer.length > 0 && (
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Livestock Growth Trend</CardTitle>
-                                    <CardDescription>Number of animals added over time</CardDescription>
+                                    <CardTitle>Top Customers</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Customer</TableHead>
+                                                <TableHead>Total Spent</TableHead>
+                                                <TableHead>Transactions</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {salesReports.by_customer.map((item: any, idx: number) => (
+                                                <TableRow key={idx}>
+                                                    <TableCell>{item.customer?.name || 'Walk-in'}</TableCell>
+                                                    <TableCell>${formatCurrency(item.total_sales)}</TableCell>
+                                                    <TableCell>{item.transaction_count}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Daily Sales Trend */}
+                        {salesReports?.daily_trend && salesReports.daily_trend.length > 0 && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Daily Sales Trend</CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <ResponsiveContainer width="100%" height={300}>
-                                        <LineChart data={livestockTrendData}>
+                                        <LineChart data={salesReports.daily_trend}>
                                             <CartesianGrid strokeDasharray="3 3" />
-                                            <XAxis dataKey="month" />
+                                            <XAxis dataKey="date" />
                                             <YAxis />
                                             <Tooltip />
-                                            <Line type="monotone" dataKey="animals" stroke="#8884d8" strokeWidth={2} />
+                                            <Line type="monotone" dataKey="total" stroke="#8884d8" strokeWidth={2} />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 </CardContent>
                             </Card>
                         )}
-                    </div>
+                    </TabsContent>
 
-                    {/* Crop Charts */}
-                    <div className="grid gap-4 md:grid-cols-2">
-                        {cropStatusData.length > 0 && (
+                    {/* FINANCIAL REPORTS */}
+                    <TabsContent value="financial" className="space-y-6">
+                        <div className="flex justify-end">
+                            <Button onClick={() => exportReport('financial')} variant="outline">
+                                <Download className="h-4 w-4 mr-2" />
+                                Export Financial Report
+                            </Button>
+                        </div>
+
+                        {/* Financial Summary */}
+                        <div className="grid gap-4 md:grid-cols-4">
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Income</CardDescription>
+                                    <CardTitle className="text-3xl text-green-600">
+                                        ${financialReports?.summary?.total_income?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Expenses</CardDescription>
+                                    <CardTitle className="text-3xl text-red-600">
+                                        ${financialReports?.summary?.total_expenses?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Net Profit</CardDescription>
+                                    <CardTitle className={`text-3xl ${(financialReports?.summary?.net_profit || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                        ${financialReports?.summary?.net_profit?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Profit Margin</CardDescription>
+                                    <CardTitle className="text-3xl">
+                                        {financialReports?.summary?.profit_margin || 0}%
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+
+                        {/* Expenses by Category */}
+                        {financialReports?.expenses_by_category && financialReports.expenses_by_category.length > 0 && (
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Crops by Status</CardTitle>
-                                    <CardDescription>Current crop status distribution</CardDescription>
+                                    <CardTitle>Expenses by Category</CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <ResponsiveContainer width="100%" height={300}>
-                                        <BarChart data={cropStatusData}>
+                                        <BarChart data={financialReports.expenses_by_category}>
                                             <CartesianGrid strokeDasharray="3 3" />
-                                            <XAxis dataKey="name" />
+                                            <XAxis dataKey="category" />
                                             <YAxis />
                                             <Tooltip />
-                                            <Bar dataKey="value" fill="#22c55e" />
+                                            <Bar dataKey="total" fill="#ef4444" />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </CardContent>
                             </Card>
                         )}
 
-                        {cropTrendData.length > 0 && (
+                        {/* Monthly Trends */}
+                        {financialReports?.monthly_trends && financialReports.monthly_trends.length > 0 && (
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Crop Growth Trend</CardTitle>
-                                    <CardDescription>Number of crops added over time</CardDescription>
+                                    <CardTitle>Monthly Financial Trends</CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <ResponsiveContainer width="100%" height={300}>
-                                        <LineChart data={cropTrendData}>
+                                        <LineChart data={financialReports.monthly_trends}>
                                             <CartesianGrid strokeDasharray="3 3" />
-                                            <XAxis dataKey="month" />
+                                            <XAxis dataKey="period" />
                                             <YAxis />
                                             <Tooltip />
-                                            <Line type="monotone" dataKey="crops" stroke="#22c55e" strokeWidth={2} />
+                                            <Legend />
+                                            <Line type="monotone" dataKey="income" stroke="#22c55e" strokeWidth={2} name="Income" />
+                                            <Line type="monotone" dataKey="expenses" stroke="#ef4444" strokeWidth={2} name="Expenses" />
+                                            <Line type="monotone" dataKey="profit" stroke="#3b82f6" strokeWidth={2} name="Profit" />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 </CardContent>
                             </Card>
                         )}
-                    </div>
+                    </TabsContent>
 
-                    {/* Financial Category Breakdown */}
-                    {financialCategoryData.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Financial Breakdown by Category</CardTitle>
-                                <CardDescription>Income and expenses by category</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <ResponsiveContainer width="100%" height={400}>
-                                    <BarChart data={financialCategoryData}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis dataKey="name" />
-                                        <YAxis />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Bar dataKey="income" fill="#22c55e" name="Income" />
-                                        <Bar dataKey="expenses" fill="#ef4444" name="Expenses" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </CardContent>
-                        </Card>
-                    )}
+                    {/* INVENTORY REPORTS */}
+                    <TabsContent value="inventory" className="space-y-6">
+                        <div className="flex justify-end">
+                            <Button onClick={() => exportReport('inventory')} variant="outline">
+                                <Download className="h-4 w-4 mr-2" />
+                                Export Inventory Report
+                            </Button>
+                        </div>
+
+                        {/* Inventory Summary */}
+                        <div className="grid gap-4 md:grid-cols-4">
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Items</CardDescription>
+                                    <CardTitle className="text-3xl">{inventoryReports?.summary?.total_items || 0}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Value</CardDescription>
+                                    <CardTitle className="text-3xl">
+                                        ${formatCurrency(inventoryReports?.summary?.total_value)}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Low Stock Items</CardDescription>
+                                    <CardTitle className="text-3xl text-amber-600">
+                                        {inventoryReports?.summary?.low_stock_count || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Out of Stock</CardDescription>
+                                    <CardTitle className="text-3xl text-red-600">
+                                        {inventoryReports?.summary?.out_of_stock_count || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+
+                        {/* Items Sold */}
+                        {inventoryReports?.items_sold && inventoryReports.items_sold.length > 0 && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Top Selling Items</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Item</TableHead>
+                                                <TableHead>Quantity Sold</TableHead>
+                                                <TableHead>Total Revenue</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {inventoryReports.items_sold.map((item: any, idx: number) => (
+                                                <TableRow key={idx}>
+                                                    <TableCell>{item.item_name}</TableCell>
+                                                    <TableCell>{formatNumber(item.total_sold, 2)}</TableCell>
+                                                    <TableCell>${formatCurrency(item.total_revenue)}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Low Stock Items */}
+                        {inventoryReports?.low_stock_items && inventoryReports.low_stock_items.length > 0 && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Low Stock Items</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Item</TableHead>
+                                                <TableHead>Current Stock</TableHead>
+                                                <TableHead>Minimum Level</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {inventoryReports.low_stock_items.map((item: any, idx: number) => (
+                                                <TableRow key={idx}>
+                                                    <TableCell>{item.name}</TableCell>
+                                                    <TableCell>{formatNumber(item.quantity, 2)}</TableCell>
+                                                    <TableCell>{formatNumber(item.minimum_stock_level, 2)}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </TabsContent>
+
+                    {/* LIVESTOCK REPORTS */}
+                    <TabsContent value="livestock" className="space-y-6">
+                        <div className="flex justify-end">
+                            <Button onClick={() => exportReport('livestock')} variant="outline">
+                                <Download className="h-4 w-4 mr-2" />
+                                Export Livestock Report
+                            </Button>
+                        </div>
+
+                        {/* Livestock Summary */}
+                        <div className="grid gap-4 md:grid-cols-4">
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Animals</CardDescription>
+                                    <CardTitle className="text-3xl">{livestockReports?.summary?.total_animals || 0}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Health Records</CardDescription>
+                                    <CardTitle className="text-3xl">{livestockReports?.health?.total_records || 0}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Production Records</CardDescription>
+                                    <CardTitle className="text-3xl">{livestockReports?.production?.total_records || 0}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Feed Cost</CardDescription>
+                                    <CardTitle className="text-3xl">
+                                        ${formatCurrency(livestockReports?.feeding?.total_cost)}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+
+                        {/* Production by Type */}
+                        {livestockReports?.production?.by_type && livestockReports.production.by_type.length > 0 && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Production by Type</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Type</TableHead>
+                                                <TableHead>Total Quantity</TableHead>
+                                                <TableHead>Records</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {livestockReports.production.by_type.map((item: any, idx: number) => (
+                                                <TableRow key={idx}>
+                                                    <TableCell className="capitalize">{item.type}</TableCell>
+                                                    <TableCell>{formatNumber(item.total_quantity, 2)}</TableCell>
+                                                    <TableCell>{item.count}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </TabsContent>
+
+                    {/* CROP REPORTS */}
+                    <TabsContent value="crops" className="space-y-6">
+                        <div className="flex justify-end">
+                            <Button onClick={() => exportReport('crops')} variant="outline">
+                                <Download className="h-4 w-4 mr-2" />
+                                Export Crops Report
+                            </Button>
+                        </div>
+
+                        {/* Crop Summary */}
+                        <div className="grid gap-4 md:grid-cols-4">
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Crops</CardDescription>
+                                    <CardTitle className="text-3xl">{cropReports?.summary?.total_crops || 0}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Area</CardDescription>
+                                    <CardTitle className="text-3xl">{formatNumber(cropReports?.summary?.total_area, 2)} ha</CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Yield</CardDescription>
+                                    <CardTitle className="text-3xl">{formatNumber(cropReports?.yield?.total_yield, 2)}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardDescription>Total Water Used</CardDescription>
+                                    <CardTitle className="text-3xl">{formatNumber(cropReports?.irrigation?.total_water, 0)} L</CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+
+                        {/* Yield by Crop */}
+                        {cropReports?.yield?.by_crop && cropReports.yield.by_crop.length > 0 && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Yield by Crop</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Crop</TableHead>
+                                                <TableHead>Total Yield</TableHead>
+                                                <TableHead>Harvests</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {cropReports.yield.by_crop.map((item: any, idx: number) => (
+                                                <TableRow key={idx}>
+                                                    <TableCell>{item.crop?.name || 'Unknown'}</TableCell>
+                                                    <TableCell>{formatNumber(item.total_yield, 2)}</TableCell>
+                                                    <TableCell>{item.count}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </TabsContent>
+                </Tabs>
             </div>
         </AuthenticatedLayout>
     );
 }
-

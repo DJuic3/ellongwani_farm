@@ -53,12 +53,30 @@ Route::middleware('auth')->group(function () {
     
     // Reports Routes
     Route::get('/reports', [App\Http\Controllers\ReportsController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export/{type}', [App\Http\Controllers\ReportsController::class, 'export'])->name('reports.export');
     
     // Staff Routes
     Route::resource('staff', App\Http\Controllers\Staff\StaffController::class);
     Route::resource('attendance', App\Http\Controllers\Staff\AttendanceController::class);
     Route::resource('leave', App\Http\Controllers\Staff\LeaveController::class);
     Route::resource('training', App\Http\Controllers\Staff\TrainingController::class);
+    
+    // Company Management Routes
+    Route::resource('company-profiles', App\Http\Controllers\Staff\CompanyProfileController::class);
+    Route::resource('company-policies', App\Http\Controllers\Staff\CompanyPolicyController::class);
+    Route::resource('company-documents', App\Http\Controllers\Staff\CompanyDocumentController::class);
+    
+    // HR Management Routes
+    Route::resource('onboarding', App\Http\Controllers\Staff\OnboardingController::class);
+    Route::resource('employee-assets', App\Http\Controllers\Staff\EmployeeAssetController::class);
+    Route::resource('employee-loans', App\Http\Controllers\Staff\EmployeeLoanController::class);
+    Route::resource('employee-documents', App\Http\Controllers\Staff\EmployeeDocumentController::class);
+    Route::resource('salary-logs', App\Http\Controllers\Staff\SalaryLogController::class);
+    Route::resource('travel-subsistence', App\Http\Controllers\Staff\TravelSubsistenceController::class);
+    Route::resource('performance-appraisals', App\Http\Controllers\Staff\PerformanceAppraisalController::class);
+    Route::resource('discipline-records', App\Http\Controllers\Staff\DisciplineRecordController::class);
+    Route::resource('employee-events', App\Http\Controllers\Staff\EmployeeEventController::class);
+    Route::resource('exit-clearances', App\Http\Controllers\Staff\ExitClearanceController::class);
     
     // Suppliers Routes
     Route::resource('suppliers', App\Http\Controllers\Suppliers\SupplierController::class);
