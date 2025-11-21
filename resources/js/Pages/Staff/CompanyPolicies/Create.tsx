@@ -44,7 +44,7 @@ export default function Create() {
             <Head title="Create Company Policy" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-3xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Company Policy</CardTitle>
                         <CardDescription>Create a new company policy or procedure</CardDescription>
@@ -89,7 +89,7 @@ export default function Create() {
                                 )}
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="category">Category *</Label>
                                     <Select
@@ -134,7 +134,7 @@ export default function Create() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div>
                                     <Label htmlFor="effective_date">Effective Date</Label>
                                     <Input
@@ -155,17 +155,17 @@ export default function Create() {
                                         min={data.effective_date}
                                     />
                                 </div>
-                            </div>
 
-                            <div>
-                                <Label htmlFor="version">Version</Label>
-                                <Input
-                                    id="version"
-                                    type="number"
-                                    min="1"
-                                    value={data.version}
-                                    onChange={(e) => setData('version', parseInt(e.target.value) || 1)}
-                                />
+                                <div>
+                                    <Label htmlFor="version">Version</Label>
+                                    <Input
+                                        id="version"
+                                        type="number"
+                                        min="1"
+                                        value={data.version}
+                                        onChange={(e) => setData('version', parseInt(e.target.value) || 1)}
+                                    />
+                                </div>
                             </div>
 
                             <div className="flex justify-end gap-4">

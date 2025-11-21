@@ -58,46 +58,48 @@ export default function Create({ staff = [] }: Props) {
             <Head title="Upload Employee Document" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-2xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Employee Document</CardTitle>
                         <CardDescription>Upload a personal document for an employee</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
-                            <div>
-                                <Label htmlFor="staff_id">Employee *</Label>
-                                <Select
-                                    value={data.staff_id}
-                                    onValueChange={(value) => setData('staff_id', value)}
-                                >
-                                    <SelectTrigger id="staff_id">
-                                        <SelectValue placeholder="Select employee" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {staff.map((s) => (
-                                            <SelectItem key={s.id} value={s.id.toString()}>
-                                                {s.first_name} {s.last_name} ({s.employee_id})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {errors.staff_id && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.staff_id}</p>
-                                )}
-                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="staff_id">Employee *</Label>
+                                    <Select
+                                        value={data.staff_id}
+                                        onValueChange={(value) => setData('staff_id', value)}
+                                    >
+                                        <SelectTrigger id="staff_id">
+                                            <SelectValue placeholder="Select employee" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {staff.map((s) => (
+                                                <SelectItem key={s.id} value={s.id.toString()}>
+                                                    {s.first_name} {s.last_name} ({s.employee_id})
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.staff_id && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.staff_id}</p>
+                                    )}
+                                </div>
 
-                            <div>
-                                <Label htmlFor="title">Title *</Label>
-                                <Input
-                                    id="title"
-                                    value={data.title}
-                                    onChange={(e) => setData('title', e.target.value)}
-                                    placeholder="e.g., National ID, Certificate"
-                                />
-                                {errors.title && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.title}</p>
-                                )}
+                                <div>
+                                    <Label htmlFor="title">Title *</Label>
+                                    <Input
+                                        id="title"
+                                        value={data.title}
+                                        onChange={(e) => setData('title', e.target.value)}
+                                        placeholder="e.g., National ID, Certificate"
+                                    />
+                                    {errors.title && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.title}</p>
+                                    )}
+                                </div>
                             </div>
 
                             <div>
@@ -110,7 +112,7 @@ export default function Create({ staff = [] }: Props) {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="document_type">Document Type *</Label>
                                     <Select
@@ -176,7 +178,7 @@ export default function Create({ staff = [] }: Props) {
                                 )}
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div>
                                     <Label htmlFor="issue_date">Issue Date</Label>
                                     <Input
@@ -197,17 +199,17 @@ export default function Create({ staff = [] }: Props) {
                                         min={data.issue_date}
                                     />
                                 </div>
-                            </div>
 
-                            <div>
-                                <Label htmlFor="version">Version</Label>
-                                <Input
-                                    id="version"
-                                    type="number"
-                                    min="1"
-                                    value={data.version}
-                                    onChange={(e) => setData('version', parseInt(e.target.value) || 1)}
-                                />
+                                <div>
+                                    <Label htmlFor="version">Version</Label>
+                                    <Input
+                                        id="version"
+                                        type="number"
+                                        min="1"
+                                        value={data.version}
+                                        onChange={(e) => setData('version', parseInt(e.target.value) || 1)}
+                                    />
+                                </div>
                             </div>
 
                             <div className="flex justify-end gap-4">

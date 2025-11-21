@@ -45,7 +45,7 @@ export default function Create() {
             <Head title="Upload Company Document" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-2xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Company Document</CardTitle>
                         <CardDescription>Upload a company document or certificate</CardDescription>
@@ -75,7 +75,7 @@ export default function Create() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="document_type">Document Type *</Label>
                                     <Select
@@ -142,7 +142,7 @@ export default function Create() {
                                 )}
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="issue_date">Issue Date</Label>
                                     <Input

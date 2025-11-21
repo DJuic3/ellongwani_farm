@@ -53,7 +53,7 @@ export default function Create({ staff = [] }: Props) {
             <Head title="Create Loan Application" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-2xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Loan Application</CardTitle>
                         <CardDescription>Create a new employee loan application</CardDescription>
@@ -82,23 +82,23 @@ export default function Create({ staff = [] }: Props) {
                                 )}
                             </div>
 
-                            <div>
-                                <Label htmlFor="loan_amount">Loan Amount *</Label>
-                                <Input
-                                    id="loan_amount"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={data.loan_amount}
-                                    onChange={(e) => setData('loan_amount', e.target.value)}
-                                    placeholder="0.00"
-                                />
-                                {errors.loan_amount && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.loan_amount}</p>
-                                )}
-                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <Label htmlFor="loan_amount">Loan Amount *</Label>
+                                    <Input
+                                        id="loan_amount"
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        value={data.loan_amount}
+                                        onChange={(e) => setData('loan_amount', e.target.value)}
+                                        placeholder="0.00"
+                                    />
+                                    {errors.loan_amount && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.loan_amount}</p>
+                                    )}
+                                </div>
 
-                            <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="interest_rate">Interest Rate (%)</Label>
                                     <Input

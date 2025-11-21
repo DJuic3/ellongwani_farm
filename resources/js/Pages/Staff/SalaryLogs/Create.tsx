@@ -56,7 +56,7 @@ export default function Create({ staff = [] }: Props) {
             <Head title="Create Salary Log" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-2xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Salary Log</CardTitle>
                         <CardDescription>Record employee salary information</CardDescription>
@@ -92,23 +92,23 @@ export default function Create({ staff = [] }: Props) {
                                 )}
                             </div>
 
-                            <div>
-                                <Label htmlFor="base_salary">Base Salary *</Label>
-                                <Input
-                                    id="base_salary"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={data.base_salary}
-                                    onChange={(e) => setData('base_salary', e.target.value)}
-                                    placeholder="0.00"
-                                />
-                                {errors.base_salary && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.base_salary}</p>
-                                )}
-                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="base_salary">Base Salary *</Label>
+                                    <Input
+                                        id="base_salary"
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        value={data.base_salary}
+                                        onChange={(e) => setData('base_salary', e.target.value)}
+                                        placeholder="0.00"
+                                    />
+                                    {errors.base_salary && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.base_salary}</p>
+                                    )}
+                                </div>
 
-                            <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="adjustment_amount">Adjustment Amount</Label>
                                     <Input
@@ -120,7 +120,9 @@ export default function Create({ staff = [] }: Props) {
                                         placeholder="0.00"
                                     />
                                 </div>
+                            </div>
 
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="adjustment_type">Adjustment Type</Label>
                                     <Select
@@ -139,32 +141,6 @@ export default function Create({ staff = [] }: Props) {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                            </div>
-
-                            <div>
-                                <Label htmlFor="adjustment_reason">Adjustment Reason</Label>
-                                <Textarea
-                                    id="adjustment_reason"
-                                    value={data.adjustment_reason}
-                                    onChange={(e) => setData('adjustment_reason', e.target.value)}
-                                    rows={2}
-                                    placeholder="Reason for salary adjustment..."
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <Label htmlFor="effective_date">Effective Date *</Label>
-                                    <Input
-                                        id="effective_date"
-                                        type="date"
-                                        value={data.effective_date}
-                                        onChange={(e) => setData('effective_date', e.target.value)}
-                                    />
-                                    {errors.effective_date && (
-                                        <p className="text-sm text-red-600 mt-1">{errors.effective_date}</p>
-                                    )}
-                                </div>
 
                                 <div>
                                     <Label htmlFor="currency">Currency</Label>
@@ -182,6 +158,30 @@ export default function Create({ staff = [] }: Props) {
                                         </SelectContent>
                                     </Select>
                                 </div>
+                            </div>
+
+                            <div>
+                                <Label htmlFor="adjustment_reason">Adjustment Reason</Label>
+                                <Textarea
+                                    id="adjustment_reason"
+                                    value={data.adjustment_reason}
+                                    onChange={(e) => setData('adjustment_reason', e.target.value)}
+                                    rows={2}
+                                    placeholder="Reason for salary adjustment..."
+                                />
+                            </div>
+
+                            <div>
+                                <Label htmlFor="effective_date">Effective Date *</Label>
+                                <Input
+                                    id="effective_date"
+                                    type="date"
+                                    value={data.effective_date}
+                                    onChange={(e) => setData('effective_date', e.target.value)}
+                                />
+                                {errors.effective_date && (
+                                    <p className="text-sm text-red-600 mt-1">{errors.effective_date}</p>
+                                )}
                             </div>
 
                             <div>

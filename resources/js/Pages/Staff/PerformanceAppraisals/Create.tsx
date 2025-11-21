@@ -58,49 +58,51 @@ export default function Create({ staff = [] }: Props) {
             <Head title="Create Performance Appraisal" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-3xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Performance Appraisal</CardTitle>
                         <CardDescription>Create a performance review for an employee</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
-                            <div>
-                                <Label htmlFor="staff_id">Employee *</Label>
-                                <Select
-                                    value={data.staff_id}
-                                    onValueChange={(value) => setData('staff_id', value)}
-                                >
-                                    <SelectTrigger id="staff_id">
-                                        <SelectValue placeholder="Select employee" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {staff.map((s) => (
-                                            <SelectItem key={s.id} value={s.id.toString()}>
-                                                {s.first_name} {s.last_name} ({s.employee_id})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {errors.staff_id && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.staff_id}</p>
-                                )}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="staff_id">Employee *</Label>
+                                    <Select
+                                        value={data.staff_id}
+                                        onValueChange={(value) => setData('staff_id', value)}
+                                    >
+                                        <SelectTrigger id="staff_id">
+                                            <SelectValue placeholder="Select employee" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {staff.map((s) => (
+                                                <SelectItem key={s.id} value={s.id.toString()}>
+                                                    {s.first_name} {s.last_name} ({s.employee_id})
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.staff_id && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.staff_id}</p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="appraisal_period">Appraisal Period *</Label>
+                                    <Input
+                                        id="appraisal_period"
+                                        value={data.appraisal_period}
+                                        onChange={(e) => setData('appraisal_period', e.target.value)}
+                                        placeholder="e.g., Q1 2024, Annual 2024"
+                                    />
+                                    {errors.appraisal_period && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.appraisal_period}</p>
+                                    )}
+                                </div>
                             </div>
 
-                            <div>
-                                <Label htmlFor="appraisal_period">Appraisal Period *</Label>
-                                <Input
-                                    id="appraisal_period"
-                                    value={data.appraisal_period}
-                                    onChange={(e) => setData('appraisal_period', e.target.value)}
-                                    placeholder="e.g., Q1 2024, Annual 2024"
-                                />
-                                {errors.appraisal_period && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.appraisal_period}</p>
-                                )}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="period_start_date">Period Start Date *</Label>
                                     <Input
@@ -129,7 +131,7 @@ export default function Create({ staff = [] }: Props) {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="goals_set">Goals Set</Label>
                                     <Input
@@ -153,26 +155,28 @@ export default function Create({ staff = [] }: Props) {
                                 </div>
                             </div>
 
-                            <div>
-                                <Label htmlFor="strengths">Strengths</Label>
-                                <Textarea
-                                    id="strengths"
-                                    value={data.strengths}
-                                    onChange={(e) => setData('strengths', e.target.value)}
-                                    rows={3}
-                                    placeholder="List employee strengths..."
-                                />
-                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="strengths">Strengths</Label>
+                                    <Textarea
+                                        id="strengths"
+                                        value={data.strengths}
+                                        onChange={(e) => setData('strengths', e.target.value)}
+                                        rows={3}
+                                        placeholder="List employee strengths..."
+                                    />
+                                </div>
 
-                            <div>
-                                <Label htmlFor="areas_for_improvement">Areas for Improvement</Label>
-                                <Textarea
-                                    id="areas_for_improvement"
-                                    value={data.areas_for_improvement}
-                                    onChange={(e) => setData('areas_for_improvement', e.target.value)}
-                                    rows={3}
-                                    placeholder="Areas that need improvement..."
-                                />
+                                <div>
+                                    <Label htmlFor="areas_for_improvement">Areas for Improvement</Label>
+                                    <Textarea
+                                        id="areas_for_improvement"
+                                        value={data.areas_for_improvement}
+                                        onChange={(e) => setData('areas_for_improvement', e.target.value)}
+                                        rows={3}
+                                        placeholder="Areas that need improvement..."
+                                    />
+                                </div>
                             </div>
 
                             <div>
@@ -186,26 +190,28 @@ export default function Create({ staff = [] }: Props) {
                                 />
                             </div>
 
-                            <div>
-                                <Label htmlFor="manager_comments">Manager Comments</Label>
-                                <Textarea
-                                    id="manager_comments"
-                                    value={data.manager_comments}
-                                    onChange={(e) => setData('manager_comments', e.target.value)}
-                                    rows={3}
-                                    placeholder="Manager's comments..."
-                                />
-                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="manager_comments">Manager Comments</Label>
+                                    <Textarea
+                                        id="manager_comments"
+                                        value={data.manager_comments}
+                                        onChange={(e) => setData('manager_comments', e.target.value)}
+                                        rows={3}
+                                        placeholder="Manager's comments..."
+                                    />
+                                </div>
 
-                            <div>
-                                <Label htmlFor="employee_comments">Employee Comments</Label>
-                                <Textarea
-                                    id="employee_comments"
-                                    value={data.employee_comments}
-                                    onChange={(e) => setData('employee_comments', e.target.value)}
-                                    rows={3}
-                                    placeholder="Employee's comments..."
-                                />
+                                <div>
+                                    <Label htmlFor="employee_comments">Employee Comments</Label>
+                                    <Textarea
+                                        id="employee_comments"
+                                        value={data.employee_comments}
+                                        onChange={(e) => setData('employee_comments', e.target.value)}
+                                        rows={3}
+                                        placeholder="Employee's comments..."
+                                    />
+                                </div>
                             </div>
 
                             <div className="flex justify-end gap-4">

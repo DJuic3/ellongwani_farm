@@ -54,46 +54,48 @@ export default function Create({ staff = [] }: Props) {
             <Head title="Create Discipline Record" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-2xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Discipline Record</CardTitle>
                         <CardDescription>Record a disciplinary action or incident</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
-                            <div>
-                                <Label htmlFor="staff_id">Employee *</Label>
-                                <Select
-                                    value={data.staff_id}
-                                    onValueChange={(value) => setData('staff_id', value)}
-                                >
-                                    <SelectTrigger id="staff_id">
-                                        <SelectValue placeholder="Select employee" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {staff.map((s) => (
-                                            <SelectItem key={s.id} value={s.id.toString()}>
-                                                {s.first_name} {s.last_name} ({s.employee_id})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {errors.staff_id && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.staff_id}</p>
-                                )}
-                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="staff_id">Employee *</Label>
+                                    <Select
+                                        value={data.staff_id}
+                                        onValueChange={(value) => setData('staff_id', value)}
+                                    >
+                                        <SelectTrigger id="staff_id">
+                                            <SelectValue placeholder="Select employee" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {staff.map((s) => (
+                                                <SelectItem key={s.id} value={s.id.toString()}>
+                                                    {s.first_name} {s.last_name} ({s.employee_id})
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.staff_id && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.staff_id}</p>
+                                    )}
+                                </div>
 
-                            <div>
-                                <Label htmlFor="incident_date">Incident Date *</Label>
-                                <Input
-                                    id="incident_date"
-                                    type="date"
-                                    value={data.incident_date}
-                                    onChange={(e) => setData('incident_date', e.target.value)}
-                                />
-                                {errors.incident_date && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.incident_date}</p>
-                                )}
+                                <div>
+                                    <Label htmlFor="incident_date">Incident Date *</Label>
+                                    <Input
+                                        id="incident_date"
+                                        type="date"
+                                        value={data.incident_date}
+                                        onChange={(e) => setData('incident_date', e.target.value)}
+                                    />
+                                    {errors.incident_date && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.incident_date}</p>
+                                    )}
+                                </div>
                             </div>
 
                             <div>
@@ -110,64 +112,68 @@ export default function Create({ staff = [] }: Props) {
                                 )}
                             </div>
 
-                            <div>
-                                <Label htmlFor="disciplinary_action">Disciplinary Action Taken *</Label>
-                                <Textarea
-                                    id="disciplinary_action"
-                                    value={data.disciplinary_action}
-                                    onChange={(e) => setData('disciplinary_action', e.target.value)}
-                                    rows={3}
-                                    placeholder="Describe the disciplinary action taken..."
-                                />
-                                {errors.disciplinary_action && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.disciplinary_action}</p>
-                                )}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="disciplinary_action">Disciplinary Action Taken *</Label>
+                                    <Textarea
+                                        id="disciplinary_action"
+                                        value={data.disciplinary_action}
+                                        onChange={(e) => setData('disciplinary_action', e.target.value)}
+                                        rows={3}
+                                        placeholder="Describe the disciplinary action taken..."
+                                    />
+                                    {errors.disciplinary_action && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.disciplinary_action}</p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="severity">Severity *</Label>
+                                    <Select
+                                        value={data.severity}
+                                        onValueChange={(value) => setData('severity', value)}
+                                    >
+                                        <SelectTrigger id="severity">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="verbal_warning">Verbal Warning</SelectItem>
+                                            <SelectItem value="written_warning">Written Warning</SelectItem>
+                                            <SelectItem value="suspension">Suspension</SelectItem>
+                                            <SelectItem value="termination">Termination</SelectItem>
+                                            <SelectItem value="other">Other</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.severity && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.severity}</p>
+                                    )}
+                                </div>
                             </div>
 
-                            <div>
-                                <Label htmlFor="severity">Severity *</Label>
-                                <Select
-                                    value={data.severity}
-                                    onValueChange={(value) => setData('severity', value)}
-                                >
-                                    <SelectTrigger id="severity">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="verbal_warning">Verbal Warning</SelectItem>
-                                        <SelectItem value="written_warning">Written Warning</SelectItem>
-                                        <SelectItem value="suspension">Suspension</SelectItem>
-                                        <SelectItem value="termination">Termination</SelectItem>
-                                        <SelectItem value="other">Other</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                {errors.severity && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.severity}</p>
-                                )}
-                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="outcome">Outcome</Label>
+                                    <Textarea
+                                        id="outcome"
+                                        value={data.outcome}
+                                        onChange={(e) => setData('outcome', e.target.value)}
+                                        rows={3}
+                                        placeholder="Describe the outcome or resolution..."
+                                    />
+                                </div>
 
-                            <div>
-                                <Label htmlFor="outcome">Outcome</Label>
-                                <Textarea
-                                    id="outcome"
-                                    value={data.outcome}
-                                    onChange={(e) => setData('outcome', e.target.value)}
-                                    rows={3}
-                                    placeholder="Describe the outcome or resolution..."
-                                />
-                            </div>
-
-                            <div>
-                                <Label htmlFor="notes">Notes</Label>
-                                <Textarea
-                                    id="notes"
-                                    value={data.notes}
-                                    onChange={(e) => setData('notes', e.target.value)}
-                                    rows={3}
-                                />
-                                {errors.notes && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.notes}</p>
-                                )}
+                                <div>
+                                    <Label htmlFor="notes">Notes</Label>
+                                    <Textarea
+                                        id="notes"
+                                        value={data.notes}
+                                        onChange={(e) => setData('notes', e.target.value)}
+                                        rows={3}
+                                    />
+                                    {errors.notes && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.notes}</p>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="flex justify-end gap-4">

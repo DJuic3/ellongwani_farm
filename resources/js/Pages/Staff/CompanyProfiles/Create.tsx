@@ -47,7 +47,7 @@ export default function Create() {
             <Head title="Create Company Profile" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-3xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Company Profile</CardTitle>
                         <CardDescription>Add company information and details</CardDescription>
@@ -67,7 +67,7 @@ export default function Create() {
                                 )}
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="registration_number">Registration Number</Label>
                                     <Input
@@ -97,7 +97,7 @@ export default function Create() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div>
                                     <Label htmlFor="phone">Phone</Label>
                                     <Input
@@ -117,17 +117,17 @@ export default function Create() {
                                         onChange={(e) => setData('email', e.target.value)}
                                     />
                                 </div>
-                            </div>
 
-                            <div>
-                                <Label htmlFor="website">Website</Label>
-                                <Input
-                                    id="website"
-                                    type="url"
-                                    value={data.website}
-                                    onChange={(e) => setData('website', e.target.value)}
-                                    placeholder="https://example.com"
-                                />
+                                <div>
+                                    <Label htmlFor="website">Website</Label>
+                                    <Input
+                                        id="website"
+                                        type="url"
+                                        value={data.website}
+                                        onChange={(e) => setData('website', e.target.value)}
+                                        placeholder="https://example.com"
+                                    />
+                                </div>
                             </div>
 
                             <div>
@@ -140,7 +140,7 @@ export default function Create() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div>
                                     <Label htmlFor="established_date">Established Date</Label>
                                     <Input
@@ -160,17 +160,17 @@ export default function Create() {
                                         placeholder="e.g., Agriculture, Farming"
                                     />
                                 </div>
-                            </div>
 
-                            <div>
-                                <Label htmlFor="number_of_employees">Number of Employees</Label>
-                                <Input
-                                    id="number_of_employees"
-                                    type="number"
-                                    min="0"
-                                    value={data.number_of_employees}
-                                    onChange={(e) => setData('number_of_employees', e.target.value)}
-                                />
+                                <div>
+                                    <Label htmlFor="number_of_employees">Number of Employees</Label>
+                                    <Input
+                                        id="number_of_employees"
+                                        type="number"
+                                        min="0"
+                                        value={data.number_of_employees}
+                                        onChange={(e) => setData('number_of_employees', e.target.value)}
+                                    />
+                                </div>
                             </div>
 
                             <div className="flex justify-end gap-4">

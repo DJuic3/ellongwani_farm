@@ -57,52 +57,54 @@ export default function Create({ staff = [] }: Props) {
             <Head title="Create Travel/Subsistence Request" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <Card className="max-w-2xl mx-auto">
+                <Card className="w-full">
                     <CardHeader>
                         <CardTitle>New Travel/Subsistence Request</CardTitle>
                         <CardDescription>Request travel allowance or subsistence</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
-                            <div>
-                                <Label htmlFor="staff_id">Employee *</Label>
-                                <Select
-                                    value={data.staff_id}
-                                    onValueChange={(value) => setData('staff_id', value)}
-                                >
-                                    <SelectTrigger id="staff_id">
-                                        <SelectValue placeholder="Select employee" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {staff.map((s) => (
-                                            <SelectItem key={s.id} value={s.id.toString()}>
-                                                {s.first_name} {s.last_name} ({s.employee_id})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {errors.staff_id && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.staff_id}</p>
-                                )}
-                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="staff_id">Employee *</Label>
+                                    <Select
+                                        value={data.staff_id}
+                                        onValueChange={(value) => setData('staff_id', value)}
+                                    >
+                                        <SelectTrigger id="staff_id">
+                                            <SelectValue placeholder="Select employee" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {staff.map((s) => (
+                                                <SelectItem key={s.id} value={s.id.toString()}>
+                                                    {s.first_name} {s.last_name} ({s.employee_id})
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.staff_id && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.staff_id}</p>
+                                    )}
+                                </div>
 
-                            <div>
-                                <Label htmlFor="type">Type *</Label>
-                                <Select
-                                    value={data.type}
-                                    onValueChange={(value) => setData('type', value)}
-                                >
-                                    <SelectTrigger id="type">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="travel">Travel</SelectItem>
-                                        <SelectItem value="subsistence">Subsistence</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                {errors.type && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.type}</p>
-                                )}
+                                <div>
+                                    <Label htmlFor="type">Type *</Label>
+                                    <Select
+                                        value={data.type}
+                                        onValueChange={(value) => setData('type', value)}
+                                    >
+                                        <SelectTrigger id="type">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="travel">Travel</SelectItem>
+                                            <SelectItem value="subsistence">Subsistence</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.type && (
+                                        <p className="text-sm text-red-600 mt-1">{errors.type}</p>
+                                    )}
+                                </div>
                             </div>
 
                             <div>
@@ -129,7 +131,7 @@ export default function Create({ staff = [] }: Props) {
                                 )}
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="start_date">Start Date *</Label>
                                     <Input
@@ -158,7 +160,7 @@ export default function Create({ staff = [] }: Props) {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div>
                                     <Label htmlFor="daily_rate">Daily Rate</Label>
                                     <Input
@@ -188,19 +190,19 @@ export default function Create({ staff = [] }: Props) {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                            </div>
 
-                            <div>
-                                <Label htmlFor="total_amount">Total Amount</Label>
-                                <Input
-                                    id="total_amount"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={data.total_amount}
-                                    onChange={(e) => setData('total_amount', e.target.value)}
-                                    placeholder="0.00 (auto-calculated if daily rate provided)"
-                                />
+                                <div>
+                                    <Label htmlFor="total_amount">Total Amount</Label>
+                                    <Input
+                                        id="total_amount"
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        value={data.total_amount}
+                                        onChange={(e) => setData('total_amount', e.target.value)}
+                                        placeholder="0.00 (auto-calculated)"
+                                    />
+                                </div>
                             </div>
 
                             <div>
