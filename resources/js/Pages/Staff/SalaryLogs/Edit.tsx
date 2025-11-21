@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -43,9 +43,7 @@ export default function Edit({ salaryLog }: Props) {
             base_salary: parseFloat(data.base_salary),
             adjustment_amount: data.adjustment_amount ? parseFloat(data.adjustment_amount) : null,
         };
-        put(`/salary-logs/${salaryLog.id}`, {
-            data: formData,
-        });
+        router.put(`/salary-logs/${salaryLog.id}`, formData);
     };
 
     return (

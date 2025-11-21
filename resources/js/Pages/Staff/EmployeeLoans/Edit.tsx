@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -36,9 +36,7 @@ export default function Edit({ loan }: Props) {
             total_paid: data.total_paid ? parseFloat(data.total_paid) : null,
             remaining_balance: data.remaining_balance ? parseFloat(data.remaining_balance) : null,
         };
-        put(`/employee-loans/${loan.id}`, {
-            data: formData,
-        });
+        router.put(`/employee-loans/${loan.id}`, formData);
     };
 
     return (

@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -61,9 +61,7 @@ export default function Edit({ appraisal, staff = [] }: Props) {
             ...data,
             overall_rating: data.overall_rating ? parseInt(data.overall_rating) : null,
         };
-        put(`/performance-appraisals/${appraisal.id}`, {
-            data: formData,
-        });
+        router.put(`/performance-appraisals/${appraisal.id}`, formData);
     };
 
     return (

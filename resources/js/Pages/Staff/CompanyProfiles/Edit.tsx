@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -47,9 +47,7 @@ export default function Edit({ profile }: Props) {
             ...data,
             number_of_employees: data.number_of_employees ? parseInt(data.number_of_employees) : null,
         };
-        put(`/company-profiles/${profile.id}`, {
-            data: formData,
-        });
+        router.put(`/company-profiles/${profile.id}`, formData);
     };
 
     return (
