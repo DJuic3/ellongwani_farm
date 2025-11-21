@@ -111,9 +111,9 @@ export default function Welcome({ auth }: PageProps) {
                                         <Link href="/login">
                                             <Button variant="ghost">Login</Button>
                                         </Link>
-                                        <Link href="/register">
+                                        {/* <Link href="/register">
                                             <Button>Get Started</Button>
-                                        </Link>
+                                        </Link> */}
                                     </>
                                 )}
                             </nav>
