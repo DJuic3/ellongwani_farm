@@ -71,5 +71,17 @@ Route::prefix('v1')->middleware(['auth:sanctum', \App\Http\Middleware\ValidateAp
     
     // Reports routes
     Route::get('/reports', [App\Http\Controllers\Api\ReportController::class, 'index']);
+    
+    // Tasks routes
+    Route::get('/tasks', [App\Http\Controllers\Api\TaskController::class, 'index']);
+    Route::get('/tasks/{id}', [App\Http\Controllers\Api\TaskController::class, 'show']);
+    
+    // Schedules routes
+    Route::get('/schedules', [App\Http\Controllers\Api\ScheduleController::class, 'index']);
+    Route::get('/schedules/{id}', [App\Http\Controllers\Api\ScheduleController::class, 'show']);
+    
+    // Inventory routes
+    Route::get('/inventory', [App\Http\Controllers\Api\InventoryController::class, 'index']);
+    Route::get('/inventory/{id}', [App\Http\Controllers\Api\InventoryController::class, 'show']);
 });
 
