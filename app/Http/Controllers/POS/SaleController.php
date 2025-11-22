@@ -282,13 +282,17 @@ class SaleController extends Controller
             $saleNumber = $this->generateUniqueSaleNumber($farmId);
 
             // Create sale
+            // NOTE: sale_date and sale_time use server-side timestamps (Carbon::today() and Carbon::now())
+            // This ensures dates cannot be manipulated by client machine time changes.
+            // The ValidateTimeOffset middleware automatically protects this route by validating
+            // client time on every request and logging out users if time manipulation is detected.
             $sale = Sale::create([
                 'farm_id' => $farmId,
                 'sale_number' => $saleNumber,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'cashier_id' => $request->user()->id,
-                'sale_date' => Carbon::today(),
-                'sale_time' => Carbon::now(),
+                'sale_date' => Carbon::today(), // Server date in Africa/Harare timezone (GMT+2)
+                'sale_time' => Carbon::now(), // Server time in Africa/Harare timezone (GMT+2)
                 'subtotal' => $validated['subtotal'],
                 'tax_amount' => $validated['tax_amount'] ?? 0,
                 'discount_amount' => $validated['discount_amount'] ?? 0,

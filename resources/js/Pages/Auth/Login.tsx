@@ -18,10 +18,14 @@ export default function Login({
         email: '',
         password: '',
         remember: false as boolean,
+        client_time: new Date().toISOString(),
     });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+
+        // Update client time before submission
+        setData('client_time', new Date().toISOString());
 
         post(route('login'), {
             onFinish: () => reset('password'),
@@ -72,6 +76,14 @@ export default function Login({
                         />
                         <InputError message={errors.email} className="text-xs text-red-500" />
                     </div>
+
+                    {errors.client_time && (
+                        <div className="space-y-2">
+                            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700">
+                                {errors.client_time}
+                            </div>
+                        </div>
+                    )}
 
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">

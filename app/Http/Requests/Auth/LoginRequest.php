@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Services\TimeOffsetService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -22,14 +23,78 @@ class LoginRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, \Illuminate\Contracts\Validation\Rule|array|string>
      */
     public function rules(): array
     {
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'client_time' => ['required', 'string'],
         ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'client_time.required' => 'Client time is required. Please refresh the page and try again.',
+        ];
+    }
+
+    /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        // Get client time from header if not in request body
+        if (!$this->has('client_time')) {
+            $clientTime = $this->header('X-Client-Time') ?: now()->toIso8601String();
+            $this->merge(['client_time' => $clientTime]);
+        }
+    }
+
+    /**
+     * Configure the validator instance.
+     */
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            $clientTime = $this->input('client_time');
+            
+            if (!$clientTime) {
+                $validator->errors()->add('client_time', 'Client time is required. Please refresh the page and try again.');
+                return;
+            }
+
+            // Validate client time format
+            $clientTimestamp = strtotime($clientTime);
+            if ($clientTimestamp === false) {
+                $validator->errors()->add('client_time', 'Invalid time format. Please refresh the page and try again.');
+                return;
+            }
+
+            // Validate year range
+            $clientYear = (int) date('Y', $clientTimestamp);
+            $currentYear = (int) date('Y');
+            if ($clientYear < 2020 || $clientYear > ($currentYear + 1)) {
+                $validator->errors()->add('client_time', "System date is invalid (year: {$clientYear}). Please synchronize your system clock and try again.");
+                return;
+            }
+
+            // Validate time difference
+            $serverTimestamp = time();
+            $offset = abs($serverTimestamp - $clientTimestamp);
+            
+            if ($offset > TimeOffsetService::MAX_LOGIN_OFFSET) {
+                $minutes = ceil($offset / 60);
+                $validator->errors()->add('client_time', "System time is too far from server time ({$minutes} minutes difference). Please synchronize your system clock and try again.");
+            }
+        });
     }
 
     /**
@@ -50,6 +115,12 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        // Store initial time offset after successful authentication
+        $clientTime = $this->input('client_time');
+        if ($clientTime && Auth::check()) {
+            TimeOffsetService::storeInitialOffset(Auth::id(), $clientTime);
+        }
     }
 
     /**

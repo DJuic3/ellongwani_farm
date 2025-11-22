@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Services\TimeOffsetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +36,9 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
 
+        // Time offset is already stored in LoginRequest::authenticate()
+        // after successful authentication
+
         // Check if user needs to change password (first-time login)
         if (!$user->password_changed_at) {
             return redirect(route('password.change', absolute: false));
@@ -48,7 +52,14 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $userId = Auth::id();
+
         Auth::guard('web')->logout();
+
+        // Clear stored time offset
+        if ($userId) {
+            TimeOffsetService::clearOffset($userId);
+        }
 
         $request->session()->invalidate();
 
