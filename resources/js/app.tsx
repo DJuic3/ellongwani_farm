@@ -16,11 +16,14 @@ createInertiaApp({
         ),
     setup({ el, App, props }) {
         // Set global variables for Echo (WebSocket) initialization
-        if (props.initialPage.props.farmId) {
-            window.farmId = props.initialPage.props.farmId;
+        const farmId = props.initialPage?.props?.farmId;
+        const userId = props.initialPage?.props?.userId;
+        
+        if (farmId && typeof farmId === 'number') {
+            window.farmId = farmId;
         }
-        if (props.initialPage.props.userId) {
-            window.userId = props.initialPage.props.userId;
+        if (userId && typeof userId === 'number') {
+            window.userId = userId;
         }
 
         const root = createRoot(el);
