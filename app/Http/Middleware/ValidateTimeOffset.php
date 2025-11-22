@@ -17,6 +17,11 @@ class ValidateTimeOffset
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Skip validation for API routes (they use Sanctum tokens, handled separately)
+        if ($request->is('api/*')) {
+            return $next($request);
+        }
+
         // Skip validation for unauthenticated requests
         if (!Auth::check()) {
             return $next($request);
