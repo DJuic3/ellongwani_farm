@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Schedule;
 use App\Mail\ScheduleReminderMail;
+use App\Services\NotificationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +18,7 @@ class SendScheduleReminders extends Command
      * @var string
      */
     protected $signature = 'schedules:send-reminders 
-                            {--hours=24 : Hours before schedule to send reminder}
+                            {--hours=1 : Hours before schedule to send reminder (default: 1 hour)}
                             {--dry-run : Show what would be sent without actually sending}';
 
     /**
@@ -25,7 +26,15 @@ class SendScheduleReminders extends Command
      *
      * @var string
      */
-    protected $description = 'Send email reminders for upcoming schedules';
+    protected $description = 'Send email and notification reminders for upcoming schedules';
+
+    protected $notificationService;
+
+    public function __construct(NotificationService $notificationService)
+    {
+        parent::__construct();
+        $this->notificationService = $notificationService;
+    }
 
     /**
      * Execute the console command.
@@ -97,16 +106,33 @@ class SendScheduleReminders extends Command
                     $sentCount++;
                 } else {
                     try {
+                        // Send email reminder
                         Mail::to($schedule->assignedTo->email)
                             ->send(new ScheduleReminderMail($schedule));
+
+                        // Send in-app notification (1 hour before)
+                        $scheduleTime = $schedule->scheduled_time 
+                            ? Carbon::parse($schedule->scheduled_time)->format('H:i')
+                            : 'all day';
+                        
+                        $this->notificationService->notifyScheduleReminder(
+                            $schedule->farm_id,
+                            $schedule->title,
+                            $scheduleTime,
+                            $schedule->assigned_to,
+                            [
+                                'schedule_id' => $schedule->id,
+                                'schedule_date' => $schedule->start_date->format('Y-m-d'),
+                            ]
+                        );
 
                         // Update reminder tracking
                         $schedule->update([
                             'last_reminder_sent_at' => $now,
-                            'next_reminder_at' => $scheduleDateTime->copy()->subHours($schedule->reminder_hours_before ?? 24),
+                            'next_reminder_at' => $scheduleDateTime->copy()->subHours($schedule->reminder_hours_before ?? 1),
                         ]);
 
-                        $this->info("  ✓ Sent reminder for: {$schedule->title} to {$schedule->assignedTo->name}");
+                        $this->info("  ✓ Sent reminder (email + notification) for: {$schedule->title} to {$schedule->assignedTo->name}");
                         $sentCount++;
                     } catch (\Exception $e) {
                         Log::error('Failed to send schedule reminder', [

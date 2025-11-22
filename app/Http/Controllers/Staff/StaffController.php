@@ -223,6 +223,15 @@ class StaffController extends Controller
         $validated['user_id'] = $userId;
         $staff = Staff::create($validated);
 
+        // Send notification for new staff
+        $notificationService = app(\App\Services\NotificationService::class);
+        $staffName = $staff->first_name . ' ' . $staff->last_name;
+        $notificationService->notifyNewStaff(
+            $farmId,
+            $staffName,
+            $request->user()->id
+        );
+
         event(new DataUpdated($farmId, 'staff', ['id' => $staff->id]));
 
         return redirect()->route('staff.show', $staff->id)

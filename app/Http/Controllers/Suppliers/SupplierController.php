@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Suppliers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
+use App\Services\NotificationService;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -98,6 +99,14 @@ class SupplierController extends Controller
         $validated['farm_id'] = $farmId;
         $validated['is_active'] = $validated['is_active'] ?? true;
         $supplier = Supplier::create($validated);
+
+        // Send notification for new supplier
+        $notificationService = app(\App\Services\NotificationService::class);
+        $notificationService->notifyNewSupplier(
+            $farmId,
+            $supplier->name,
+            $request->user()->id
+        );
 
         event(new DataUpdated($farmId, 'supplier', ['id' => $supplier->id]));
 

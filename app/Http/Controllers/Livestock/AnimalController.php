@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Livestock;
 
 use App\Http\Controllers\Controller;
 use App\Services\LivestockService;
+use App\Services\NotificationService;
 use App\Models\Animal;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
@@ -14,7 +15,8 @@ use Inertia\Response;
 class AnimalController extends Controller
 {
     public function __construct(
-        private LivestockService $livestockService
+        private LivestockService $livestockService,
+        private NotificationService $notificationService
     ) {}
 
     public function index(Request $request): Response
@@ -131,6 +133,15 @@ class AnimalController extends Controller
         $animal = $this->livestockService->createAnimal(
             $validated,
             $farmId
+        );
+
+        // Send notification for new animal
+        $animalName = $animal->name ?: $animal->animal_id;
+        $this->notificationService->notifyNewAnimal(
+            $farmId,
+            $animalName,
+            ucfirst($animal->type),
+            $request->user()->id
         );
 
         // Broadcast data update

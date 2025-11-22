@@ -22,8 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('weather:sync-forecast')->dailyAt('04:00');
-        // Send schedule reminders every hour
-        $schedule->command('schedules:send-reminders')->hourly();
+        // Send schedule reminders every hour (1 hour before scheduled time)
+        $schedule->command('schedules:send-reminders', ['--hours=1'])->hourly();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

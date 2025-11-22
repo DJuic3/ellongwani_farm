@@ -43,6 +43,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
             ],
+            'farmId' => $user?->current_farm_id,
+            'userId' => $user?->id,
         ];
     }
 }

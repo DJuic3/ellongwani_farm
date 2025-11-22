@@ -58,6 +58,7 @@ import {
 import { cn } from '@/lib/utils';
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import Dropdown from '@/Components/Dropdown';
+import NotificationDropdown from '@/Components/NotificationDropdown';
 import { PageProps } from '@/types';
 
 interface SidebarItem {
@@ -449,9 +450,16 @@ export default function Sidebar() {
             group: 'Monitoring & Analytics',
         },
         {
+            name: 'Notifications',
+            href: '/notifications',
+            icon: Bell,
+            active: route().current('notifications.*'),
+            group: 'Monitoring & Analytics',
+        },
+        {
             name: 'Alerts',
             href: '/alerts',
-            icon: Bell,
+            icon: AlertTriangle,
             active: route().current('alerts.*'),
             group: 'Monitoring & Analytics',
         },

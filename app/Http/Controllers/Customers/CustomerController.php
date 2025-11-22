@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Services\NotificationService;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -106,6 +107,14 @@ class CustomerController extends Controller
         $validated['farm_id'] = $farmId;
         $validated['is_active'] = $validated['is_active'] ?? true;
         $customer = Customer::create($validated);
+
+        // Send notification for new customer
+        $notificationService = app(\App\Services\NotificationService::class);
+        $notificationService->notifyNewCustomer(
+            $farmId,
+            $customer->name,
+            $request->user()->id
+        );
 
         event(new DataUpdated($farmId, 'customer', ['id' => $customer->id]));
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\LeaveRecord;
 use App\Models\Staff;
+use App\Services\NotificationService;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -103,6 +104,19 @@ class LeaveController extends Controller
         }
         
         $leaveRecord = LeaveRecord::create($validated);
+        $leaveRecord->load('staff');
+
+        // Send notification for new leave request
+        $notificationService = app(\App\Services\NotificationService::class);
+        $staffName = $leaveRecord->staff->first_name . ' ' . $leaveRecord->staff->last_name;
+        $notificationService->notifyNewLeave(
+            $farmId,
+            $staffName,
+            ucfirst(str_replace('_', ' ', $leaveRecord->leave_type)),
+            $leaveRecord->start_date->format('Y-m-d'),
+            $leaveRecord->end_date->format('Y-m-d'),
+            $request->user()->id
+        );
 
         event(new DataUpdated($farmId, 'leave', ['id' => $leaveRecord->id]));
 

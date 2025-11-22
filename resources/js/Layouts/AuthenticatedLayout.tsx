@@ -1,4 +1,5 @@
 import Sidebar from '@/Components/Sidebar';
+import NotificationDropdown from '@/Components/NotificationDropdown';
 import { PropsWithChildren, ReactNode } from 'react';
 
 interface AuthenticatedLayoutProps {
@@ -21,17 +22,25 @@ export default function Authenticated({
             
             {/* Main content area */}
             <div className="lg:pl-64">
-                {/* Top header bar (if needed) */}
+                {/* Top header bar with notifications */}
+                <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 bg-white border-b border-gray-200 shadow-sm h-16 flex items-center justify-end px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center gap-4">
+                        {/* Notification dropdown on the far right */}
+                        <NotificationDropdown />
+                    </div>
+                </header>
+
+                {/* Conditional header (if provided) */}
                 {header && (
-                    <header className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm lg:top-0">
+                    <div className="mt-16 border-b border-gray-200 bg-white">
                         <div className="px-4 py-4 sm:px-6 lg:px-8">
                             {header}
                         </div>
-                    </header>
+                    </div>
                 )}
 
                 {/* Main content */}
-                <main className="pt-16 pb-6 lg:pt-6 lg:pb-6">
+                <main className="pt-6 pb-6">
                     <div className={containerClasses}>{children}</div>
                 </main>
             </div>

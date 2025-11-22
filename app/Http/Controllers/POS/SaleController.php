@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Models\FinancialAccount;
 use App\Models\Currency;
 use App\Models\User;
+use App\Services\NotificationService;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -346,6 +347,20 @@ class SaleController extends Controller
             // Generate fiscal receipt number (skeleton for integration)
             $sale->fiscal_receipt_number = $this->generateFiscalReceiptNumber($sale);
             $sale->save();
+
+            // Check for large sale and send notification (threshold: 1000)
+            $largeSaleThreshold = 1000;
+            if ($sale->total_amount >= $largeSaleThreshold) {
+                $notificationService = app(\App\Services\NotificationService::class);
+                $notificationService->notifyLargeSale(
+                    $farmId,
+                    $sale->sale_number,
+                    $sale->total_amount,
+                    $sale->currency,
+                    $request->user()->id,
+                    $largeSaleThreshold
+                );
+            }
 
             event(new DataUpdated($farmId, 'sale', ['id' => $sale->id]));
 

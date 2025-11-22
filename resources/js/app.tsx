@@ -15,6 +15,14 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.tsx'),
         ),
     setup({ el, App, props }) {
+        // Set global variables for Echo (WebSocket) initialization
+        if (props.initialPage.props.farmId) {
+            window.farmId = props.initialPage.props.farmId;
+        }
+        if (props.initialPage.props.userId) {
+            window.userId = props.initialPage.props.userId;
+        }
+
         const root = createRoot(el);
 
         root.render(<App {...props} />);
