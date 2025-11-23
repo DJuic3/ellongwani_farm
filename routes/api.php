@@ -18,6 +18,10 @@ use App\Http\Controllers\Api\AuthController;
 Route::prefix('v1')->group(function () {
     // Authentication routes
     Route::post('/login', [AuthController::class, 'login']);
+    
+    // Public policy routes (markdown files only)
+    Route::get('/policies/markdown', [App\Http\Controllers\Api\PolicyController::class, 'markdownIndex']);
+    Route::get('/policies/markdown/{type}', [App\Http\Controllers\Api\PolicyController::class, 'markdownShow']);
 });
 
 // Protected API routes (require authentication)
@@ -83,5 +87,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', \App\Http\Middleware\ValidateAp
     // Inventory routes
     Route::get('/inventory', [App\Http\Controllers\Api\InventoryController::class, 'index']);
     Route::get('/inventory/{id}', [App\Http\Controllers\Api\InventoryController::class, 'show']);
+    
+    // Policies routes
+    Route::get('/policies', [App\Http\Controllers\Api\PolicyController::class, 'index']);
+    Route::get('/policies/{typeOrId}', [App\Http\Controllers\Api\PolicyController::class, 'show']);
+    Route::get('/policies/category/{category}', [App\Http\Controllers\Api\PolicyController::class, 'byCategory']);
 });
 
