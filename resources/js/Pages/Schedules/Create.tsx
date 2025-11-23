@@ -38,6 +38,7 @@ export default function Create({ users = [] }: Props) {
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center gap-4">
                     <Link href="/schedules">
@@ -53,14 +54,15 @@ export default function Create({ users = [] }: Props) {
         >
             <Head title="Add Schedule" />
 
-            <Card className="w-full">
-                <CardHeader>
+            <div className="min-h-[calc(100vh-180px)] -mx-4 sm:-mx-6 lg:-mx-8">
+                <Card className="w-full min-h-full rounded-none border-x-0 border-t-0 shadow-none">
+                <CardHeader className="border-b">
                     <CardTitle>Schedule Information</CardTitle>
                     <CardDescription>
                         Create a new schedule
                     </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-6">
                     <form onSubmit={submit} className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2 md:col-span-2">
@@ -232,6 +234,7 @@ export default function Create({ users = [] }: Props) {
                     </form>
                 </CardContent>
             </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }

@@ -147,6 +147,60 @@ class ScheduleController extends Controller
         ]);
     }
 
+    /**
+     * Send email reminder for a schedule
+     */
+    public function sendReminder(Request $request, Schedule $schedule)
+    {
+        // Check if schedule has an assigned user
+        if (!$schedule->assigned_to) {
+            return back()->withErrors(['error' => 'Schedule must have an assigned user to send reminder.']);
+        }
+
+        $schedule->load('assignedTo');
+
+        if (!$schedule->assignedTo || !$schedule->assignedTo->email) {
+            return back()->withErrors(['error' => 'Assigned user does not have an email address.']);
+        }
+
+        try {
+            // Send email reminder
+            Mail::to($schedule->assignedTo->email)
+                ->send(new ScheduleReminderMail($schedule));
+
+            // Update reminder tracking
+            $schedule->update([
+                'last_reminder_sent_at' => now(),
+            ]);
+
+            // Also send in-app notification
+            $notificationService = app(NotificationService::class);
+            $scheduleTime = $schedule->scheduled_time 
+                ? Carbon::parse($schedule->scheduled_time)->format('H:i')
+                : 'all day';
+            
+            $notificationService->notifyScheduleReminder(
+                $schedule->farm_id,
+                $schedule->title,
+                $scheduleTime,
+                $schedule->assigned_to,
+                [
+                    'schedule_id' => $schedule->id,
+                    'schedule_date' => $schedule->start_date->format('Y-m-d'),
+                ]
+            );
+
+            return back()->with('success', 'Reminder email sent successfully to ' . $schedule->assignedTo->email);
+        } catch (\Exception $e) {
+            \Log::error('Failed to send schedule reminder', [
+                'schedule_id' => $schedule->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->withErrors(['error' => 'Failed to send reminder: ' . $e->getMessage()]);
+        }
+    }
+
     public function edit(Schedule $schedule): Response
     {
         $users = \App\Models\User::whereHas('farms', function($query) {

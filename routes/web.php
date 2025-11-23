@@ -97,6 +97,7 @@ Route::middleware('auth')->group(function () {
     // Tasks & Schedules Routes
     Route::resource('tasks', App\Http\Controllers\Tasks\TaskController::class);
     Route::resource('schedules', App\Http\Controllers\Tasks\ScheduleController::class);
+    Route::post('/schedules/{schedule}/send-reminder', [App\Http\Controllers\Tasks\ScheduleController::class, 'sendReminder'])->name('schedules.send-reminder');
     
     // Weather Routes
     Route::resource('weather', App\Http\Controllers\Weather\WeatherController::class);

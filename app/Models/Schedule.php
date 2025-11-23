@@ -24,6 +24,7 @@ class Schedule extends Model
         'last_reminder_sent_at',
         'next_reminder_at',
         'reminder_hours_before',
+        'notification_sent_at',
     ];
 
     protected $casts = [
@@ -34,6 +35,7 @@ class Schedule extends Model
         'last_reminder_sent_at' => 'datetime',
         'next_reminder_at' => 'datetime',
         'reminder_hours_before' => 'integer',
+        'notification_sent_at' => 'datetime',
     ];
 
     public function farm(): BelongsTo
