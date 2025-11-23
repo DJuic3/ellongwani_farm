@@ -18,7 +18,8 @@ class ImageController extends Controller
     {
         try {
             $basePath = public_path('website');
-            $baseUrl = config('app.url') . '/website';
+            // Use the request's scheme and host to get the correct URL for mobile apps
+            $baseUrl = $request->getSchemeAndHttpHost() . '/website';
             
             if (!File::exists($basePath)) {
                 return response()->json([
@@ -88,7 +89,8 @@ class ImageController extends Controller
     {
         try {
             $basePath = public_path('website');
-            $baseUrl = config('app.url') . '/website';
+            // Use the request's scheme and host to get the correct URL for mobile apps
+            $baseUrl = $request->getSchemeAndHttpHost() . '/website';
             
             // Decode the filename
             $decodedFilename = rawurldecode($filename);
