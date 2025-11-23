@@ -22,6 +22,10 @@ Route::prefix('v1')->group(function () {
     // Public policy routes (markdown files only)
     Route::get('/policies/markdown', [App\Http\Controllers\Api\PolicyController::class, 'markdownIndex']);
     Route::get('/policies/markdown/{type}', [App\Http\Controllers\Api\PolicyController::class, 'markdownShow']);
+    
+    // Public image routes (website images)
+    Route::get('/images', [App\Http\Controllers\Api\ImageController::class, 'index']);
+    Route::get('/images/{filename}', [App\Http\Controllers\Api\ImageController::class, 'show'])->where('filename', '.*');
 });
 
 // Protected API routes (require authentication)
