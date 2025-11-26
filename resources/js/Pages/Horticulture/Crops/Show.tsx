@@ -13,6 +13,8 @@ interface Crop {
     area: number;
     area_unit: string;
     status: string;
+    planting_date?: string;
+    plant_population?: number;
     notes: string;
     plantings?: Array<any>;
     soil_health_records?: Array<any>;
@@ -85,6 +87,21 @@ export default function Show({ crop }: Props) {
                                     <div>
                                         <p className="text-sm font-medium text-muted-foreground">Area</p>
                                         <p className="text-lg">{crop.area} {crop.area_unit}</p>
+                                    </div>
+                                )}
+                                {crop.planting_date && (
+                                    <div>
+                                        <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                                            <Calendar className="h-4 w-4" />
+                                            Planting Date
+                                        </p>
+                                        <p className="text-lg">{new Date(crop.planting_date).toLocaleDateString()}</p>
+                                    </div>
+                                )}
+                                {crop.plant_population && (
+                                    <div>
+                                        <p className="text-sm font-medium text-muted-foreground">Plant Population</p>
+                                        <p className="text-lg">{crop.plant_population.toLocaleString()} plants</p>
                                     </div>
                                 )}
                                 {crop.location && (

@@ -23,6 +23,14 @@ interface Props {
 }
 
 export default function Edit({ crop }: Props) {
+    // Format planting_date for date input (YYYY-MM-DD)
+    const formatDateForInput = (dateString: string | undefined): string => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return '';
+        return date.toISOString().split('T')[0];
+    };
+
     const { data, setData, put, processing, errors } = useForm({
         name: crop.name || '',
         variety: crop.variety || '',
@@ -30,6 +38,8 @@ export default function Edit({ crop }: Props) {
         area: crop.area?.toString() || '',
         area_unit: crop.area_unit || 'hectares',
         status: crop.status || 'planned',
+        planting_date: formatDateForInput(crop.planting_date),
+        plant_population: crop.plant_population?.toString() || '',
         notes: crop.notes || '',
     });
 
@@ -113,6 +123,34 @@ export default function Edit({ crop }: Props) {
                                         </Select>
                                         {errors.status && (
                                             <p className="text-sm text-red-600">{errors.status}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="planting_date">Planting Date</Label>
+                                        <Input
+                                            id="planting_date"
+                                            type="date"
+                                            value={data.planting_date}
+                                            onChange={(e) => setData('planting_date', e.target.value)}
+                                        />
+                                        {errors.planting_date && (
+                                            <p className="text-sm text-red-600">{errors.planting_date}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="plant_population">Plant Population</Label>
+                                        <Input
+                                            id="plant_population"
+                                            type="number"
+                                            min="0"
+                                            value={data.plant_population}
+                                            onChange={(e) => setData('plant_population', e.target.value)}
+                                            placeholder="Number of plants"
+                                        />
+                                        {errors.plant_population && (
+                                            <p className="text-sm text-red-600">{errors.plant_population}</p>
                                         )}
                                     </div>
 

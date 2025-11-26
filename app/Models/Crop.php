@@ -19,12 +19,15 @@ class Crop extends Model
         'area',
         'area_unit',
         'status',
+        'planting_date',
+        'plant_population',
         'notes',
         'coordinates',
     ];
 
     protected $casts = [
         'area' => 'decimal:2',
+        'planting_date' => 'date',
         'coordinates' => 'array',
     ];
 

@@ -15,6 +15,8 @@ export default function Create() {
         area: '',
         area_unit: 'hectares',
         status: 'planned',
+        planting_date: '',
+        plant_population: '',
         notes: '',
     });
 
@@ -101,6 +103,34 @@ export default function Create() {
                                 </Select>
                                 {errors.status && (
                                     <p className="text-sm text-red-600">{errors.status}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="planting_date">Planting Date</Label>
+                                <Input
+                                    id="planting_date"
+                                    type="date"
+                                    value={data.planting_date}
+                                    onChange={(e) => setData('planting_date', e.target.value)}
+                                />
+                                {errors.planting_date && (
+                                    <p className="text-sm text-red-600">{errors.planting_date}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="plant_population">Plant Population</Label>
+                                <Input
+                                    id="plant_population"
+                                    type="number"
+                                    min="0"
+                                    value={data.plant_population}
+                                    onChange={(e) => setData('plant_population', e.target.value)}
+                                    placeholder="Number of plants"
+                                />
+                                {errors.plant_population && (
+                                    <p className="text-sm text-red-600">{errors.plant_population}</p>
                                 )}
                             </div>
 

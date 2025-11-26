@@ -97,6 +97,8 @@ class CropController extends Controller
             'area' => 'nullable|numeric|min:0',
             'area_unit' => 'nullable|string|max:20',
             'status' => 'required|in:planned,planted,growing,harvested,removed',
+            'planting_date' => 'nullable|date',
+            'plant_population' => 'nullable|integer|min:0',
             'notes' => 'nullable|string',
         ]);
 
@@ -157,6 +159,8 @@ class CropController extends Controller
             'area' => 'nullable|numeric|min:0',
             'area_unit' => 'nullable|string|max:20',
             'status' => 'required|in:planned,planted,growing,harvested,removed',
+            'planting_date' => 'nullable|date',
+            'plant_population' => 'nullable|integer|min:0',
             'notes' => 'nullable|string',
         ]);
 
