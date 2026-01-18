@@ -16,6 +16,8 @@ interface Crop {
     area_unit: string;
     status: string;
     notes: string;
+    planting_date?: string;
+    plant_population?: number;
 }
 
 interface Props {
@@ -31,7 +33,17 @@ export default function Edit({ crop }: Props) {
         return date.toISOString().split('T')[0];
     };
 
-    const { data, setData, put, processing, errors } = useForm({
+    const { data, setData, put, processing, errors } = useForm<{
+        name: string;
+        variety: string;
+        location: string;
+        area: string;
+        area_unit: string;
+        status: string;
+        planting_date: string;
+        plant_population: string;
+        notes: string;
+    }>({
         name: crop.name || '',
         variety: crop.variety || '',
         location: crop.location || '',
