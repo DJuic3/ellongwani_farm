@@ -1,0 +1,367 @@
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Head, Link, router } from '@inertiajs/react';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Plus, Eye, Edit, Trash2, Package, Activity, Filter, Search } from 'lucide-react';
+import { PaginatedData } from '@/types';
+import { useState } from 'react';
+
+interface Shipment {
+    id: number;
+    shipment_number: string;
+    type: string;
+    tracking_number: string;
+    carrier: string;
+    destination_address: string;
+    scheduled_date: string;
+    status: string;
+    shipping_cost: number;
+    currency: string;
+    vehicle: {
+        id: number;
+        name: string;
+    };
+    driver: {
+        id: number;
+        first_name: string;
+        last_name: string;
+    };
+    supplier: {
+        id: number;
+        name: string;
+    };
+    customer: {
+        id: number;
+        name: string;
+    };
+}
+
+interface Stats {
+    total: number;
+    in_transit: number;
+    pending: number;
+    delivered: number;
+}
+
+interface Props {
+    shipments: PaginatedData<Shipment>;
+    stats?: Stats;
+    noFarm?: boolean;
+    filters?: {
+        search?: string;
+        status?: string;
+        type?: string;
+    };
+}
+
+export default function Index({ shipments, stats, noFarm, filters = {} }: Props) {
+    const [localFilters, setLocalFilters] = useState({
+        search: filters.search || '',
+        status: filters.status || '',
+        type: filters.type || '',
+    });
+
+    const handleDelete = (id: number) => {
+        if (confirm('Are you sure you want to delete this shipment?')) {
+            router.delete(`/shipments/${id}`);
+        }
+    };
+
+    const handleInputChange = (field: keyof typeof localFilters, value: string) => {
+        setLocalFilters((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    const applyFilters = () => {
+        router.get('/shipments', localFilters, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const resetFilters = () => {
+        const cleared = {
+            search: '',
+            status: '',
+            type: '',
+        };
+        setLocalFilters(cleared);
+        router.get('/shipments', {}, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    return (
+        <AuthenticatedLayout
+            fullWidth
+            header={
+                <div className="flex items-center justify-between">
+                    <div>
+                        <p className="text-xs uppercase tracking-wide text-gray-500">Logistics</p>
+                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                            Shipments
+                        </h2>
+                    </div>
+                    <Link href="/shipments/create">
+                        <Button>
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add Shipment
+                        </Button>
+                    </Link>
+                </div>
+            }
+        >
+            <Head title="Shipments" />
+
+            {noFarm ? (
+                <div className="px-4 py-6 sm:px-6 lg:px-8">
+                    <Card>
+                        <CardContent className="py-12 text-center">
+                            <p className="text-muted-foreground">
+                                Please select a farm to view shipments.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
+            ) : (
+                <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                    {/* Stats Cards */}
+                    {stats && (
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                            <Card className="border-0 bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-blue-100">Total Shipments</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Package className="h-6 w-6" />
+                                        {stats.total || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-amber-100">In Transit</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
+                                        <Activity className="h-6 w-6" />
+                                        {stats.in_transit || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-gray-500 via-slate-500 to-zinc-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-gray-100">Pending</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white">
+                                        {stats.pending || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+
+                            <Card className="border-0 bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500 text-white shadow-lg">
+                                <CardHeader className="pb-2">
+                                    <CardDescription className="text-green-100">Delivered</CardDescription>
+                                    <CardTitle className="text-3xl font-bold text-white">
+                                        {stats.delivered || 0}
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+                    )}
+
+                    {/* Filters */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Filter className="h-5 w-5" />
+                                Filters
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+                                <div className="space-y-2">
+                                    <Label htmlFor="search">Search</Label>
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            id="search"
+                                            placeholder="Shipment number, tracking..."
+                                            value={localFilters.search}
+                                            onChange={(e) => handleInputChange('search', e.target.value)}
+                                            className="pl-9"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="status">Status</Label>
+                                    <Select
+                                        value={localFilters.status}
+                                        onValueChange={(value) => handleInputChange('status', value)}
+                                    >
+                                        <SelectTrigger id="status">
+                                            <SelectValue placeholder="All statuses" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="pending">Pending</SelectItem>
+                                            <SelectItem value="preparing">Preparing</SelectItem>
+                                            <SelectItem value="in_transit">In Transit</SelectItem>
+                                            <SelectItem value="delivered">Delivered</SelectItem>
+                                            <SelectItem value="delayed">Delayed</SelectItem>
+                                            <SelectItem value="cancelled">Cancelled</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="type">Type</Label>
+                                    <Select
+                                        value={localFilters.type}
+                                        onValueChange={(value) => handleInputChange('type', value)}
+                                    >
+                                        <SelectTrigger id="type">
+                                            <SelectValue placeholder="All types" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="incoming">Incoming</SelectItem>
+                                            <SelectItem value="outgoing">Outgoing</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="flex items-end gap-2">
+                                    <Button onClick={applyFilters} className="flex-1">
+                                        Apply
+                                    </Button>
+                                    <Button onClick={resetFilters} variant="outline">
+                                        Reset
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="w-full">
+                        <CardHeader>
+                            <CardTitle>Shipments</CardTitle>
+                            <CardDescription>
+                                Track incoming and outgoing shipments
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Shipment Number</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead>Tracking Number</TableHead>
+                                        <TableHead>Destination</TableHead>
+                                        <TableHead>Vehicle</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead>Scheduled Date</TableHead>
+                                        <TableHead className="text-right">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {shipments.data.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                                                No shipments found. Create your first shipment to get started.
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        shipments.data.map((shipment) => (
+                                            <TableRow key={shipment.id}>
+                                                <TableCell className="font-medium">{shipment.shipment_number}</TableCell>
+                                                <TableCell>
+                                                    <span className={`px-2 py-1 text-xs rounded ${
+                                                        shipment.type === 'incoming' 
+                                                            ? 'bg-blue-100 text-blue-800'
+                                                            : 'bg-green-100 text-green-800'
+                                                    }`}>
+                                                        {shipment.type}
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell>{shipment.tracking_number || '-'}</TableCell>
+                                                <TableCell className="max-w-xs truncate">{shipment.destination_address}</TableCell>
+                                                <TableCell>{shipment.vehicle?.name || '-'}</TableCell>
+                                                <TableCell>
+                                                    <span className={`px-2 py-1 text-xs rounded ${
+                                                        shipment.status === 'delivered' 
+                                                            ? 'bg-green-100 text-green-800'
+                                                            : shipment.status === 'in_transit'
+                                                            ? 'bg-blue-100 text-blue-800'
+                                                            : shipment.status === 'delayed'
+                                                            ? 'bg-red-100 text-red-800'
+                                                            : 'bg-gray-100 text-gray-800'
+                                                    }`}>
+                                                        {shipment.status}
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell>
+                                                    {shipment.scheduled_date 
+                                                        ? new Date(shipment.scheduled_date).toLocaleDateString()
+                                                        : '-'}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <div className="flex justify-end gap-2">
+                                                        <Link href={`/shipments/${shipment.id}`}>
+                                                            <Button variant="ghost" size="icon">
+                                                                <Eye className="h-4 w-4" />
+                                                            </Button>
+                                                        </Link>
+                                                        <Link href={`/shipments/${shipment.id}/edit`}>
+                                                            <Button variant="ghost" size="icon">
+                                                                <Edit className="h-4 w-4" />
+                                                            </Button>
+                                                        </Link>
+                                                        <Button 
+                                                            variant="ghost" 
+                                                            size="icon"
+                                                            onClick={() => handleDelete(shipment.id)}
+                                                        >
+                                                            <Trash2 className="h-4 w-4 text-red-600" />
+                                                        </Button>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+
+                            {shipments.links && shipments.links.length > 3 && (
+                                <div className="flex items-center justify-between mt-4">
+                                    <div className="text-sm text-muted-foreground">
+                                        Showing {shipments.from} to {shipments.to} of {shipments.total} shipments
+                                    </div>
+                                    <div className="flex gap-2">
+                                        {shipments.links.map((link, index) => (
+                                            <Link
+                                                key={index}
+                                                href={link.url || '#'}
+                                                className={`px-3 py-2 rounded ${
+                                                    link.active
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'bg-background border hover:bg-accent'
+                                                } ${!link.url && 'opacity-50 cursor-not-allowed'}`}
+                                                dangerouslySetInnerHTML={{ __html: link.label }}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+            )}
+        </AuthenticatedLayout>
+    );
+}
+

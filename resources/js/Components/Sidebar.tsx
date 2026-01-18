@@ -53,7 +53,11 @@ import {
     DoorOpen,
     FileCheck,
     FolderOpen,
-    Upload
+    Upload,
+    Zap,
+    Route as RouteIcon,
+    Droplet,
+    Wrench as WrenchIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ApplicationLogo from '@/Components/ApplicationLogo';
@@ -433,6 +437,63 @@ export default function Sidebar() {
             icon: CalendarCheck,
             active: route().current('schedules.*'),
             group: 'Operations',
+        },
+        // Logistics
+        {
+            name: 'Vehicles',
+            href: '/vehicles',
+            icon: Truck,
+            active: route().current('vehicles.*'),
+            group: 'Logistics',
+        },
+        {
+            name: 'Shipments',
+            href: '/shipments',
+            icon: Package,
+            active: route().current('shipments.*'),
+            group: 'Logistics',
+        },
+        {
+            name: 'Routes',
+            href: '/routes',
+            icon: RouteIcon,
+            active: route().current('routes.*'),
+            group: 'Logistics',
+        },
+        {
+            name: 'Drivers',
+            href: '/drivers',
+            icon: User,
+            active: route().current('drivers.*'),
+            group: 'Logistics',
+        },
+        {
+            name: 'Fuel Records',
+            href: '/fuel-records',
+            icon: Droplet,
+            active: route().current('fuel-records.*'),
+            group: 'Logistics',
+        },
+        {
+            name: 'Vehicle Maintenance',
+            href: '/vehicle-maintenance',
+            icon: WrenchIcon,
+            active: route().current('vehicle-maintenance.*'),
+            group: 'Logistics',
+        },
+        {
+            name: 'Electricity Meters',
+            href: '/electricity-meters',
+            icon: Zap,
+            active: route().current('electricity-meters.*'),
+            group: 'Logistics',
+        },
+        {
+            name: 'Electricity Readings',
+            href: '/electricity-readings',
+            icon: Zap,
+            active: route().current('electricity-readings.*'),
+            group: 'Logistics',
         },
         // Monitoring & Analytics
         {

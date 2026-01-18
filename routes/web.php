@@ -45,7 +45,12 @@ Route::middleware('auth')->group(function () {
     Route::resource('budgets', App\Http\Controllers\Financial\BudgetController::class);
     Route::resource('invoices', App\Http\Controllers\Financial\InvoiceController::class);
     Route::resource('accounts', App\Http\Controllers\Financial\AccountController::class);
+    
+    // Payments routes - import routes must come before resource route
+    Route::get('payments/import', [App\Http\Controllers\Financial\PaymentController::class, 'import'])->name('payments.import');
+    Route::post('payments/import', [App\Http\Controllers\Financial\PaymentController::class, 'processImport'])->name('payments.import.process');
     Route::resource('payments', App\Http\Controllers\Financial\PaymentController::class);
+    
     Route::resource('reconciliations', App\Http\Controllers\Financial\ReconciliationController::class);
     
     // File Upload Routes
@@ -93,6 +98,16 @@ Route::middleware('auth')->group(function () {
     
     // Inventory Routes
     Route::resource('inventory', App\Http\Controllers\Inventory\InventoryController::class);
+    
+    // Logistics Routes
+    Route::resource('vehicles', App\Http\Controllers\Logistics\VehicleController::class);
+    Route::resource('shipments', App\Http\Controllers\Logistics\ShipmentController::class);
+    Route::resource('routes', App\Http\Controllers\Logistics\RouteController::class);
+    Route::resource('drivers', App\Http\Controllers\Logistics\DriverController::class);
+    Route::resource('fuel-records', App\Http\Controllers\Logistics\FuelRecordController::class);
+    Route::resource('vehicle-maintenance', App\Http\Controllers\Logistics\VehicleMaintenanceController::class);
+    Route::resource('electricity-meters', App\Http\Controllers\Logistics\ElectricityMeterController::class);
+    Route::resource('electricity-readings', App\Http\Controllers\Logistics\ElectricityReadingController::class);
     
     // Tasks & Schedules Routes
     Route::resource('tasks', App\Http\Controllers\Tasks\TaskController::class);

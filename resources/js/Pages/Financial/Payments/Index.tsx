@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { Plus, Eye, Edit, Trash2, CreditCard, DollarSign, CheckCircle, Clock, Filter, Search } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, CreditCard, DollarSign, CheckCircle, Clock, Filter, Search, Upload } from 'lucide-react';
 import { PaginatedData } from '@/types';
 import { useState } from 'react';
 
@@ -17,7 +17,7 @@ interface Payment {
     currency: string;
     payment_method: string;
     status: string;
-    invoice: { invoice_number: string } | null;
+    notes: string | null;
     financialAccount: { account_name: string } | null;
 }
 
@@ -104,12 +104,20 @@ export default function Index({ payments, stats, noFarm, filters = {}, paymentMe
                             Payments
                         </h2>
                     </div>
-                    <Link href="/payments/create">
-                        <Button>
-                            <Plus className="h-4 w-4 mr-2" />
-                            Add Payment
-                        </Button>
-                    </Link>
+                    <div className="flex gap-2">
+                        <Link href="/payments/import">
+                            <Button variant="outline">
+                                <Upload className="h-4 w-4 mr-2" />
+                                Import Excel
+                            </Button>
+                        </Link>
+                        <Link href="/payments/create">
+                            <Button>
+                                <Plus className="h-4 w-4 mr-2" />
+                                Add Payment
+                            </Button>
+                        </Link>
+                    </div>
                 </div>
             }
         >
@@ -278,7 +286,7 @@ export default function Index({ payments, stats, noFarm, filters = {}, paymentMe
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Date</TableHead>
-                                        <TableHead>Invoice</TableHead>
+                                        <TableHead>Item</TableHead>
                                         <TableHead>Amount</TableHead>
                                         <TableHead>Method</TableHead>
                                         <TableHead>Account</TableHead>
@@ -294,17 +302,26 @@ export default function Index({ payments, stats, noFarm, filters = {}, paymentMe
                                             </TableCell>
                                         </TableRow>
                                     ) : (
-                                        payments.data.map((payment) => (
-                                            <TableRow key={payment.id}>
-                                                <TableCell>
-                                                    {new Date(payment.payment_date).toLocaleDateString()}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {payment.invoice?.invoice_number || '-'}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {payment.currency} {payment.amount.toLocaleString()}
-                                                </TableCell>
+                                        payments.data.map((payment) => {
+                                            // Extract item from notes (format: "ITEM | Qty: X | Unit Cost: Y")
+                                            const getItemFromNotes = (notes: string | null): string => {
+                                                if (!notes) return '-';
+                                                // Extract the first part before " | "
+                                                const parts = notes.split(' | ');
+                                                return parts[0] || '-';
+                                            };
+
+                                            return (
+                                                <TableRow key={payment.id}>
+                                                    <TableCell>
+                                                        {new Date(payment.payment_date).toLocaleDateString()}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {getItemFromNotes(payment.notes)}
+                                                    </TableCell>
+                                                    <TableCell className="font-semibold">
+                                                        {payment.currency} {Number(payment.amount).toFixed(2)}
+                                                    </TableCell>
                                                 <TableCell className="capitalize">
                                                     {payment.payment_method.replace('_', ' ')}
                                                 </TableCell>
@@ -346,7 +363,8 @@ export default function Index({ payments, stats, noFarm, filters = {}, paymentMe
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
-                                        ))
+                                            );
+                                        })
                                     )}
                                 </TableBody>
                             </Table>
