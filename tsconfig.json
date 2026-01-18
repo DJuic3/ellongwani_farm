@@ -12,6 +12,7 @@
         "skipLibCheck": true,
         "noEmit": true,
         "lib": ["ESNext", "DOM", "DOM.Iterable"],
+        "typeRoots": ["./node_modules/@types"],
         "paths": {
             "@/*": ["./resources/js/*"],
             "ziggy-js": ["./vendor/tightenco/ziggy"]
