@@ -687,17 +687,10 @@ export default function PosIndex({ products: initialProducts, categories, custom
                                                         <h3 className="font-semibold text-sm text-gray-900 line-clamp-2 min-h-[2rem]">
                                                             {product.name}
                                                         </h3>
-                                                        <div className="flex items-center justify-between">
-                                                            <div className="text-xs text-gray-500">
-                                                                Stock: <span className={`font-medium ${isOut ? 'text-red-600' : isLow ? 'text-yellow-600' : 'text-green-600'}`}>
-                                                                    {product.quantity} {product.unit}
-                                                                </span>
-                                                            </div>
-                                                            {product.sku && (
-                                                                <Badge variant="outline" className="text-xs">
-                                                                    {product.sku}
-                                                                </Badge>
-                                                            )}
+                                                        <div className="text-xs text-gray-500">
+                                                            Stock: <span className={`font-medium ${isOut ? 'text-red-600' : isLow ? 'text-yellow-600' : 'text-green-600'}`}>
+                                                                {product.quantity} {product.unit}
+                                                            </span>
                                                         </div>
                                                         <div className="flex items-center justify-between pt-1">
                                                             <div className="text-lg font-bold text-primary">
