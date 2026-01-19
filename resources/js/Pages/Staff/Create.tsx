@@ -7,6 +7,31 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { ArrowLeft } from 'lucide-react';
 
+// Format ID number: 00-000000X00 (e.g., 29-189474N29)
+const formatIdNumber = (value: string): string => {
+    // Remove all non-alphanumeric characters
+    const cleaned = value.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+    
+    if (cleaned.length === 0) return '';
+    
+    // Format: 00-000000X00
+    // Pattern: 2 digits, dash, 6 digits, 1 letter, 2 digits (total 11 chars)
+    if (cleaned.length <= 2) {
+        return cleaned;
+    } else if (cleaned.length <= 8) {
+        return `${cleaned.slice(0, 2)}-${cleaned.slice(2)}`;
+    } else if (cleaned.length <= 9) {
+        // 2 digits + 6 digits + 1 letter = 9 chars
+        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 8)}${cleaned.slice(8)}`;
+    } else if (cleaned.length <= 10) {
+        // 2 digits + 6 digits + 1 letter + 1 digit = 10 chars
+        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 8)}${cleaned.slice(8, 9)}${cleaned.slice(9)}`;
+    } else {
+        // Full format: 00-000000X00 (11 chars total)
+        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 8)}${cleaned.slice(8, 9)}${cleaned.slice(9, 11)}`;
+    }
+};
+
 interface Position {
     id: number;
     name: string;
@@ -45,6 +70,7 @@ export default function Create({ positions = [], departments = [], farms = [], r
         phone: '',
         address: '',
         date_of_birth: '',
+        idnumber: '',
         hire_date: new Date().toISOString().split('T')[0],
         employment_type: 'full_time',
         position_id: '',
@@ -60,6 +86,14 @@ export default function Create({ positions = [], departments = [], farms = [], r
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        
+        // Ensure ID number is properly formatted before submission
+        if (data.idnumber) {
+            const cleaned = data.idnumber.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+            const formatted = formatIdNumber(cleaned);
+            setData('idnumber', formatted);
+        }
+        
         post('/staff');
     };
 
@@ -206,6 +240,28 @@ export default function Create({ positions = [], departments = [], farms = [], r
                                 />
                                 {errors.phone && (
                                     <p className="text-sm text-red-600">{errors.phone}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="idnumber">ID Number *</Label>
+                                <Input
+                                    id="idnumber"
+                                    value={data.idnumber}
+                                    onChange={(e) => {
+                                        const value = e.target.value.replace(/[^0-9A-Za-z]/g, ''); // Remove all non-alphanumeric
+                                        const formatted = formatIdNumber(value);
+                                        setData('idnumber', formatted);
+                                    }}
+                                    placeholder="00-000000X00"
+                                    required
+                                    maxLength={12}
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Format: 00-000000X00 (e.g., 29-189474N29)
+                                </p>
+                                {errors.idnumber && (
+                                    <p className="text-sm text-red-600">{errors.idnumber}</p>
                                 )}
                             </div>
 

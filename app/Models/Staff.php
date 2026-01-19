@@ -22,6 +22,7 @@ class Staff extends Model
         'phone',
         'address',
         'date_of_birth',
+        'idnumber',
         'hire_date',
         'employment_type',
         'position_id',

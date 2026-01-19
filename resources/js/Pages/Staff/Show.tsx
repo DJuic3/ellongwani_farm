@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
-import { ArrowLeft, Edit, Calendar, Mail, Phone, MapPin, User, Building2, Briefcase, DollarSign, Clock, Award, FileText, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Edit, Calendar, Mail, Phone, MapPin, User, Building2, Briefcase, DollarSign, Clock, Award, FileText, CheckCircle, XCircle, AlertCircle, CreditCard } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 
 interface Position {
@@ -42,6 +42,7 @@ interface Staff {
     phone: string;
     address: string;
     date_of_birth: string;
+    idnumber?: string;
     hire_date: string;
     employment_type: string;
     position?: Position;
@@ -219,6 +220,15 @@ export default function Show({ staff }: Props) {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
+                            {staff.idnumber && (
+                                <div className="flex items-start gap-3">
+                                    <CreditCard className="h-5 w-5 text-gray-400 mt-0.5" />
+                                    <div>
+                                        <p className="text-sm font-medium text-muted-foreground">ID Number</p>
+                                        <p className="text-base font-mono">{staff.idnumber}</p>
+                                    </div>
+                                </div>
+                            )}
                             {staff.email && (
                                 <div className="flex items-start gap-3">
                                     <Mail className="h-5 w-5 text-gray-400 mt-0.5" />

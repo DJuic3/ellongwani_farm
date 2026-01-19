@@ -32,7 +32,7 @@ export default function Authenticated({
 
                 {/* Conditional header (if provided) */}
                 {header && (
-                    <div className="mt-16 border-b border-gray-200 bg-white">
+                    <div className="mt-16 border-b border-gray-200 bg-white relative z-20">
                         <div className="px-4 py-4 sm:px-6 lg:px-8">
                             {header}
                         </div>

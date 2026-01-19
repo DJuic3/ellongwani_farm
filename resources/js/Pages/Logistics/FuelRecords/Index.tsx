@@ -46,7 +46,14 @@ export default function Index({ fuelRecords, noFarm }: Props) {
                             Fuel Records
                         </h2>
                     </div>
-                    <Button onClick={() => router.visit('/fuel-records/create')}>
+                    <Button 
+                        type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            router.visit('/fuel-records/create');
+                        }}
+                    >
                         <Plus className="h-4 w-4 mr-2" />
                         Add Fuel Record
                     </Button>
@@ -115,23 +122,38 @@ export default function Index({ fuelRecords, noFarm }: Props) {
                                                 <TableCell className="text-right">
                                                     <div className="flex justify-end gap-2">
                                                         <Button 
+                                                            type="button"
                                                             variant="ghost" 
                                                             size="icon"
-                                                            onClick={() => router.visit(`/fuel-records/${record.id}`)}
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                router.visit(`/fuel-records/${record.id}`);
+                                                            }}
                                                         >
                                                             <Eye className="h-4 w-4" />
                                                         </Button>
                                                         <Button 
+                                                            type="button"
                                                             variant="ghost" 
                                                             size="icon"
-                                                            onClick={() => router.visit(`/fuel-records/${record.id}/edit`)}
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                router.visit(`/fuel-records/${record.id}/edit`);
+                                                            }}
                                                         >
                                                             <Edit className="h-4 w-4" />
                                                         </Button>
                                                         <Button 
+                                                            type="button"
                                                             variant="ghost" 
                                                             size="icon"
-                                                            onClick={() => handleDelete(record.id)}
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                handleDelete(record.id);
+                                                            }}
                                                         >
                                                             <Trash2 className="h-4 w-4 text-red-600" />
                                                         </Button>
