@@ -67,6 +67,10 @@ Route::middleware('auth')->group(function () {
     Route::resource('leave', App\Http\Controllers\Staff\LeaveController::class);
     Route::resource('training', App\Http\Controllers\Staff\TrainingController::class);
     
+    // Position and Department Routes
+    Route::post('positions', [App\Http\Controllers\Staff\PositionController::class, 'store'])->name('positions.store');
+    Route::post('departments', [App\Http\Controllers\Staff\DepartmentController::class, 'store'])->name('departments.store');
+    
     // Company Management Routes
     Route::resource('company-profiles', App\Http\Controllers\Staff\CompanyProfileController::class);
     Route::resource('company-policies', App\Http\Controllers\Staff\CompanyPolicyController::class);

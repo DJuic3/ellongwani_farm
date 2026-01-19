@@ -10,6 +10,9 @@ import { Plus, Eye, Edit, Trash2, Users, Clock, Award, TrendingUp, UserCheck, Us
 import { PaginatedData } from '@/types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { Textarea } from '@/Components/ui/textarea';
+import { toast } from 'sonner';
 
 interface Position {
     id: number;
@@ -113,6 +116,15 @@ export default function Index({
         department_id: filters.department_id || '',
     });
 
+    const [positionDialogOpen, setPositionDialogOpen] = useState(false);
+    const [departmentDialogOpen, setDepartmentDialogOpen] = useState(false);
+    const [positionForm, setPositionForm] = useState({ name: '', description: '' });
+    const [departmentForm, setDepartmentForm] = useState({ name: '', description: '' });
+    const [localPositions, setLocalPositions] = useState<Position[]>(positions);
+    const [localDepartments, setLocalDepartments] = useState<Department[]>(departments);
+    const [creatingPosition, setCreatingPosition] = useState(false);
+    const [creatingDepartment, setCreatingDepartment] = useState(false);
+
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this staff member?')) {
             router.delete(`/staff/${id}`);
@@ -146,6 +158,50 @@ export default function Index({
             preserveScroll: true,
             preserveState: true,
         });
+    };
+
+    const handleCreatePosition = async () => {
+        if (!positionForm.name.trim()) {
+            toast.error('Position name is required');
+            return;
+        }
+
+        setCreatingPosition(true);
+        try {
+            const response = await window.axios.post('/positions', positionForm);
+            if (response.data.success) {
+                setLocalPositions([...localPositions, response.data.position]);
+                setPositionForm({ name: '', description: '' });
+                setPositionDialogOpen(false);
+                toast.success('Position created successfully');
+            }
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || 'Failed to create position');
+        } finally {
+            setCreatingPosition(false);
+        }
+    };
+
+    const handleCreateDepartment = async () => {
+        if (!departmentForm.name.trim()) {
+            toast.error('Department name is required');
+            return;
+        }
+
+        setCreatingDepartment(true);
+        try {
+            const response = await window.axios.post('/departments', departmentForm);
+            if (response.data.success) {
+                setLocalDepartments([...localDepartments, response.data.department]);
+                setDepartmentForm({ name: '', description: '' });
+                setDepartmentDialogOpen(false);
+                toast.success('Department created successfully');
+            }
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || 'Failed to create department');
+        } finally {
+            setCreatingDepartment(false);
+        }
     };
 
     const COLORS = ['#6366F1', '#22C55E', '#F97316', '#14B8A6', '#EC4899', '#8B5CF6'];
@@ -374,40 +430,66 @@ export default function Index({
 
                                 <div className="space-y-2">
                                     <Label htmlFor="position_id">Position</Label>
-                                    <Select
-                                        value={localFilters.position_id}
-                                        onValueChange={(value) => handleInputChange('position_id', value)}
-                                    >
-                                        <SelectTrigger id="position_id">
-                                            <SelectValue placeholder="All positions" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {positions.map((position) => (
-                                                <SelectItem key={position.id} value={String(position.id)}>
-                                                    {position.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                    <div className="flex gap-2">
+                                        <div className="flex-1">
+                                            <Select
+                                                value={localFilters.position_id}
+                                                onValueChange={(value) => handleInputChange('position_id', value)}
+                                            >
+                                                <SelectTrigger id="position_id">
+                                                    <SelectValue placeholder="All positions" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {localPositions.map((position) => (
+                                                        <SelectItem key={position.id} value={String(position.id)}>
+                                                            {position.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => setPositionDialogOpen(true)}
+                                            title="Create new position"
+                                        >
+                                            <Plus className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="department_id">Department</Label>
-                                    <Select
-                                        value={localFilters.department_id}
-                                        onValueChange={(value) => handleInputChange('department_id', value)}
-                                    >
-                                        <SelectTrigger id="department_id">
-                                            <SelectValue placeholder="All departments" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {departments.map((department) => (
-                                                <SelectItem key={department.id} value={String(department.id)}>
-                                                    {department.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                    <div className="flex gap-2">
+                                        <div className="flex-1">
+                                            <Select
+                                                value={localFilters.department_id}
+                                                onValueChange={(value) => handleInputChange('department_id', value)}
+                                            >
+                                                <SelectTrigger id="department_id">
+                                                    <SelectValue placeholder="All departments" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {localDepartments.map((department) => (
+                                                        <SelectItem key={department.id} value={String(department.id)}>
+                                                            {department.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => setDepartmentDialogOpen(true)}
+                                            title="Create new department"
+                                        >
+                                            <Plus className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
 
                                 <div className="flex items-end gap-2">
@@ -517,6 +599,100 @@ export default function Index({
                             )}
                         </CardContent>
                     </Card>
+
+                    {/* Create Position Dialog */}
+                    <Dialog open={positionDialogOpen} onOpenChange={setPositionDialogOpen}>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Create New Position</DialogTitle>
+                                <DialogDescription>
+                                    Add a new position to your organization.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="position_name">Position Name *</Label>
+                                    <Input
+                                        id="position_name"
+                                        value={positionForm.name}
+                                        onChange={(e) => setPositionForm({ ...positionForm, name: e.target.value })}
+                                        placeholder="e.g., Farm Manager, Field Worker"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="position_description">Description</Label>
+                                    <Textarea
+                                        id="position_description"
+                                        value={positionForm.description}
+                                        onChange={(e) => setPositionForm({ ...positionForm, description: e.target.value })}
+                                        placeholder="Optional description of the position"
+                                        rows={3}
+                                    />
+                                </div>
+                                <div className="flex justify-end gap-2">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => {
+                                            setPositionDialogOpen(false);
+                                            setPositionForm({ name: '', description: '' });
+                                        }}
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button onClick={handleCreatePosition} disabled={creatingPosition}>
+                                        {creatingPosition ? 'Creating...' : 'Create Position'}
+                                    </Button>
+                                </div>
+                            </div>
+                        </DialogContent>
+                    </Dialog>
+
+                    {/* Create Department Dialog */}
+                    <Dialog open={departmentDialogOpen} onOpenChange={setDepartmentDialogOpen}>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Create New Department</DialogTitle>
+                                <DialogDescription>
+                                    Add a new department to your organization.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="department_name">Department Name *</Label>
+                                    <Input
+                                        id="department_name"
+                                        value={departmentForm.name}
+                                        onChange={(e) => setDepartmentForm({ ...departmentForm, name: e.target.value })}
+                                        placeholder="e.g., Operations, Administration"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="department_description">Description</Label>
+                                    <Textarea
+                                        id="department_description"
+                                        value={departmentForm.description}
+                                        onChange={(e) => setDepartmentForm({ ...departmentForm, description: e.target.value })}
+                                        placeholder="Optional description of the department"
+                                        rows={3}
+                                    />
+                                </div>
+                                <div className="flex justify-end gap-2">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => {
+                                            setDepartmentDialogOpen(false);
+                                            setDepartmentForm({ name: '', description: '' });
+                                        }}
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button onClick={handleCreateDepartment} disabled={creatingDepartment}>
+                                        {creatingDepartment ? 'Creating...' : 'Create Department'}
+                                    </Button>
+                                </div>
+                            </div>
+                        </DialogContent>
+                    </Dialog>
                 </div>
             )}
         </AuthenticatedLayout>

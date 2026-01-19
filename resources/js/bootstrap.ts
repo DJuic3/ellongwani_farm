@@ -6,6 +6,12 @@ window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 // Import Echo for WebSocket support
 import './echo';
 
+// Add CSRF token to all requests
+const token = document.head.querySelector('meta[name="csrf-token"]');
+if (token) {
+    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token.getAttribute('content');
+}
+
 // Add client time header to all requests
 window.axios.interceptors.request.use(
     (config) => {

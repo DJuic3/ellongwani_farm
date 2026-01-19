@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             FarmSeeder::class,
             PositionDepartmentSeeder::class,
+            StaffSeeder::class,
             CurrencySeeder::class,
             InventoryItemSeeder::class,
             AnimalSeeder::class,
