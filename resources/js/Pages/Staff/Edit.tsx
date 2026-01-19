@@ -125,6 +125,7 @@ export default function Edit({ staff, positions = [], departments = [], farms = 
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center gap-4">
                     <Link href={`/staff/${staff.id}`}>
@@ -140,7 +141,8 @@ export default function Edit({ staff, positions = [], departments = [], farms = 
         >
             <Head title="Edit Staff" />
 
-            <Card className="w-full">
+            <div className="px-4 py-6 sm:px-6 lg:px-8">
+                <Card className="w-full">
                 <CardHeader>
                     <CardTitle>Staff Information</CardTitle>
                     <CardDescription>
@@ -465,6 +467,7 @@ export default function Edit({ staff, positions = [], departments = [], farms = 
                     </form>
                 </CardContent>
             </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }
