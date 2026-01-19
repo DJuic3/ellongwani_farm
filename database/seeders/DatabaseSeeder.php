@@ -32,6 +32,7 @@ class DatabaseSeeder extends Seeder
             SupplierSeeder::class,
             SupplierContractSeeder::class,
             CustomerSeeder::class,
+            FuelRecordSeeder::class,
         ]);
     }
 }

@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
@@ -46,12 +46,10 @@ export default function Index({ fuelRecords, noFarm }: Props) {
                             Fuel Records
                         </h2>
                     </div>
-                    <Link href="/fuel-records/create">
-                        <Button>
-                            <Plus className="h-4 w-4 mr-2" />
-                            Add Fuel Record
-                        </Button>
-                    </Link>
+                    <Button onClick={() => router.visit('/fuel-records/create')}>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Fuel Record
+                    </Button>
                 </div>
             }
         >
@@ -116,16 +114,20 @@ export default function Index({ fuelRecords, noFarm }: Props) {
                                                 <TableCell>{record.odometer_reading?.toLocaleString() || 0} km</TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex justify-end gap-2">
-                                                        <Link href={`/fuel-records/${record.id}`}>
-                                                            <Button variant="ghost" size="icon">
-                                                                <Eye className="h-4 w-4" />
-                                                            </Button>
-                                                        </Link>
-                                                        <Link href={`/fuel-records/${record.id}/edit`}>
-                                                            <Button variant="ghost" size="icon">
-                                                                <Edit className="h-4 w-4" />
-                                                            </Button>
-                                                        </Link>
+                                                        <Button 
+                                                            variant="ghost" 
+                                                            size="icon"
+                                                            onClick={() => router.visit(`/fuel-records/${record.id}`)}
+                                                        >
+                                                            <Eye className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button 
+                                                            variant="ghost" 
+                                                            size="icon"
+                                                            onClick={() => router.visit(`/fuel-records/${record.id}/edit`)}
+                                                        >
+                                                            <Edit className="h-4 w-4" />
+                                                        </Button>
                                                         <Button 
                                                             variant="ghost" 
                                                             size="icon"
