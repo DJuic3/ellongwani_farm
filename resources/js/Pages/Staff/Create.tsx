@@ -7,28 +7,28 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { ArrowLeft } from 'lucide-react';
 
-// Format ID number: 00-000000X00 (e.g., 29-189474N29)
+// Format ID number: 00-0000000-X-00 (e.g., 12-3456789-A-01)
 const formatIdNumber = (value: string): string => {
     // Remove all non-alphanumeric characters
     const cleaned = value.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
     
     if (cleaned.length === 0) return '';
     
-    // Format: 00-000000X00
-    // Pattern: 2 digits, dash, 6 digits, 1 letter, 2 digits (total 11 chars)
+    // Format: 00-0000000-X-00
+    // Pattern: 2 digits, dash, 7 digits, dash, 1 letter, dash, 2 digits (total 12 alnum chars)
     if (cleaned.length <= 2) {
         return cleaned;
-    } else if (cleaned.length <= 8) {
-        return `${cleaned.slice(0, 2)}-${cleaned.slice(2)}`;
     } else if (cleaned.length <= 9) {
-        // 2 digits + 6 digits + 1 letter = 9 chars
-        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 8)}${cleaned.slice(8)}`;
+        return `${cleaned.slice(0, 2)}-${cleaned.slice(2)}`;
     } else if (cleaned.length <= 10) {
-        // 2 digits + 6 digits + 1 letter + 1 digit = 10 chars
-        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 8)}${cleaned.slice(8, 9)}${cleaned.slice(9)}`;
+        // 2 digits + 7 digits + 1 letter
+        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 9)}-${cleaned.slice(9)}`;
+    } else if (cleaned.length <= 12) {
+        // 2 digits + 7 digits + 1 letter + up to 2 trailing digits
+        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 9)}-${cleaned.slice(9, 10)}-${cleaned.slice(10)}`;
     } else {
-        // Full format: 00-000000X00 (11 chars total)
-        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 8)}${cleaned.slice(8, 9)}${cleaned.slice(9, 11)}`;
+        // Full format: 00-0000000-X-00
+        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 9)}-${cleaned.slice(9, 10)}-${cleaned.slice(10, 12)}`;
     }
 };
 
@@ -253,12 +253,12 @@ export default function Create({ positions = [], departments = [], farms = [], r
                                         const formatted = formatIdNumber(value);
                                         setData('idnumber', formatted);
                                     }}
-                                    placeholder="00-000000X00"
+                                    placeholder="00-0000000-X-00"
                                     required
-                                    maxLength={12}
+                                    maxLength={15}
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                    Format: 00-000000X00 (e.g., 29-189474N29)
+                                    Format: 00-0000000-X-00 (e.g., 12-3456789-A-01)
                                 </p>
                                 {errors.idnumber && (
                                     <p className="text-sm text-red-600">{errors.idnumber}</p>

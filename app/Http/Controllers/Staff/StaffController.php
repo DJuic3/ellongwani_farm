@@ -160,12 +160,12 @@ class StaffController extends Controller
 
     public function store(Request $request)
     {
-        // Format ID number if provided (remove dashes and reformat)
+        // Format ID number if provided (remove separators and reformat)
         if ($request->has('idnumber') && $request->idnumber) {
             $cleaned = preg_replace('/[^0-9A-Za-z]/', '', strtoupper($request->idnumber));
-            if (strlen($cleaned) >= 11) {
-                // Format: 00-000000X00
-                $formatted = substr($cleaned, 0, 2) . '-' . substr($cleaned, 2, 6) . substr($cleaned, 8, 1) . substr($cleaned, 9, 2);
+            if (strlen($cleaned) >= 12) {
+                // Format: 00-0000000-X-00
+                $formatted = substr($cleaned, 0, 2) . '-' . substr($cleaned, 2, 7) . '-' . substr($cleaned, 9, 1) . '-' . substr($cleaned, 10, 2);
                 $request->merge(['idnumber' => $formatted]);
             }
         }
@@ -178,7 +178,7 @@ class StaffController extends Controller
             'phone' => 'nullable|string|max:255',
             'address' => 'nullable|string',
             'date_of_birth' => 'nullable|date',
-            'idnumber' => ['required', 'string', 'max:255', 'regex:/^\d{2}-\d{6}[A-Z]\d{2}$/'],
+            'idnumber' => ['required', 'string', 'max:255', 'regex:/^\d{2}-\d{7}-[A-Z]-\d{2}$/'],
             'hire_date' => 'required|date',
             'employment_type' => 'required|in:full_time,part_time,contract,seasonal',
             'position_id' => 'required|exists:positions,id',
@@ -297,12 +297,12 @@ class StaffController extends Controller
 
     public function update(Request $request, Staff $staff)
     {
-        // Format ID number if provided (remove dashes and reformat)
+        // Format ID number if provided (remove separators and reformat)
         if ($request->has('idnumber') && $request->idnumber) {
             $cleaned = preg_replace('/[^0-9A-Za-z]/', '', strtoupper($request->idnumber));
-            if (strlen($cleaned) >= 11) {
-                // Format: 00-000000X00
-                $formatted = substr($cleaned, 0, 2) . '-' . substr($cleaned, 2, 6) . substr($cleaned, 8, 1) . substr($cleaned, 9, 2);
+            if (strlen($cleaned) >= 12) {
+                // Format: 00-0000000-X-00
+                $formatted = substr($cleaned, 0, 2) . '-' . substr($cleaned, 2, 7) . '-' . substr($cleaned, 9, 1) . '-' . substr($cleaned, 10, 2);
                 $request->merge(['idnumber' => $formatted]);
             }
         }
@@ -315,7 +315,7 @@ class StaffController extends Controller
             'phone' => 'nullable|string|max:255',
             'address' => 'nullable|string',
             'date_of_birth' => 'nullable|date',
-            'idnumber' => ['required', 'string', 'max:255', 'regex:/^\d{2}-\d{6}[A-Z]\d{2}$/'],
+            'idnumber' => ['required', 'string', 'max:255', 'regex:/^\d{2}-\d{7}-[A-Z]-\d{2}$/'],
             'hire_date' => 'required|date',
             'employment_type' => 'required|in:full_time,part_time,contract,seasonal',
             'position_id' => 'required|exists:positions,id',
