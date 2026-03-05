@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
 import {
     LayoutDashboard, 
@@ -77,6 +77,7 @@ export default function Sidebar() {
     const { props } = usePage<PageProps>();
     const user = props.auth?.user;
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
     const farms = (user?.farms ?? []) as Array<{ id: number; name: string }>;
     const currentFarmId = user?.current_farm_id ?? null;
 
@@ -95,6 +96,29 @@ export default function Sidebar() {
             }
         );
     };
+
+    const toggleGroup = (group: string) => {
+        setCollapsedGroups((previous) => ({
+            ...previous,
+            [group]: !previous[group],
+        }));
+    };
+
+    useEffect(() => {
+        const saved = window.localStorage.getItem('sidebar-collapsed-groups');
+        if (!saved) return;
+
+        try {
+            const parsed = JSON.parse(saved) as Record<string, boolean>;
+            setCollapsedGroups(parsed);
+        } catch {
+            window.localStorage.removeItem('sidebar-collapsed-groups');
+        }
+    }, []);
+
+    useEffect(() => {
+        window.localStorage.setItem('sidebar-collapsed-groups', JSON.stringify(collapsedGroups));
+    }, [collapsedGroups]);
 
     if (!user) {
         return null;
@@ -215,42 +239,70 @@ export default function Sidebar() {
             href: '/transactions',
             icon: DollarSign,
             active: route().current('transactions.*'),
-            group: 'Financial',
+            group: 'Financial Operations',
         },
         {
             name: 'Budgets',
             href: '/budgets',
             icon: Wallet,
             active: route().current('budgets.*'),
-            group: 'Financial',
+            group: 'Financial Operations',
         },
         {
             name: 'Invoices',
             href: '/invoices',
             icon: Receipt,
             active: route().current('invoices.*'),
-            group: 'Financial',
+            group: 'Financial Operations',
         },
         {
             name: 'Accounts',
             href: '/accounts',
             icon: CreditCard,
             active: route().current('accounts.*'),
-            group: 'Financial',
+            group: 'Financial Operations',
         },
         {
             name: 'Payments',
             href: '/payments',
             icon: DollarSign,
             active: route().current('payments.*'),
-            group: 'Financial',
+            group: 'Financial Operations',
         },
         {
             name: 'Reconciliations',
             href: '/reconciliations',
             icon: CreditCard,
             active: route().current('reconciliations.*'),
-            group: 'Financial',
+            group: 'Financial Operations',
+        },
+        {
+            name: 'Journal Entries',
+            href: '/journal-entries',
+            icon: FileText,
+            active: route().current('journal-entries.*'),
+            group: 'Financial Operations',
+        },
+        {
+            name: 'Trial Balance',
+            href: '/financial-statements/trial-balance',
+            icon: TrendingUp,
+            active: route().current('financial-statements.trial-balance'),
+            group: 'Financial Statements',
+        },
+        {
+            name: 'Income Statement',
+            href: '/financial-statements/income-statement',
+            icon: DollarSign,
+            active: route().current('financial-statements.income-statement'),
+            group: 'Financial Statements',
+        },
+        {
+            name: 'Balance Sheet',
+            href: '/financial-statements/balance-sheet',
+            icon: Wallet,
+            active: route().current('financial-statements.balance-sheet'),
+            group: 'Financial Statements',
         },
         // Staff & HR
         {
@@ -669,13 +721,38 @@ export default function Sidebar() {
                             index === 0 || 
                             navigation[index - 1].group !== item.group
                         );
+                        const isCollapsed = item.group ? !!collapsedGroups[item.group] : false;
+
+                        if (item.group && showGroupHeader && isCollapsed) {
+                            return (
+                                <div key={item.name}>
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleGroup(item.group!)}
+                                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700"
+                                    >
+                                        <span>{item.group}</span>
+                                        <ChevronRight className="h-3 w-3" />
+                                    </button>
+                                </div>
+                            );
+                        }
+
+                        if (item.group && !showGroupHeader && isCollapsed) {
+                            return null;
+                        }
                         
                         return (
                             <div key={item.name}>
                                 {showGroupHeader && (
-                                    <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                        {item.group}
-                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleGroup(item.group!)}
+                                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700"
+                                    >
+                                        <span>{item.group}</span>
+                                        <ChevronRight className="h-3 w-3 rotate-90" />
+                                    </button>
                                 )}
                                 <button
                                     type="button"

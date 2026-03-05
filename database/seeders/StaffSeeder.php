@@ -8,7 +8,6 @@ use App\Models\Farm;
 use App\Models\Position;
 use App\Models\Department;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
 use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -165,11 +164,8 @@ class StaffSeeder extends Seeder
                 continue;
             }
 
-            // Generate unique employee ID
-            $employeeId = 'EMP-' . strtoupper(Str::random(8));
-            while (Staff::where('employee_id', $employeeId)->exists()) {
-                $employeeId = 'EMP-' . strtoupper(Str::random(8));
-            }
+            // Generate sequential employee ID (EMP-001, EMP-002, ...)
+            $employeeId = Staff::generateNextEmployeeId();
 
             // Clean phone number (remove slashes, keep first number if multiple)
             if (!empty($phone)) {

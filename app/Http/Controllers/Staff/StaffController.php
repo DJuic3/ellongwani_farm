@@ -13,7 +13,6 @@ use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -192,13 +191,7 @@ class StaffController extends Controller
             'create_user_account' => 'boolean',
         ]);
 
-        // Auto-generate employee_id
-        $employeeId = 'EMP-' . strtoupper(Str::random(8));
-        while (Staff::where('employee_id', $employeeId)->exists()) {
-            $employeeId = 'EMP-' . strtoupper(Str::random(8));
-        }
-
-        $validated['employee_id'] = $employeeId;
+        $validated['employee_id'] = Staff::generateNextEmployeeId();
         $validated['department_id'] = $validated['department_id'] ?? null;
         $farmId = $validated['farm_id'];
         $createUserAccount = $validated['create_user_account'] ?? false;

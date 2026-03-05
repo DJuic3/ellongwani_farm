@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\Transaction;
 use App\Models\FinancialAccount;
 use App\Models\Currency;
+use App\Models\JournalEntry;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Events\DataUpdated;
@@ -472,6 +473,99 @@ class SaleController extends Controller
                 'created_by' => $sale->cashier_id,
             ]);
             $inventoryAccount->decrement('current_balance', $totalCogs);
+        }
+
+        $this->createJournalEntryForSale(
+            sale: $sale,
+            farmId: $farmId,
+            cashAccountId: $cashAccount->id,
+            revenueAccountId: $revenueAccount->id,
+            cogsAccountId: $cogsAccount->id,
+            inventoryAccountId: $inventoryAccount->id,
+            totalCogs: $totalCogs,
+        );
+    }
+
+    private function createJournalEntryForSale(
+        Sale $sale,
+        int $farmId,
+        int $cashAccountId,
+        int $revenueAccountId,
+        int $cogsAccountId,
+        int $inventoryAccountId,
+        float $totalCogs
+    ): void {
+        $currencyCode = strtoupper((string) $sale->currency);
+        $rateToUsd = (float) Currency::where('code', $currencyCode)->value('rate_to_usd');
+        if ($rateToUsd <= 0) {
+            $rateToUsd = 1.0;
+        }
+
+        $journalEntry = JournalEntry::create([
+            'farm_id' => $farmId,
+            'entry_date' => $sale->sale_date,
+            'reference_number' => $sale->sale_number,
+            'description' => "POS Sale {$sale->sale_number}",
+            'status' => 'posted',
+            'recorded_by' => $sale->cashier_id,
+            'posted_at' => now(),
+        ]);
+
+        $lines = [
+            // Debit cash/bank for receipt
+            [
+                'financial_account_id' => $cashAccountId,
+                'line_description' => "Sale receipt {$sale->sale_number}",
+                'debit_amount' => $sale->total_amount,
+                'credit_amount' => 0,
+                'currency' => $currencyCode,
+                'rate_to_usd' => $rateToUsd,
+                'debit_usd' => round(((float) $sale->total_amount) / $rateToUsd, 2),
+                'credit_usd' => 0,
+                'line_order' => 1,
+            ],
+            // Credit revenue
+            [
+                'financial_account_id' => $revenueAccountId,
+                'line_description' => "Sales revenue {$sale->sale_number}",
+                'debit_amount' => 0,
+                'credit_amount' => $sale->total_amount,
+                'currency' => $currencyCode,
+                'rate_to_usd' => $rateToUsd,
+                'debit_usd' => 0,
+                'credit_usd' => round(((float) $sale->total_amount) / $rateToUsd, 2),
+                'line_order' => 2,
+            ],
+        ];
+
+        if ($totalCogs > 0) {
+            $lines[] = [
+                'financial_account_id' => $cogsAccountId,
+                'line_description' => "COGS {$sale->sale_number}",
+                'debit_amount' => $totalCogs,
+                'credit_amount' => 0,
+                'currency' => $currencyCode,
+                'rate_to_usd' => $rateToUsd,
+                'debit_usd' => round($totalCogs / $rateToUsd, 2),
+                'credit_usd' => 0,
+                'line_order' => 3,
+            ];
+
+            $lines[] = [
+                'financial_account_id' => $inventoryAccountId,
+                'line_description' => "Inventory reduction {$sale->sale_number}",
+                'debit_amount' => 0,
+                'credit_amount' => $totalCogs,
+                'currency' => $currencyCode,
+                'rate_to_usd' => $rateToUsd,
+                'debit_usd' => 0,
+                'credit_usd' => round($totalCogs / $rateToUsd, 2),
+                'line_order' => 4,
+            ];
+        }
+
+        foreach ($lines as $line) {
+            $journalEntry->lines()->create($line);
         }
     }
 

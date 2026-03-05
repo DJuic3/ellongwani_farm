@@ -24,16 +24,61 @@ interface Stats {
     active_budgets: number;
     total_budgeted: number;
     total_spent: number;
+    total_budgeted_usd?: number;
+    total_spent_usd?: number;
     by_status: Record<string, number>;
+    by_currency?: Array<{
+        currency: string;
+        budgets_count: number;
+        rate_to_usd?: number;
+        total_budgeted: number;
+        total_spent: number;
+        total_budgeted_usd?: number;
+        total_spent_usd?: number;
+    }>;
 }
 
 interface Props {
     budgets: PaginatedData<Budget>;
     stats?: Stats;
+    currencyRates?: Record<string, number>;
     noFarm?: boolean;
 }
 
-export default function Index({ budgets, stats, noFarm }: Props) {
+export default function Index({ budgets, stats, currencyRates = {}, noFarm }: Props) {
+    const formatCurrency = (amount: number, currency: string) => {
+        const normalizedCurrency = (currency || 'USD').toUpperCase();
+
+        try {
+            return new Intl.NumberFormat(undefined, {
+                style: 'currency',
+                currency: normalizedCurrency,
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(Number(amount || 0));
+        } catch {
+            return `${normalizedCurrency} ${Number(amount || 0).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            })}`;
+        }
+    };
+
+    const formatUsd = (amount: number) =>
+        new Intl.NumberFormat(undefined, {
+            style: 'currency',
+            currency: 'USD',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(Number(amount || 0));
+
+    const toUsd = (amount: number, currency: string) => {
+        const code = (currency || 'USD').toUpperCase();
+        const rate = Number(currencyRates[code] ?? 1);
+        const safeRate = rate > 0 ? rate : 1;
+        return Number(amount || 0) / safeRate;
+    };
+
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this budget?')) {
             router.delete(`/budgets/${id}`);
@@ -107,7 +152,7 @@ export default function Index({ budgets, stats, noFarm }: Props) {
                                     <CardDescription className="text-purple-100">Total Budgeted</CardDescription>
                                     <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
                                         <TrendingUp className="h-6 w-6" />
-                                        ${(stats.total_budgeted || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        {formatUsd(stats.total_budgeted_usd || 0)}
                                     </CardTitle>
                                 </CardHeader>
                             </Card>
@@ -117,10 +162,41 @@ export default function Index({ budgets, stats, noFarm }: Props) {
                                     <CardDescription className="text-amber-100">Total Spent</CardDescription>
                                     <CardTitle className="text-3xl font-bold text-white flex items-center gap-2">
                                         <Activity className="h-6 w-6" />
-                                        ${(stats.total_spent || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        {formatUsd(stats.total_spent_usd || 0)}
                                     </CardTitle>
                                 </CardHeader>
                             </Card>
+                        </div>
+                    )}
+
+                    {stats?.by_currency && stats.by_currency.length > 0 && (
+                        <div className="space-y-2">
+                            <h3 className="text-sm font-medium text-muted-foreground">By Currency</h3>
+                            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                                {stats.by_currency.map((currencyStat) => (
+                                    <Card key={currencyStat.currency} className="w-full">
+                                        <CardHeader className="pb-2">
+                                            <CardDescription>{currencyStat.currency}</CardDescription>
+                                            <CardTitle className="text-xl">
+                                                {formatCurrency(currencyStat.total_budgeted, currencyStat.currency)}
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="space-y-1">
+                                            <p className="text-sm text-muted-foreground">
+                                                Budgets: {currencyStat.budgets_count}
+                                            </p>
+                                            <p className="text-sm">
+                                                Spent: {formatCurrency(currencyStat.total_spent, currencyStat.currency)}
+                                            </p>
+                                            {currencyStat.currency !== 'USD' && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    USD equivalent: {formatUsd(currencyStat.total_budgeted_usd ?? toUsd(currencyStat.total_budgeted, currencyStat.currency))}
+                                                </p>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </div>
                         </div>
                     )}
 
@@ -160,11 +236,23 @@ export default function Index({ budgets, stats, noFarm }: Props) {
                                                     <TableCell>{budget.fiscal_year}</TableCell>
                                                     <TableCell className="capitalize">{budget.period}</TableCell>
                                                     <TableCell>
-                                                        {budget.currency} {budget.total_budget.toLocaleString()}
+                                                        <div className="flex flex-col">
+                                                            <span>{formatCurrency(budget.total_budget, budget.currency)}</span>
+                                                            {budget.currency.toUpperCase() !== 'USD' && (
+                                                                <span className="text-xs text-muted-foreground">
+                                                                    {formatUsd(toUsd(budget.total_budget, budget.currency))}
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                     </TableCell>
                                                     <TableCell>
                                                         <div className="flex flex-col">
-                                                            <span>{budget.currency} {budget.spent_amount.toLocaleString()}</span>
+                                                            <span>{formatCurrency(budget.spent_amount, budget.currency)}</span>
+                                                            {budget.currency.toUpperCase() !== 'USD' && (
+                                                                <span className="text-xs text-muted-foreground">
+                                                                    {formatUsd(toUsd(budget.spent_amount, budget.currency))}
+                                                                </span>
+                                                            )}
                                                             <span className="text-xs text-muted-foreground">
                                                                 {spentPercentage}% used
                                                             </span>

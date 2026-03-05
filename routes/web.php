@@ -45,6 +45,13 @@ Route::middleware('auth')->group(function () {
     Route::resource('budgets', App\Http\Controllers\Financial\BudgetController::class);
     Route::resource('invoices', App\Http\Controllers\Financial\InvoiceController::class);
     Route::resource('accounts', App\Http\Controllers\Financial\AccountController::class);
+    Route::get('journal-entries', [App\Http\Controllers\Financial\JournalEntryController::class, 'index'])->name('journal-entries.index');
+    Route::get('journal-entries/create', [App\Http\Controllers\Financial\JournalEntryController::class, 'create'])->name('journal-entries.create');
+    Route::post('journal-entries', [App\Http\Controllers\Financial\JournalEntryController::class, 'store'])->name('journal-entries.store');
+    Route::get('journal-entries/{journalEntry}', [App\Http\Controllers\Financial\JournalEntryController::class, 'show'])->name('journal-entries.show');
+    Route::get('financial-statements/trial-balance', [App\Http\Controllers\Financial\FinancialStatementController::class, 'trialBalance'])->name('financial-statements.trial-balance');
+    Route::get('financial-statements/balance-sheet', [App\Http\Controllers\Financial\FinancialStatementController::class, 'balanceSheet'])->name('financial-statements.balance-sheet');
+    Route::get('financial-statements/income-statement', [App\Http\Controllers\Financial\FinancialStatementController::class, 'incomeStatement'])->name('financial-statements.income-statement');
     
     // Payments routes - import routes must come before resource route
     Route::get('payments/import', [App\Http\Controllers\Financial\PaymentController::class, 'import'])->name('payments.import');

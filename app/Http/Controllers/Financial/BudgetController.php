@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Financial;
 
 use App\Http\Controllers\Controller;
 use App\Models\Budget;
+use App\Models\Currency;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -40,6 +41,55 @@ class BudgetController extends Controller
             ->latest('fiscal_year')
             ->paginate(15);
 
+        $currencyRates = Currency::where('is_active', true)
+            ->pluck('rate_to_usd', 'code')
+            ->mapWithKeys(function ($rate, $code) {
+                return [strtoupper((string) $code) => (float) $rate];
+            })
+            ->toArray();
+
+        $currencyRates['USD'] = $currencyRates['USD'] ?? 1.0;
+
+        $allBudgets = Budget::where('farm_id', $farmId)
+            ->get(['total_budget', 'spent_amount', 'currency']);
+
+        $totalBudgetedUsd = 0.0;
+        $totalSpentUsd = 0.0;
+
+        foreach ($allBudgets as $budgetRow) {
+            $currencyCode = strtoupper((string) $budgetRow->currency);
+            $rate = (float) ($currencyRates[$currencyCode] ?? 1.0);
+            $safeRate = $rate > 0 ? $rate : 1.0;
+
+            $totalBudgetedUsd += ((float) $budgetRow->total_budget) / $safeRate;
+            $totalSpentUsd += ((float) $budgetRow->spent_amount) / $safeRate;
+        }
+
+        $byCurrency = Budget::where('farm_id', $farmId)
+            ->selectRaw('currency, COUNT(*) as budgets_count, COALESCE(SUM(total_budget), 0) as total_budgeted, COALESCE(SUM(spent_amount), 0) as total_spent')
+            ->groupBy('currency')
+            ->orderBy('currency')
+            ->get()
+            ->map(function ($row) use ($currencyRates) {
+                $currencyCode = strtoupper((string) $row->currency);
+                $rate = (float) ($currencyRates[$currencyCode] ?? 1.0);
+                $safeRate = $rate > 0 ? $rate : 1.0;
+                $totalBudgeted = (float) $row->total_budgeted;
+                $totalSpent = (float) $row->total_spent;
+
+                return [
+                    'currency' => $currencyCode,
+                    'budgets_count' => (int) $row->budgets_count,
+                    'rate_to_usd' => $safeRate,
+                    'total_budgeted' => $totalBudgeted,
+                    'total_spent' => $totalSpent,
+                    'total_budgeted_usd' => $totalBudgeted / $safeRate,
+                    'total_spent_usd' => $totalSpent / $safeRate,
+                ];
+            })
+            ->values()
+            ->toArray();
+
         // Calculate stats
         $stats = [
             'total_budgets' => Budget::where('farm_id', $farmId)->count(),
@@ -48,16 +98,20 @@ class BudgetController extends Controller
                 ->count(),
             'total_budgeted' => Budget::where('farm_id', $farmId)->sum('total_budget'),
             'total_spent' => Budget::where('farm_id', $farmId)->sum('spent_amount'),
+            'total_budgeted_usd' => round($totalBudgetedUsd, 2),
+            'total_spent_usd' => round($totalSpentUsd, 2),
             'by_status' => Budget::where('farm_id', $farmId)
                 ->selectRaw('status, count(*) as count')
                 ->groupBy('status')
                 ->pluck('count', 'status')
                 ->toArray(),
+            'by_currency' => $byCurrency,
         ];
 
         return Inertia::render('Financial/Budgets/Index', [
             'budgets' => $budgets,
             'stats' => $stats,
+            'currencyRates' => $currencyRates,
         ]);
     }
 

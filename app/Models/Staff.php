@@ -136,4 +136,29 @@ class Staff extends Model
     {
         return $this->hasOne(ExitClearance::class);
     }
+
+    public static function generateNextEmployeeId(): string
+    {
+        $maxNumber = self::withTrashed()
+            ->pluck('employee_id')
+            ->map(function ($employeeId) {
+                if (!is_string($employeeId)) {
+                    return 0;
+                }
+
+                if (preg_match('/^EMP-(\d+)$/', $employeeId, $matches)) {
+                    return (int) $matches[1];
+                }
+
+                return 0;
+            })
+            ->max() ?? 0;
+
+        return self::formatEmployeeId($maxNumber + 1);
+    }
+
+    public static function formatEmployeeId(int $number): string
+    {
+        return 'EMP-' . str_pad((string) $number, 3, '0', STR_PAD_LEFT);
+    }
 }
