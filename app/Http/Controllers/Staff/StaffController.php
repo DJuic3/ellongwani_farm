@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Models\Position;
 use App\Models\Department;
 use App\Models\Farm;
+use App\Models\EmployeeAuditLog;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 use App\Events\DataUpdated;
@@ -227,6 +228,13 @@ class StaffController extends Controller
         $validated['user_id'] = $userId;
         $staff = Staff::create($validated);
 
+        $this->logStaffAudit(
+            staff: $staff,
+            action: 'created',
+            request: $request,
+            description: 'Created staff profile'
+        );
+
         // Send notification for new staff
         $notificationService = app(\App\Services\NotificationService::class);
         $staffName = $staff->first_name . ' ' . $staff->last_name;
@@ -290,6 +298,8 @@ class StaffController extends Controller
 
     public function update(Request $request, Staff $staff)
     {
+        $originalData = $staff->getOriginal();
+
         // Format ID number if provided (remove separators and reformat)
         if ($request->has('idnumber') && $request->idnumber) {
             $cleaned = preg_replace('/[^0-9A-Za-z]/', '', strtoupper($request->idnumber));
@@ -385,14 +395,30 @@ class StaffController extends Controller
         $validated['user_id'] = $userId;
         $staff->update($validated);
 
+        $changes = $staff->getChanges();
+        $this->logStaffUpdateAudits($staff, $originalData, $changes, $request);
+
         event(new DataUpdated($farmId, 'staff', ['id' => $staff->id]));
 
         return redirect()->route('staff.show', $staff->id)
             ->with('success', 'Staff member updated successfully.');
     }
 
-    public function destroy(Staff $staff)
+    public function destroy(Request $request, Staff $staff)
     {
+        $description = 'Deleted staff profile';
+        $staffName = trim($staff->first_name . ' ' . $staff->last_name);
+        if ($staffName !== '') {
+            $description .= " ({$staffName})";
+        }
+
+        $this->logStaffAudit(
+            staff: $staff,
+            action: 'deleted',
+            request: $request,
+            description: $description
+        );
+
         $staff->delete();
 
         return redirect()->route('staff.index')
@@ -428,5 +454,69 @@ class StaffController extends Controller
         }
 
         return $query;
+    }
+
+    private function logStaffUpdateAudits(Staff $staff, array $originalData, array $changes, Request $request): void
+    {
+        $ignoredFields = ['updated_at'];
+        foreach ($changes as $field => $newValue) {
+            if (in_array($field, $ignoredFields, true)) {
+                continue;
+            }
+
+            $oldValue = $originalData[$field] ?? null;
+
+            $this->logStaffAudit(
+                staff: $staff,
+                action: 'updated',
+                request: $request,
+                fieldName: $field,
+                oldValue: $this->stringifyAuditValue($oldValue),
+                newValue: $this->stringifyAuditValue($newValue),
+                description: "Updated {$field}"
+            );
+        }
+    }
+
+    private function logStaffAudit(
+        Staff $staff,
+        string $action,
+        Request $request,
+        ?string $fieldName = null,
+        ?string $oldValue = null,
+        ?string $newValue = null,
+        ?string $description = null
+    ): void {
+        EmployeeAuditLog::create([
+            'farm_id' => $staff->farm_id,
+            'staff_id' => $staff->id,
+            'model_type' => 'staff',
+            'model_id' => $staff->id,
+            'action' => $action,
+            'field_name' => $fieldName,
+            'old_value' => $oldValue,
+            'new_value' => $newValue,
+            'description' => $description,
+            'changed_by' => $request->user()?->id,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+    }
+
+    private function stringifyAuditValue($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+
+        if (is_scalar($value)) {
+            return (string) $value;
+        }
+
+        return json_encode($value);
     }
 }

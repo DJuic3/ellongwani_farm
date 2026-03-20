@@ -70,6 +70,7 @@ Route::middleware('auth')->group(function () {
     
     // Staff Routes
     Route::resource('staff', App\Http\Controllers\Staff\StaffController::class);
+    Route::get('employee-audit-logs', [App\Http\Controllers\Staff\EmployeeAuditLogController::class, 'index'])->name('employee-audit-logs.index');
     Route::resource('attendance', App\Http\Controllers\Staff\AttendanceController::class);
     Route::resource('leave', App\Http\Controllers\Staff\LeaveController::class);
     Route::resource('training', App\Http\Controllers\Staff\TrainingController::class);

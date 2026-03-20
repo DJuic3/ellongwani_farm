@@ -334,6 +334,13 @@ export default function Sidebar() {
             group: 'Staff & HR',
         },
         {
+            name: 'Audit Logs',
+            href: '/employee-audit-logs',
+            icon: FileText,
+            active: route().current('employee-audit-logs.*'),
+            group: 'Staff & HR',
+        },
+        {
             name: 'Onboarding',
             href: '/onboarding',
             icon: UserPlus,
