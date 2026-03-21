@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use App\Services\TimeOffsetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,19 +34,33 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
+        $request->ensureIsNotRateLimited();
 
-        $request->session()->regenerate();
+        $user = User::where('email', (string) $request->input('email'))->first();
 
-        $user = Auth::user();
+        if (!$user || !Hash::check((string) $request->input('password'), $user->password)) {
+            RateLimiter::hit($request->throttleKey());
 
-        // Time offset is already stored in LoginRequest::authenticate()
-        // after successful authentication
+            throw ValidationException::withMessages([
+                'email' => trans('auth.failed'),
+            ]);
+        }
 
-        // Check if user needs to change password (first-time login)
+        RateLimiter::clear($request->throttleKey());
+
+        // First-time users must change password before the session is authenticated.
         if (!$user->password_changed_at) {
+            $request->session()->put('password_change_user_id', $user->id);
+            $request->session()->put('password_change_client_time', $request->input('client_time'));
+            $request->session()->put('password_change_remember', $request->boolean('remember'));
+
             return redirect(route('password.change', absolute: false));
         }
+
+        Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
+
+        TimeOffsetService::storeInitialOffset($user->id, $request->input('client_time'));
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

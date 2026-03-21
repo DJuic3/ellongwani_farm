@@ -15,10 +15,10 @@ Route::get('/', function () {
 })->name('welcome');
 
 Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'password.changed', 'activity.log'])
     ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'password.changed', 'activity.log'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -148,6 +148,12 @@ Route::middleware('auth')->group(function () {
     // Admin Routes - Roles & Permissions
     Route::resource('roles', App\Http\Controllers\Admin\RoleController::class);
     Route::resource('permissions', App\Http\Controllers\Admin\PermissionController::class);
+    Route::get('user-activity-logs', [App\Http\Controllers\Admin\UserActivityLogController::class, 'index'])
+        ->middleware('admin.only')
+        ->name('user-activity-logs.index');
+    Route::get('user-activity-logs/export', [App\Http\Controllers\Admin\UserActivityLogController::class, 'export'])
+        ->middleware('admin.only')
+        ->name('user-activity-logs.export');
     
     // POS Routes
     Route::get('/pos', [App\Http\Controllers\POS\PosController::class, 'index'])->name('pos.index');

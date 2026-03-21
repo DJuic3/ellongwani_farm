@@ -19,7 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ValidateTimeOffset::class,
         ]);
 
-        //
+        $middleware->alias([
+            'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
+            'activity.log' => \App\Http\Middleware\LogUserActivity::class,
+            'admin.only' => \App\Http\Middleware\EnsureAdmin::class,
+        ]);
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('weather:sync-forecast')->dailyAt('04:00');

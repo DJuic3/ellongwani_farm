@@ -29,7 +29,7 @@ Route::prefix('v1')->group(function () {
 });
 
 // Protected API routes (require authentication)
-Route::prefix('v1')->middleware(['auth:sanctum', \App\Http\Middleware\ValidateApiTimeOffset::class])->group(function () {
+Route::prefix('v1')->middleware(['auth:sanctum', \App\Http\Middleware\ValidateApiTimeOffset::class, 'activity.log'])->group(function () {
     // User routes
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/logout', [AuthController::class, 'logout']);

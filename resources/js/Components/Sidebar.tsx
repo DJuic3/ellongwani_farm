@@ -613,6 +613,13 @@ export default function Sidebar() {
             active: route().current('permissions.*'),
             group: 'Administration',
         },
+        {
+            name: 'User Activity Logs',
+            href: '/user-activity-logs',
+            icon: FileText,
+            active: route().current('user-activity-logs.*'),
+            group: 'Administration',
+        },
     ];
 
     return (
