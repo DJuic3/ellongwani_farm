@@ -33,6 +33,12 @@ class FarmSwitchController extends Controller
         $user->forceFill(['current_farm_id' => $data['farm_id']])->save();
         $user->load('currentFarm:id,name');
 
+        if ($request->routeIs('farms.show')) {
+            return redirect()
+                ->route('farms.show', ['farm' => $data['farm_id']])
+                ->with('success', 'Switched to '.$user->currentFarm?->name.' farm.');
+        }
+
         return back()->with('success', 'Switched to '.$user->currentFarm?->name.' farm.');
     }
 }

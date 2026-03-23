@@ -3,9 +3,17 @@
 namespace App\Http\Controllers\Farm;
 
 use App\Http\Controllers\Controller;
+use App\Models\Animal;
+use App\Models\Customer;
 use App\Models\Farm;
+use App\Models\InventoryItem;
+use App\Models\Sale;
+use App\Models\Staff;
+use App\Models\Supplier;
+use App\Models\Transaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -43,6 +51,86 @@ class FarmController extends Controller
     public function create(): Response
     {
         return Inertia::render('Farm/Create');
+    }
+
+    public function show(Request $request, Farm $farm): Response
+    {
+        $user = $request->user();
+        if (!$user) {
+            abort(401);
+        }
+
+        $this->ensureUserHasFarmAccess($user->id, $farm);
+
+        $salesTotal = (float) Sale::where('farm_id', $farm->id)
+            ->where('status', 'completed')
+            ->sum('total_amount');
+
+        $salesThisMonth = (float) Sale::where('farm_id', $farm->id)
+            ->where('status', 'completed')
+            ->whereBetween('sale_date', [now()->startOfMonth(), now()->endOfMonth()])
+            ->sum('total_amount');
+
+        $totalAnimals = (int) Animal::where('farm_id', $farm->id)->sum('quantity');
+
+        $inventoryValue = (float) InventoryItem::where('farm_id', $farm->id)
+            ->selectRaw('COALESCE(SUM(quantity * unit_cost), 0) as total')
+            ->value('total');
+
+        $lowStockCount = (int) InventoryItem::where('farm_id', $farm->id)
+            ->whereNotNull('minimum_stock_level')
+            ->whereColumn('quantity', '<=', 'minimum_stock_level')
+            ->count();
+
+        $incomeTotal = (float) Transaction::where('farm_id', $farm->id)
+            ->where('type', 'income')
+            ->sum('amount');
+
+        $expenseTotal = (float) Transaction::where('farm_id', $farm->id)
+            ->where('type', 'expense')
+            ->sum('amount');
+
+        $recentSales = Sale::where('farm_id', $farm->id)
+            ->latest('sale_date')
+            ->limit(5)
+            ->get(['id', 'sale_number', 'sale_date', 'total_amount', 'status']);
+
+        $salesByType = Animal::where('farm_id', $farm->id)
+            ->select('type', DB::raw('SUM(quantity) as count'))
+            ->groupBy('type')
+            ->orderByDesc('count')
+            ->get();
+
+        return Inertia::render('Farm/Show', [
+            'farm' => $farm->only([
+                'id',
+                'name',
+                'email',
+                'phone',
+                'address',
+                'city',
+                'country',
+                'timezone',
+                'currency',
+                'unit_system',
+                'is_active',
+            ]),
+            'stats' => [
+                'sales_total' => $salesTotal,
+                'sales_this_month' => $salesThisMonth,
+                'inventory_value' => $inventoryValue,
+                'low_stock_count' => $lowStockCount,
+                'animals_total' => $totalAnimals,
+                'staff_count' => Staff::where('farm_id', $farm->id)->count(),
+                'customers_count' => Customer::where('farm_id', $farm->id)->count(),
+                'suppliers_count' => Supplier::where('farm_id', $farm->id)->count(),
+                'income_total' => $incomeTotal,
+                'expense_total' => $expenseTotal,
+                'net_total' => $incomeTotal - $expenseTotal,
+            ],
+            'animalBreakdown' => $salesByType,
+            'recentSales' => $recentSales,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

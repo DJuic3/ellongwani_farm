@@ -724,7 +724,7 @@ export default function Sidebar() {
                                     onSuccess: () => setIsMobileMenuOpen(false),
                                 });
                             }}
-                            className="mt-2 text-xs font-medium text-gray-600 hover:text-primary"
+                            className="mt-3 w-full rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-left text-sm font-semibold text-primary transition-colors hover:bg-primary/15"
                         >
                             Manage Farms
                         </button>

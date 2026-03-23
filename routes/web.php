@@ -25,6 +25,7 @@ Route::middleware(['auth', 'password.changed', 'activity.log'])->group(function 
     Route::post('/farms', [FarmController::class, 'store'])->name('farms.store');
     Route::get('/farms/{farm}/edit', [FarmController::class, 'edit'])->name('farms.edit');
     Route::put('/farms/{farm}', [FarmController::class, 'update'])->name('farms.update');
+    Route::get('/farms/{farm}', [FarmController::class, 'show'])->name('farms.show');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
