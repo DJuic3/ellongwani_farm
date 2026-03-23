@@ -18,6 +18,7 @@ interface Staff {
 interface OnboardingRecord {
     id: number;
     staff_id: number;
+    assigned_to?: number | null;
     step: string;
     status: string;
     orientation_completed: boolean;
@@ -32,9 +33,10 @@ interface OnboardingRecord {
 interface Props {
     onboarding: OnboardingRecord;
     staff: Staff[];
+    users: Array<{ id: number; name: string; email: string }>;
 }
 
-export default function Edit({ onboarding, staff = [] }: Props) {
+export default function Edit({ onboarding, staff = [], users = [] }: Props) {
     const { data, setData, put, processing, errors } = useForm({
         step: onboarding.step,
         status: onboarding.status,
@@ -43,7 +45,7 @@ export default function Edit({ onboarding, staff = [] }: Props) {
         equipment_completed: onboarding.equipment_completed,
         training_completed: onboarding.training_completed,
         completion_completed: onboarding.completion_completed,
-        assigned_to: '',
+        assigned_to: onboarding.assigned_to ? String(onboarding.assigned_to) : '',
         notes: onboarding.notes || '',
     });
 
@@ -178,6 +180,29 @@ export default function Edit({ onboarding, staff = [] }: Props) {
                                         </Label>
                                     </div>
                                 </div>
+                            </div>
+
+                            <div>
+                                <Label htmlFor="assigned_to">Assigned To</Label>
+                                <Select
+                                    value={data.assigned_to || 'none'}
+                                    onValueChange={(value) => setData('assigned_to', value === 'none' ? '' : value)}
+                                >
+                                    <SelectTrigger id="assigned_to">
+                                        <SelectValue placeholder="Select a user (optional)" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">Unassigned</SelectItem>
+                                        {users.map((user) => (
+                                            <SelectItem key={user.id} value={String(user.id)}>
+                                                {user.name} ({user.email})
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.assigned_to && (
+                                    <p className="text-sm text-red-600 mt-1">{errors.assigned_to}</p>
+                                )}
                             </div>
 
                             <div>

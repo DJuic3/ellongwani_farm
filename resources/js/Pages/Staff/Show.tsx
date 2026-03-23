@@ -1,10 +1,16 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
 import { ArrowLeft, Edit, Calendar, Mail, Phone, MapPin, User, Building2, Briefcase, DollarSign, Clock, Award, FileText, CheckCircle, XCircle, AlertCircle, CreditCard } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Textarea } from '@/Components/ui/textarea';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface Position {
     id: number;
@@ -63,6 +69,30 @@ interface Props {
 }
 
 export default function Show({ staff }: Props) {
+    const page = usePage<any>();
+    const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+    const { data, setData, post, processing, errors, reset } = useForm({
+        subject: '',
+        message: '',
+        email: '',
+    });
+
+    useEffect(() => {
+        const flashSuccess = page.props.flash?.success;
+        const flashError = page.props.flash?.error;
+        const emailError = page.props.errors?.email;
+
+        if (flashSuccess) {
+            toast.success(flashSuccess);
+        }
+        if (flashError) {
+            toast.error(flashError);
+        }
+        if (emailError) {
+            toast.error(emailError);
+        }
+    }, [page.props.flash?.success, page.props.flash?.error, page.props.errors?.email]);
+
     const formatDate = (date: string | null | undefined) => {
         if (!date) return '—';
         return new Date(date).toLocaleDateString('en-US', { 
@@ -82,6 +112,21 @@ export default function Show({ staff }: Props) {
             return `${years} year${years > 1 ? 's' : ''} ${months > 0 ? `${months} month${months > 1 ? 's' : ''}` : ''}`;
         }
         return `${months} month${months > 1 ? 's' : ''}`;
+    };
+
+    const handleSendEmail = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        post(`/staff/${staff.id}/send-email`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setEmailDialogOpen(false);
+                reset();
+            },
+            onError: (submitErrors) => {
+                const message = submitErrors.email || submitErrors.message || 'Failed to send email.';
+                toast.error(message);
+            },
+        });
     };
 
     return (
@@ -125,6 +170,18 @@ export default function Show({ staff }: Props) {
                                 <p className="text-sm uppercase tracking-wide text-white/80">Employee</p>
                                 <h3 className="text-3xl font-semibold">{staff.first_name} {staff.last_name}</h3>
                                 <p className="text-sm text-white/80 mt-1">{staff.employee_id || 'No ID'}</p>
+                            </div>
+                            <div className="ml-auto">
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={() => setEmailDialogOpen(true)}
+                                    disabled={!staff.email}
+                                    title={!staff.email ? 'No email available for this staff member' : undefined}
+                                >
+                                    <Mail className="h-4 w-4 mr-2" />
+                                    Send Email
+                                </Button>
                             </div>
                         </div>
                         <div className="flex flex-wrap gap-2 text-sm">
@@ -434,6 +491,58 @@ export default function Show({ staff }: Props) {
                     </Card>
                 )}
             </div>
+
+            <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Send Email</DialogTitle>
+                        <DialogDescription>
+                            Send an email to {staff.first_name} {staff.last_name} ({staff.email || 'No email'}).
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <form onSubmit={handleSendEmail} className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="subject">Subject</Label>
+                            <Input
+                                id="subject"
+                                value={data.subject}
+                                onChange={(e) => setData('subject', e.target.value)}
+                                placeholder="Email subject"
+                                required
+                            />
+                            {errors.subject && <p className="text-sm text-red-600">{errors.subject}</p>}
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="message">Message</Label>
+                            <Textarea
+                                id="message"
+                                value={data.message}
+                                onChange={(e) => setData('message', e.target.value)}
+                                placeholder="Type your message..."
+                                rows={8}
+                                required
+                            />
+                            {errors.message && <p className="text-sm text-red-600">{errors.message}</p>}
+                            {errors.email && <p className="text-sm text-red-600">{errors.email}</p>}
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setEmailDialogOpen(false)}
+                            >
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={processing || !staff.email}>
+                                {processing ? 'Sending...' : 'Send Email'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </AuthenticatedLayout>
     );
 }

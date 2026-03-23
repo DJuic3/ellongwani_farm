@@ -17,9 +17,10 @@ interface Staff {
 
 interface Props {
     staff: Staff[];
+    users: Array<{ id: number; name: string; email: string }>;
 }
 
-export default function Create({ staff = [] }: Props) {
+export default function Create({ staff = [], users = [] }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         staff_id: '',
         step: 'orientation',
@@ -106,13 +107,22 @@ export default function Create({ staff = [] }: Props) {
 
                             <div>
                                 <Label htmlFor="assigned_to">Assigned To</Label>
-                                <Input
-                                    id="assigned_to"
-                                    type="text"
-                                    value={data.assigned_to}
-                                    onChange={(e) => setData('assigned_to', e.target.value)}
-                                    placeholder="User ID (optional)"
-                                />
+                                <Select
+                                    value={data.assigned_to || 'none'}
+                                    onValueChange={(value) => setData('assigned_to', value === 'none' ? '' : value)}
+                                >
+                                    <SelectTrigger id="assigned_to">
+                                        <SelectValue placeholder="Select a user (optional)" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">Unassigned</SelectItem>
+                                        {users.map((user) => (
+                                            <SelectItem key={user.id} value={String(user.id)}>
+                                                {user.name} ({user.email})
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                                 {errors.assigned_to && (
                                     <p className="text-sm text-red-600 mt-1">{errors.assigned_to}</p>
                                 )}

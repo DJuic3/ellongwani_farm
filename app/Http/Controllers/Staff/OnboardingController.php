@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\OnboardingRecord;
 use App\Models\Staff;
+use App\Models\User;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -54,9 +55,16 @@ class OnboardingController extends Controller
         $staff = Staff::where('farm_id', $farmId)
             ->where('status', 'active')
             ->get(['id', 'first_name', 'last_name', 'employee_id']);
+
+        $users = User::whereHas('farms', function ($query) use ($farmId) {
+                $query->where('farms.id', $farmId);
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
         
         return Inertia::render('Staff/Onboarding/Create', [
             'staff' => $staff,
+            'users' => $users,
         ]);
     }
 
@@ -99,10 +107,16 @@ class OnboardingController extends Controller
     {
         $farmId = auth()->user()->current_farm_id;
         $staff = Staff::where('farm_id', $farmId)->get(['id', 'first_name', 'last_name', 'employee_id']);
+        $users = User::whereHas('farms', function ($query) use ($farmId) {
+                $query->where('farms.id', $farmId);
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
         
         return Inertia::render('Staff/Onboarding/Edit', [
             'onboarding' => $onboarding,
             'staff' => $staff,
+            'users' => $users,
         ]);
     }
 

@@ -14,6 +14,7 @@ use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -423,6 +424,111 @@ class StaffController extends Controller
 
         return redirect()->route('staff.index')
             ->with('success', 'Staff member deleted successfully.');
+    }
+
+    public function sendEmail(Request $request, Staff $staff)
+    {
+        $farmId = $request->user()->current_farm_id;
+
+        if (!$farmId || (int) $staff->farm_id !== (int) $farmId) {
+            abort(403, 'You are not allowed to email this staff member.');
+        }
+
+        if (empty($staff->email)) {
+            return back()->withErrors([
+                'email' => 'This staff member does not have an email address.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string|max:5000',
+        ]);
+
+        try {
+            $recipientName = trim($staff->first_name . ' ' . $staff->last_name);
+            $messageBody = $validated['message'];
+
+            Mail::raw($messageBody, function ($mail) use ($staff, $validated, $recipientName) {
+                $mail->to($staff->email, $recipientName !== '' ? $recipientName : null)
+                    ->subject($validated['subject']);
+            });
+
+            $this->logStaffAudit(
+                staff: $staff,
+                action: 'emailed',
+                request: $request,
+                description: 'Sent email to staff member: ' . $validated['subject']
+            );
+
+            return back()->with('success', 'Email sent successfully.');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors([
+                'email' => 'Failed to send email. Please check mail settings and try again.',
+            ]);
+        }
+    }
+
+    public function sendBulkEmail(Request $request)
+    {
+        $farmId = $request->user()->current_farm_id;
+        if (!$farmId) {
+            return back()->withErrors([
+                'bulk_email' => 'Please select a farm first.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'staff_ids' => 'required|array|min:1',
+            'staff_ids.*' => 'integer|exists:staff,id',
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string|max:5000',
+        ]);
+
+        $staffMembers = Staff::where('farm_id', $farmId)
+            ->whereIn('id', $validated['staff_ids'])
+            ->get();
+
+        if ($staffMembers->isEmpty()) {
+            return back()->withErrors([
+                'bulk_email' => 'No valid staff selected for this farm.',
+            ]);
+        }
+
+        $sent = 0;
+        foreach ($staffMembers as $staff) {
+            if (empty($staff->email)) {
+                continue;
+            }
+
+            try {
+                $recipientName = trim($staff->first_name . ' ' . $staff->last_name);
+                Mail::raw($validated['message'], function ($mail) use ($staff, $validated, $recipientName) {
+                    $mail->to($staff->email, $recipientName !== '' ? $recipientName : null)
+                        ->subject($validated['subject']);
+                });
+
+                $this->logStaffAudit(
+                    staff: $staff,
+                    action: 'emailed',
+                    request: $request,
+                    description: 'Sent bulk email to staff member: ' . $validated['subject']
+                );
+                $sent++;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        if ($sent === 0) {
+            return back()->withErrors([
+                'bulk_email' => 'No emails were sent. Ensure selected staff have valid email addresses and mail is configured.',
+            ]);
+        }
+
+        return back()->with('success', "Bulk email sent to {$sent} staff member(s).");
     }
 
     private function applyFilters($query, array $filters)

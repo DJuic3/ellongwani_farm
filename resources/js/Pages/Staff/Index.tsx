@@ -1,12 +1,12 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { Plus, Eye, Edit, Trash2, Users, Clock, Award, TrendingUp, UserCheck, UserX, DollarSign, Calendar, Filter, Search } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Users, Clock, Award, TrendingUp, UserCheck, UserX, DollarSign, Calendar, Filter, Search, Mail } from 'lucide-react';
 import { PaginatedData } from '@/types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useState } from 'react';
@@ -124,11 +124,72 @@ export default function Index({
     const [localDepartments, setLocalDepartments] = useState<Department[]>(departments);
     const [creatingPosition, setCreatingPosition] = useState(false);
     const [creatingDepartment, setCreatingDepartment] = useState(false);
+    const [selectedStaffIds, setSelectedStaffIds] = useState<number[]>([]);
+    const [bulkEmailDialogOpen, setBulkEmailDialogOpen] = useState(false);
+    const {
+        data: bulkEmailData,
+        setData: setBulkEmailData,
+        post: postBulkEmail,
+        processing: sendingBulkEmail,
+        errors: bulkEmailErrors,
+        reset: resetBulkEmail,
+    } = useForm({
+        staff_ids: [] as number[],
+        subject: '',
+        message: '',
+        bulk_email: '',
+    });
 
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this staff member?')) {
             router.delete(`/staff/${id}`);
         }
+    };
+
+    const allVisibleSelected = staff.data.length > 0 && staff.data.every((member) => selectedStaffIds.includes(member.id));
+
+    const toggleSelectAllVisible = (checked: boolean) => {
+        if (checked) {
+            setSelectedStaffIds(staff.data.map((member) => member.id));
+            return;
+        }
+        setSelectedStaffIds([]);
+    };
+
+    const toggleSelectStaff = (staffId: number, checked: boolean) => {
+        setSelectedStaffIds((prev) => {
+            if (checked) {
+                if (prev.includes(staffId)) {
+                    return prev;
+                }
+                return [...prev, staffId];
+            }
+            return prev.filter((id) => id !== staffId);
+        });
+    };
+
+    const openBulkEmailDialog = () => {
+        if (selectedStaffIds.length === 0) {
+            toast.error('Select at least one staff member first.');
+            return;
+        }
+        setBulkEmailDialogOpen(true);
+    };
+
+    const submitBulkEmail = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        postBulkEmail('/staff/send-bulk-email', {
+            preserveScroll: true,
+            onBefore: () => {
+                setBulkEmailData('staff_ids', selectedStaffIds);
+                return true;
+            },
+            onSuccess: () => {
+                setBulkEmailDialogOpen(false);
+                resetBulkEmail();
+                setSelectedStaffIds([]);
+            },
+        });
     };
 
     const handleInputChange = (field: keyof typeof localFilters, value: string) => {
@@ -506,16 +567,35 @@ export default function Index({
 
                     {/* Staff Table */}
                     <Card>
-                        <CardHeader>
-                            <CardTitle>Staff Members</CardTitle>
-                            <CardDescription>
-                                Manage your farm staff and track their information
-                            </CardDescription>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div>
+                                <CardTitle>Staff Members</CardTitle>
+                                <CardDescription>
+                                    Manage your farm staff and track their information
+                                </CardDescription>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={openBulkEmailDialog}
+                                disabled={selectedStaffIds.length === 0}
+                            >
+                                <Mail className="h-4 w-4 mr-2" />
+                                Send Bulk Email ({selectedStaffIds.length})
+                            </Button>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
+                                        <TableHead className="w-12">
+                                            <input
+                                                type="checkbox"
+                                                checked={allVisibleSelected}
+                                                onChange={(e) => toggleSelectAllVisible(e.target.checked)}
+                                                aria-label="Select all visible staff"
+                                            />
+                                        </TableHead>
                                         <TableHead>Employee ID</TableHead>
                                         <TableHead>Name</TableHead>
                                         <TableHead>Position</TableHead>
@@ -528,13 +608,21 @@ export default function Index({
                                 <TableBody>
                                     {staff.data.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                                            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                                                 No staff found. Create your first staff member to get started.
                                             </TableCell>
                                         </TableRow>
                                     ) : (
                                         staff.data.map((member) => (
                                             <TableRow key={member.id}>
+                                                <TableCell>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedStaffIds.includes(member.id)}
+                                                        onChange={(e) => toggleSelectStaff(member.id, e.target.checked)}
+                                                        aria-label={`Select ${member.first_name} ${member.last_name}`}
+                                                    />
+                                                </TableCell>
                                                 <TableCell className="font-medium">{member.employee_id || '-'}</TableCell>
                                                 <TableCell>{member.first_name} {member.last_name}</TableCell>
                                                 <TableCell>{member.position?.name || '-'}</TableCell>
@@ -691,6 +779,57 @@ export default function Index({
                                     </Button>
                                 </div>
                             </div>
+                        </DialogContent>
+                    </Dialog>
+
+                    <Dialog open={bulkEmailDialogOpen} onOpenChange={setBulkEmailDialogOpen}>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Send Bulk Email</DialogTitle>
+                                <DialogDescription>
+                                    Send one email to {selectedStaffIds.length} selected staff member(s).
+                                </DialogDescription>
+                            </DialogHeader>
+                            <form onSubmit={submitBulkEmail} className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="bulk-subject">Subject</Label>
+                                    <Input
+                                        id="bulk-subject"
+                                        value={bulkEmailData.subject}
+                                        onChange={(e) => setBulkEmailData('subject', e.target.value)}
+                                        placeholder="Email subject"
+                                        required
+                                    />
+                                    {bulkEmailErrors.subject && (
+                                        <p className="text-sm text-red-600">{bulkEmailErrors.subject}</p>
+                                    )}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="bulk-message">Message</Label>
+                                    <Textarea
+                                        id="bulk-message"
+                                        value={bulkEmailData.message}
+                                        onChange={(e) => setBulkEmailData('message', e.target.value)}
+                                        placeholder="Type your message..."
+                                        rows={8}
+                                        required
+                                    />
+                                    {bulkEmailErrors.message && (
+                                        <p className="text-sm text-red-600">{bulkEmailErrors.message}</p>
+                                    )}
+                                    {bulkEmailErrors.bulk_email && (
+                                        <p className="text-sm text-red-600">{bulkEmailErrors.bulk_email}</p>
+                                    )}
+                                </div>
+                                <div className="flex justify-end gap-2">
+                                    <Button type="button" variant="outline" onClick={() => setBulkEmailDialogOpen(false)}>
+                                        Cancel
+                                    </Button>
+                                    <Button type="submit" disabled={sendingBulkEmail || selectedStaffIds.length === 0}>
+                                        {sendingBulkEmail ? 'Sending...' : 'Send Email'}
+                                    </Button>
+                                </div>
+                            </form>
                         </DialogContent>
                     </Dialog>
                 </div>
