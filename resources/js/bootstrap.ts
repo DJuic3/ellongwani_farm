@@ -6,15 +6,17 @@ window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 // Import Echo for WebSocket support
 import './echo';
 
-// Add CSRF token to all requests
-const token = document.head.querySelector('meta[name="csrf-token"]');
-if (token) {
-    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token.getAttribute('content');
-}
+window.axios.defaults.withCredentials = true;
 
 // Add client time header to all requests
 window.axios.interceptors.request.use(
     (config) => {
+        // Always pull the latest CSRF token (it may rotate after login/logout).
+        const token = document.head.querySelector('meta[name="csrf-token"]');
+        if (token) {
+            config.headers['X-CSRF-TOKEN'] = token.getAttribute('content');
+        }
+
         config.headers['X-Client-Time'] = new Date().toISOString();
         return config;
     },
@@ -41,7 +43,10 @@ window.axios.interceptors.response.use(
             // Handle other 401/419 errors
             if ([401, 419].includes(error.response.status)) {
                 const loginUrl = '/login';
-                if (window.location.pathname !== loginUrl) {
+                if (error.response.status === 419 && window.location.pathname === loginUrl) {
+                    // Force a fresh page/token if login page itself is stale.
+                    window.location.reload();
+                } else if (window.location.pathname !== loginUrl) {
                     window.location.href = loginUrl;
                 }
             }
