@@ -18,6 +18,7 @@ class Animal extends Model
         'type',
         'breed',
         'quantity',
+        'display_order',
         'gender',
         'date_of_birth',
         'date_acquired',
@@ -31,6 +32,7 @@ class Animal extends Model
 
     protected $casts = [
         'quantity' => 'integer',
+        'display_order' => 'integer',
         'date_of_birth' => 'date',
         'date_acquired' => 'date',
     ];
@@ -79,7 +81,7 @@ class Animal extends Model
                 $count = static::where('farm_id', $animal->farm_id)
                     ->where('type', $animal->type)
                     ->count() + 1;
-                $animal->animal_id = $prefix . '-' . $type . '-' . str_pad($count, 6, '0', STR_PAD_LEFT);
+                $animal->animal_id = $prefix . '-' . $type . '-' . str_pad($count, 3, '0', STR_PAD_LEFT);
             }
         });
     }

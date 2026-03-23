@@ -9,11 +9,12 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Plus, Eye, Edit, Trash2, Package, Activity, Users, TrendingUp, Filter, Search } from 'lucide-react';
 import { PaginatedData } from '@/types';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface Animal {
     id: number;
     animal_id: string;
+    display_order: number;
     name: string;
     type: string;
     breed: string;
@@ -59,6 +60,7 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
         gender: filters.gender || '',
         status: filters.status || '',
     });
+    const [orderInputs, setOrderInputs] = useState<Record<number, string>>({});
 
     const handleDelete = (id: number) => {
         if (confirm('Are you sure you want to delete this animal?')) {
@@ -89,6 +91,29 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
         };
         setLocalFilters(cleared);
         router.get('/animals', {}, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    useEffect(() => {
+        const nextState: Record<number, string> = {};
+        animals.data.forEach((animal) => {
+            nextState[animal.id] = String(animal.display_order ?? 0);
+        });
+        setOrderInputs(nextState);
+    }, [animals.data]);
+
+    const saveOrder = () => {
+        const orders: Record<number, number> = {};
+        Object.entries(orderInputs).forEach(([id, value]) => {
+            const parsed = Number.parseInt(value, 10);
+            if (!Number.isNaN(parsed) && parsed > 0) {
+                orders[Number(id)] = parsed;
+            }
+        });
+
+        router.post(route('animals.reorder'), { orders }, {
             preserveScroll: true,
             preserveState: true,
         });
@@ -336,6 +361,12 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                         </CardContent>
                     </Card>
 
+                    <div className="flex justify-end">
+                        <Button onClick={saveOrder} variant="outline">
+                            Save List Order
+                        </Button>
+                    </div>
+
                     <Card className="w-full">
                         <CardHeader>
                             <CardTitle>Livestock Management</CardTitle>
@@ -347,6 +378,7 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                         <Table>
                             <TableHeader>
                                 <TableRow>
+                                    <TableHead>Order</TableHead>
                                     <TableHead>Animal ID</TableHead>
                                     <TableHead>Name</TableHead>
                                     <TableHead>Type</TableHead>
@@ -361,13 +393,24 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                             <TableBody>
                                 {animals.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                                        <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                                             No animals found. Create your first animal to get started.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
                                     animals.data.map((animal) => (
                                         <TableRow key={animal.id}>
+                                            <TableCell className="w-[110px]">
+                                                <Input
+                                                    type="number"
+                                                    min="1"
+                                                    value={orderInputs[animal.id] ?? ''}
+                                                    onChange={(e) => setOrderInputs((prev) => ({
+                                                        ...prev,
+                                                        [animal.id]: e.target.value,
+                                                    }))}
+                                                />
+                                            </TableCell>
                                             <TableCell className="font-medium">{animal.animal_id}</TableCell>
                                             <TableCell>{animal.name || '-'}</TableCell>
                                             <TableCell className="capitalize">{animal.type}</TableCell>

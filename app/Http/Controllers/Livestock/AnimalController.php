@@ -54,7 +54,8 @@ class AnimalController extends Controller
         $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
         
         $animals = $filteredQuery
-            ->latest()
+            ->orderBy('display_order')
+            ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -153,6 +154,39 @@ class AnimalController extends Controller
 
         return redirect()->route('animals.show', $animal->id)
             ->with('success', 'Animal created successfully.');
+    }
+
+    public function reorder(Request $request)
+    {
+        $farmId = $request->user()->current_farm_id;
+        if (!$farmId) {
+            return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $orders = $request->input('orders', []);
+        if (!is_array($orders) || empty($orders)) {
+            return back()->withErrors(['orders' => 'No order changes were provided.']);
+        }
+
+        $animalIds = Animal::where('farm_id', $farmId)->pluck('id')->all();
+        $validIds = array_flip($animalIds);
+
+        DB::transaction(function () use ($orders, $validIds) {
+            foreach ($orders as $id => $orderValue) {
+                $animalId = (int) $id;
+                $displayOrder = (int) $orderValue;
+
+                if (!isset($validIds[$animalId]) || $displayOrder < 1) {
+                    continue;
+                }
+
+                Animal::where('id', $animalId)->update([
+                    'display_order' => $displayOrder,
+                ]);
+            }
+        });
+
+        return back()->with('success', 'Animal list order updated.');
     }
 
     public function show(Animal $animal): Response

@@ -21,6 +21,10 @@ class LivestockService
     {
         return DB::transaction(function () use ($data, $farmId) {
             $data['farm_id'] = $farmId;
+            if (!isset($data['display_order'])) {
+                $nextOrder = (int) Animal::where('farm_id', $farmId)->max('display_order') + 1;
+                $data['display_order'] = $nextOrder > 0 ? $nextOrder : 1;
+            }
             $animal = Animal::create($data);
             
             Log::info("Animal created: {$animal->animal_id}");

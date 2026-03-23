@@ -32,6 +32,7 @@ Route::middleware(['auth', 'password.changed', 'activity.log'])->group(function 
     Route::post('/current-farm', FarmSwitchController::class)->name('farms.switch');
     
     // Livestock Routes
+    Route::post('animals/reorder', [App\Http\Controllers\Livestock\AnimalController::class, 'reorder'])->name('animals.reorder');
     Route::resource('animals', App\Http\Controllers\Livestock\AnimalController::class);
     Route::resource('health-records', App\Http\Controllers\Livestock\HealthRecordController::class);
     Route::resource('feeding-records', App\Http\Controllers\Livestock\FeedingRecordController::class);
