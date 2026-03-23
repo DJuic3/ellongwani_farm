@@ -14,7 +14,7 @@ export default function Login({
     status?: string;
     canResetPassword: boolean;
 }) {
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, processing, errors, reset, transform } = useForm({
         email: '',
         password: '',
         remember: false as boolean,
@@ -24,12 +24,16 @@ export default function Login({
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
 
+        transform((formData) => ({
+            ...formData,
+            client_time: new Date().toISOString(),
+        }));
+
         post(route('login'), {
-            data: {
-                ...data,
-                client_time: new Date().toISOString(),
+            onFinish: () => {
+                reset('password');
+                transform((formData) => formData);
             },
-            onFinish: () => reset('password'),
         });
     };
 
