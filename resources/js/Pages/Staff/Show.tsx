@@ -116,7 +116,7 @@ export default function Show({ staff }: Props) {
 
     const handleSendEmail = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        post(`/staff/${staff.id}/send-email`, {
+        post(route('staff.send-email', { staff: staff.id }), {
             preserveScroll: true,
             onSuccess: () => {
                 setEmailDialogOpen(false);

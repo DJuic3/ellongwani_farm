@@ -80,6 +80,7 @@ Route::middleware(['auth', 'password.changed', 'activity.log'])->group(function 
     // Staff Routes
     Route::resource('staff', App\Http\Controllers\Staff\StaffController::class);
     Route::post('staff/{staff}/send-email', [App\Http\Controllers\Staff\StaffController::class, 'sendEmail'])->name('staff.send-email');
+    Route::post('staff/send-email/{staff}', [App\Http\Controllers\Staff\StaffController::class, 'sendEmail'])->name('staff.send-email.alt');
     Route::post('staff/send-bulk-email', [App\Http\Controllers\Staff\StaffController::class, 'sendBulkEmail'])->name('staff.send-bulk-email');
     Route::get('employee-audit-logs', [App\Http\Controllers\Staff\EmployeeAuditLogController::class, 'index'])->name('employee-audit-logs.index');
     Route::resource('attendance', App\Http\Controllers\Staff\AttendanceController::class);
