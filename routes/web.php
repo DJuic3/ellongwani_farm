@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Farm\FarmSwitchController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,12 @@ Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'inde
     ->name('dashboard');
 
 Route::middleware(['auth', 'password.changed', 'activity.log'])->group(function () {
+    Route::get('/farms', [FarmController::class, 'index'])->name('farms.index');
+    Route::get('/farms/create', [FarmController::class, 'create'])->name('farms.create');
+    Route::post('/farms', [FarmController::class, 'store'])->name('farms.store');
+    Route::get('/farms/{farm}/edit', [FarmController::class, 'edit'])->name('farms.edit');
+    Route::put('/farms/{farm}', [FarmController::class, 'update'])->name('farms.update');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

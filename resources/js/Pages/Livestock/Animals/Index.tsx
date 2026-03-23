@@ -17,6 +17,7 @@ interface Animal {
     name: string;
     type: string;
     breed: string;
+    quantity: number;
     gender: string;
     status: string;
     location: string;
@@ -92,6 +93,16 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
             preserveState: true,
         });
     };
+
+    const typeCounts = typeOptions.map((option) => ({
+        ...option,
+        count: stats?.by_type?.[option.value] ?? 0,
+    }));
+
+    const statusCounts = statusOptions.map((option) => ({
+        ...option,
+        count: stats?.by_status?.[option.value] ?? 0,
+    }));
 
     return (
         <AuthenticatedLayout
@@ -181,6 +192,54 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                                     </CardContent>
                                 </Card>
                             </div>
+
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>All Livestock Types</CardTitle>
+                                    <CardDescription>
+                                        Total quantity per type across this farm.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                                        {typeCounts.map((item) => (
+                                            <div
+                                                key={item.value}
+                                                className="rounded-lg border bg-muted/20 px-4 py-3"
+                                            >
+                                                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                                                    {item.label}
+                                                </p>
+                                                <p className="mt-1 text-2xl font-semibold">{item.count}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </CardContent>
+                            </Card>
+
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Status Breakdown</CardTitle>
+                                    <CardDescription>
+                                        Total quantity by animal status.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                        {statusCounts.map((item) => (
+                                            <div
+                                                key={item.value}
+                                                className="rounded-lg border bg-muted/20 px-4 py-3"
+                                            >
+                                                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                                                    {item.label}
+                                                </p>
+                                                <p className="mt-1 text-2xl font-semibold">{item.count}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </CardContent>
+                            </Card>
                         </>
                     )}
 
@@ -292,6 +351,7 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                                     <TableHead>Name</TableHead>
                                     <TableHead>Type</TableHead>
                                     <TableHead>Breed</TableHead>
+                                    <TableHead>Quantity</TableHead>
                                     <TableHead>Gender</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Location</TableHead>
@@ -301,7 +361,7 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                             <TableBody>
                                 {animals.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                                        <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                                             No animals found. Create your first animal to get started.
                                         </TableCell>
                                     </TableRow>
@@ -312,6 +372,7 @@ export default function Index({ animals, stats, noFarm, filters = {}, typeOption
                                             <TableCell>{animal.name || '-'}</TableCell>
                                             <TableCell className="capitalize">{animal.type}</TableCell>
                                             <TableCell>{animal.breed || '-'}</TableCell>
+                                            <TableCell>{animal.quantity ?? 1}</TableCell>
                                             <TableCell className="capitalize">{animal.gender || '-'}</TableCell>
                                             <TableCell>
                                                 <span className={`px-2 py-1 text-xs rounded ${

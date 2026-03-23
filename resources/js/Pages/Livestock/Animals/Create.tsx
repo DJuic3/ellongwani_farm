@@ -13,6 +13,7 @@ export default function Create() {
         name: '',
         type: 'cattle',
         breed: '',
+        quantity: '',
         gender: '',
         date_of_birth: '',
         date_acquired: '',
@@ -103,6 +104,21 @@ export default function Create() {
                                 />
                                 {errors.breed && (
                                     <p className="text-sm text-red-600">{errors.breed}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="quantity">Number of Animals (Optional)</Label>
+                                <Input
+                                    id="quantity"
+                                    type="number"
+                                    min="1"
+                                    value={data.quantity}
+                                    onChange={(e) => setData('quantity', e.target.value)}
+                                    placeholder="e.g., 10"
+                                />
+                                {errors.quantity && (
+                                    <p className="text-sm text-red-600">{errors.quantity}</p>
                                 )}
                             </div>
 

@@ -17,6 +17,7 @@ class Animal extends Model
         'name',
         'type',
         'breed',
+        'quantity',
         'gender',
         'date_of_birth',
         'date_acquired',
@@ -29,6 +30,7 @@ class Animal extends Model
     ];
 
     protected $casts = [
+        'quantity' => 'integer',
         'date_of_birth' => 'date',
         'date_acquired' => 'date',
     ];

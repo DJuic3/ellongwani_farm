@@ -11,6 +11,7 @@ interface Animal {
     name: string;
     type: string;
     breed: string;
+    quantity: number;
     gender: string;
     status: string;
     location: string;
@@ -78,6 +79,10 @@ export default function Show({ animal }: Props) {
                                 <div>
                                     <p className="text-sm font-medium text-muted-foreground">Breed</p>
                                     <p className="text-lg">{animal.breed || '-'}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Quantity</p>
+                                    <p className="text-lg">{animal.quantity ?? 1}</p>
                                 </div>
                                 <div>
                                     <p className="text-sm font-medium text-muted-foreground">Gender</p>

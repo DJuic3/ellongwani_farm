@@ -127,9 +127,9 @@ class LivestockService
             ->get();
 
         return [
-            'total_animals' => $animals->count(),
-            'by_type' => $animals->groupBy('type')->map->count(),
-            'by_gender' => $animals->groupBy('gender')->map->count(),
+            'total_animals' => (int) $animals->sum('quantity'),
+            'by_type' => $animals->groupBy('type')->map(fn ($group) => (int) $group->sum('quantity')),
+            'by_gender' => $animals->groupBy('gender')->map(fn ($group) => (int) $group->sum('quantity')),
             'health_status' => $this->getHealthStatistics($farmId),
             'production_summary' => $this->getProductionSummary($farmId),
         ];

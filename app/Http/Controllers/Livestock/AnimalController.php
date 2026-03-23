@@ -60,21 +60,21 @@ class AnimalController extends Controller
 
         // Calculate stats from base query (unfiltered)
         $stats = [
-            'total_animals' => Animal::where('farm_id', $farmId)->count(),
-            'active_animals' => Animal::where('farm_id', $farmId)->where('status', 'active')->count(),
+            'total_animals' => (int) Animal::where('farm_id', $farmId)->sum('quantity'),
+            'active_animals' => (int) Animal::where('farm_id', $farmId)->where('status', 'active')->sum('quantity'),
             'by_type' => Animal::where('farm_id', $farmId)
-                ->select('type', DB::raw('count(*) as count'))
+                ->select('type', DB::raw('SUM(quantity) as count'))
                 ->groupBy('type')
                 ->pluck('count', 'type')
                 ->toArray(),
             'by_gender' => Animal::where('farm_id', $farmId)
-                ->select('gender', DB::raw('count(*) as count'))
+                ->select('gender', DB::raw('SUM(quantity) as count'))
                 ->whereNotNull('gender')
                 ->groupBy('gender')
                 ->pluck('count', 'gender')
                 ->toArray(),
             'by_status' => Animal::where('farm_id', $farmId)
-                ->select('status', DB::raw('count(*) as count'))
+                ->select('status', DB::raw('SUM(quantity) as count'))
                 ->groupBy('status')
                 ->pluck('count', 'status')
                 ->toArray(),
@@ -117,12 +117,15 @@ class AnimalController extends Controller
             'name' => 'nullable|string|max:255',
             'type' => 'required|in:cattle,poultry,goat,pig,sheep,other',
             'breed' => 'nullable|string|max:255',
+            'quantity' => 'nullable|integer|min:1|max:1000000',
             'gender' => 'nullable|in:male,female,castrated',
             'date_of_birth' => 'nullable|date',
             'date_acquired' => 'nullable|date',
             'location' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
         ]);
+
+        $validated['quantity'] = (int) ($validated['quantity'] ?? 1);
 
         $farmId = $request->user()->current_farm_id;
         
@@ -137,9 +140,10 @@ class AnimalController extends Controller
 
         // Send notification for new animal
         $animalName = $animal->name ?: $animal->animal_id;
+        $animalLabel = $animal->quantity > 1 ? "{$animalName} ({$animal->quantity})" : $animalName;
         $this->notificationService->notifyNewAnimal(
             $farmId,
-            $animalName,
+            $animalLabel,
             ucfirst($animal->type),
             $request->user()->id
         );
@@ -185,6 +189,7 @@ class AnimalController extends Controller
             'name' => 'nullable|string|max:255',
             'type' => 'required|in:cattle,poultry,goat,pig,sheep,other',
             'breed' => 'nullable|string|max:255',
+            'quantity' => 'nullable|integer|min:1|max:1000000',
             'gender' => 'nullable|in:male,female,castrated',
             'date_of_birth' => 'nullable|date',
             'date_acquired' => 'nullable|date',
@@ -192,6 +197,8 @@ class AnimalController extends Controller
             'status' => 'required|in:active,sold,deceased,transferred',
             'notes' => 'nullable|string',
         ]);
+
+        $validated['quantity'] = (int) ($validated['quantity'] ?? 1);
 
         $this->livestockService->updateAnimal($animal, $validated);
 

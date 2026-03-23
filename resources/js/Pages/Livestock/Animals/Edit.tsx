@@ -13,6 +13,7 @@ interface Animal {
     name: string;
     type: string;
     breed: string;
+    quantity: number;
     gender: string;
     status: string;
     date_of_birth: string;
@@ -30,6 +31,7 @@ export default function Edit({ animal }: Props) {
         name: animal.name || '',
         type: animal.type || 'cattle',
         breed: animal.breed || '',
+        quantity: String(animal.quantity ?? 1),
         gender: animal.gender || '',
         date_of_birth: animal.date_of_birth || '',
         date_acquired: animal.date_acquired || '',
@@ -118,6 +120,20 @@ export default function Edit({ animal }: Props) {
                                         />
                                         {errors.breed && (
                                             <p className="text-sm text-red-600">{errors.breed}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="quantity">Number of Animals</Label>
+                                        <Input
+                                            id="quantity"
+                                            type="number"
+                                            min="1"
+                                            value={data.quantity}
+                                            onChange={(e) => setData('quantity', e.target.value)}
+                                        />
+                                        {errors.quantity && (
+                                            <p className="text-sm text-red-600">{errors.quantity}</p>
                                         )}
                                     </div>
 

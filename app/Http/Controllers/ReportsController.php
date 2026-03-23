@@ -305,9 +305,9 @@ class ReportsController extends Controller
         $animals = Animal::where('farm_id', $farmId)->get();
 
         // Animal Inventory
-        $byType = $animals->groupBy('type')->map->count();
-        $byGender = $animals->groupBy('gender')->map->count();
-        $byStatus = $animals->groupBy('status')->map->count();
+        $byType = $animals->groupBy('type')->map(fn ($group) => (int) $group->sum('quantity'));
+        $byGender = $animals->groupBy('gender')->map(fn ($group) => (int) $group->sum('quantity'));
+        $byStatus = $animals->groupBy('status')->map(fn ($group) => (int) $group->sum('quantity'));
 
         // Health Records
         $healthRecords = AnimalHealthRecord::where('farm_id', $farmId)
@@ -348,7 +348,7 @@ class ReportsController extends Controller
 
         return [
             'summary' => [
-                'total_animals' => $animals->count(),
+                'total_animals' => (int) $animals->sum('quantity'),
                 'by_type' => $byType,
                 'by_gender' => $byGender,
                 'by_status' => $byStatus,

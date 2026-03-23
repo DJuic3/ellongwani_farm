@@ -697,9 +697,37 @@ export default function Sidebar() {
 
                 {farms.length > 0 && (
                     <div className="px-4 py-4 border-b border-gray-200 bg-gray-50">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Your Farms
-                        </p>
+                        <div className="flex items-center justify-between">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                Your Farms
+                            </p>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    router.visit(route('farms.create'), {
+                                        preserveScroll: true,
+                                        onSuccess: () => setIsMobileMenuOpen(false),
+                                    });
+                                }}
+                                className="text-xs font-semibold text-primary hover:underline"
+                            >
+                                + Add Farm
+                            </button>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                router.visit(route('farms.index'), {
+                                    preserveScroll: true,
+                                    onSuccess: () => setIsMobileMenuOpen(false),
+                                });
+                            }}
+                            className="mt-2 text-xs font-medium text-gray-600 hover:text-primary"
+                        >
+                            Manage Farms
+                        </button>
                         <div className="mt-3 space-y-2">
                             {farms.map((farm) => {
                                 const isActive = farm.id === currentFarmId;
