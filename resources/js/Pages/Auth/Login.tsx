@@ -24,10 +24,11 @@ export default function Login({
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
 
-        // Update client time before submission
-        setData('client_time', new Date().toISOString());
-
         post(route('login'), {
+            data: {
+                ...data,
+                client_time: new Date().toISOString(),
+            },
             onFinish: () => reset('password'),
         });
     };
