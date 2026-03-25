@@ -132,6 +132,9 @@ class InvoiceController extends Controller
             $invoiceNumber = 'INV-' . strtoupper(Str::random(8));
         }
 
+        // Prevent null DB writes for non-nullable numeric columns
+        $validated['tax_amount'] = $validated['tax_amount'] ?? 0;
+        $validated['discount_amount'] = $validated['discount_amount'] ?? 0;
         $validated['farm_id'] = $farmId;
         $validated['invoice_number'] = $invoiceNumber;
         $invoice = Invoice::create($validated);
@@ -180,6 +183,9 @@ class InvoiceController extends Controller
             'line_items' => 'nullable|array',
         ]);
 
+        // Prevent null DB writes for non-nullable numeric columns
+        $validated['tax_amount'] = $validated['tax_amount'] ?? 0;
+        $validated['discount_amount'] = $validated['discount_amount'] ?? 0;
         $invoice->update($validated);
 
         event(new DataUpdated($invoice->farm_id, 'invoice', ['id' => $invoice->id]));
