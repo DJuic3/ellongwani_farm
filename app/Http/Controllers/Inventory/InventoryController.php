@@ -184,9 +184,13 @@ class InventoryController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'category' => 'required|in:feed,fertilizer,seed,pesticide,equipment,supplies,other',
+            'category' => 'required|in:feed,fertilizer,seed,pesticide,equipment,supplies,eggs,other',
             'unit' => 'required|string|max:20',
             'quantity' => 'required|numeric|min:0',
+            'total_eggs_collected' => 'nullable|numeric|min:0',
+            'breakages' => 'nullable|numeric|min:0',
+            'production' => 'nullable|numeric|min:0',
+            'laying_percentage' => 'nullable|numeric|min:0|max:100',
             'minimum_stock_level' => 'nullable|numeric|min:0',
             'unit_cost' => 'nullable|numeric|min:0',
             'currency' => 'required|string|size:3',
@@ -264,9 +268,13 @@ class InventoryController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'category' => 'required|in:feed,fertilizer,seed,pesticide,equipment,supplies,other',
+            'category' => 'required|in:feed,fertilizer,seed,pesticide,equipment,supplies,eggs,other',
             'unit' => 'required|string|max:20',
             'quantity' => 'required|numeric|min:0',
+            'total_eggs_collected' => 'nullable|numeric|min:0',
+            'breakages' => 'nullable|numeric|min:0',
+            'production' => 'nullable|numeric|min:0',
+            'laying_percentage' => 'nullable|numeric|min:0|max:100',
             'minimum_stock_level' => 'nullable|numeric|min:0',
             'unit_cost' => 'nullable|numeric|min:0',
             'currency' => 'required|string|size:3',

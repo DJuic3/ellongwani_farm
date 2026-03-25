@@ -110,7 +110,7 @@ class ProductionRecordController extends Controller
         }
 
         return Inertia::render('Livestock/ProductionRecords/Create', [
-            'animals' => Animal::where('farm_id', $farmId)->get(),
+            'animals' => Animal::where('farm_id', $farmId)->get(['id', 'animal_id', 'name', 'type', 'quantity']),
         ]);
     }
 
@@ -122,6 +122,10 @@ class ProductionRecordController extends Controller
             'production_type' => 'required|in:milk,eggs,meat,wool,honey,other',
             'quantity' => 'required|numeric|min:0',
             'unit' => 'required|string|max:20',
+            'total_eggs_collected' => 'nullable|numeric|min:0',
+            'breakages' => 'nullable|numeric|min:0',
+            'production' => 'nullable|numeric|min:0',
+            'laying_percentage' => 'nullable|numeric|min:0|max:100',
             'quality_grade' => 'nullable|in:excellent,good,fair,poor',
             'notes' => 'nullable|string',
         ]);
@@ -130,6 +134,24 @@ class ProductionRecordController extends Controller
         
         if (!$farmId) {
             return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $animal = Animal::where('farm_id', $farmId)->findOrFail($validated['animal_id']);
+
+        if ($validated['production_type'] === 'eggs') {
+            $validated['unit'] = $validated['unit'] ?: 'pieces';
+            $validated['production'] = $validated['production'] ?? $validated['quantity'];
+            $validated['total_eggs_collected'] = $validated['total_eggs_collected'] ?? $validated['quantity'];
+            $validated['breakages'] = $validated['breakages'] ?? 0;
+
+            if (!isset($validated['laying_percentage']) && (int) $animal->quantity > 0) {
+                $validated['laying_percentage'] = round((((float) $validated['production']) / (int) $animal->quantity) * 100, 2);
+            }
+        } else {
+            $validated['total_eggs_collected'] = null;
+            $validated['breakages'] = null;
+            $validated['production'] = null;
+            $validated['laying_percentage'] = null;
         }
 
         $validated['farm_id'] = $farmId;
@@ -157,7 +179,7 @@ class ProductionRecordController extends Controller
         
         return Inertia::render('Livestock/ProductionRecords/Edit', [
             'productionRecord' => $productionRecord,
-            'animals' => Animal::where('farm_id', $productionRecord->farm_id)->get(),
+            'animals' => Animal::where('farm_id', $productionRecord->farm_id)->get(['id', 'animal_id', 'name', 'type', 'quantity']),
         ]);
     }
 
@@ -169,9 +191,31 @@ class ProductionRecordController extends Controller
             'production_type' => 'required|in:milk,eggs,meat,wool,honey,other',
             'quantity' => 'required|numeric|min:0',
             'unit' => 'required|string|max:20',
+            'total_eggs_collected' => 'nullable|numeric|min:0',
+            'breakages' => 'nullable|numeric|min:0',
+            'production' => 'nullable|numeric|min:0',
+            'laying_percentage' => 'nullable|numeric|min:0|max:100',
             'quality_grade' => 'nullable|in:excellent,good,fair,poor',
             'notes' => 'nullable|string',
         ]);
+
+        $animal = Animal::where('farm_id', $productionRecord->farm_id)->findOrFail($validated['animal_id']);
+
+        if ($validated['production_type'] === 'eggs') {
+            $validated['unit'] = $validated['unit'] ?: 'pieces';
+            $validated['production'] = $validated['production'] ?? $validated['quantity'];
+            $validated['total_eggs_collected'] = $validated['total_eggs_collected'] ?? $validated['quantity'];
+            $validated['breakages'] = $validated['breakages'] ?? 0;
+
+            if (!isset($validated['laying_percentage']) && (int) $animal->quantity > 0) {
+                $validated['laying_percentage'] = round((((float) $validated['production']) / (int) $animal->quantity) * 100, 2);
+            }
+        } else {
+            $validated['total_eggs_collected'] = null;
+            $validated['breakages'] = null;
+            $validated['production'] = null;
+            $validated['laying_percentage'] = null;
+        }
 
         $productionRecord->update($validated);
 

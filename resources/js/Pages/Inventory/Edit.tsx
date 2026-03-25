@@ -13,6 +13,10 @@ interface InventoryItem {
     category: string;
     unit: string;
     quantity: number;
+    total_eggs_collected?: number | null;
+    breakages?: number | null;
+    production?: number | null;
+    laying_percentage?: number | null;
     minimum_stock_level: number;
     unit_cost: number;
     currency: string;
@@ -32,6 +36,10 @@ export default function Edit({ inventory }: Props) {
         category: inventory.category,
         unit: inventory.unit,
         quantity: inventory.quantity.toString(),
+        total_eggs_collected: inventory.total_eggs_collected?.toString() || '',
+        breakages: inventory.breakages?.toString() || '',
+        production: inventory.production?.toString() || '',
+        laying_percentage: inventory.laying_percentage?.toString() || '',
         minimum_stock_level: inventory.minimum_stock_level?.toString() || '',
         unit_cost: inventory.unit_cost?.toString() || '',
         currency: inventory.currency,
@@ -102,6 +110,7 @@ export default function Edit({ inventory }: Props) {
                                         <SelectItem value="pesticide">Pesticide</SelectItem>
                                         <SelectItem value="equipment">Equipment</SelectItem>
                                         <SelectItem value="supplies">Supplies</SelectItem>
+                                        <SelectItem value="eggs">Eggs</SelectItem>
                                         <SelectItem value="other">Other</SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -134,6 +143,71 @@ export default function Edit({ inventory }: Props) {
                                     <p className="text-sm text-red-600">{errors.quantity}</p>
                                 )}
                             </div>
+
+                            {data.category === 'eggs' && (
+                                <>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="total_eggs_collected">Total Eggs Collected</Label>
+                                        <Input
+                                            id="total_eggs_collected"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={data.total_eggs_collected}
+                                            onChange={(e) => setData('total_eggs_collected', e.target.value)}
+                                        />
+                                        {errors.total_eggs_collected && (
+                                            <p className="text-sm text-red-600">{errors.total_eggs_collected}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="breakages">Breakages</Label>
+                                        <Input
+                                            id="breakages"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={data.breakages}
+                                            onChange={(e) => setData('breakages', e.target.value)}
+                                        />
+                                        {errors.breakages && (
+                                            <p className="text-sm text-red-600">{errors.breakages}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="production">Production</Label>
+                                        <Input
+                                            id="production"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={data.production}
+                                            onChange={(e) => setData('production', e.target.value)}
+                                        />
+                                        {errors.production && (
+                                            <p className="text-sm text-red-600">{errors.production}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="laying_percentage">Laying %</Label>
+                                        <Input
+                                            id="laying_percentage"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            max="100"
+                                            value={data.laying_percentage}
+                                            onChange={(e) => setData('laying_percentage', e.target.value)}
+                                        />
+                                        {errors.laying_percentage && (
+                                            <p className="text-sm text-red-600">{errors.laying_percentage}</p>
+                                        )}
+                                    </div>
+                                </>
+                            )}
 
                             <div className="space-y-2">
                                 <Label htmlFor="minimum_stock_level">Minimum Stock Level</Label>

@@ -11,6 +11,8 @@ interface Animal {
     id: number;
     animal_id: string;
     name: string;
+    type: string;
+    quantity: number;
 }
 
 interface ProductionRecord {
@@ -20,6 +22,10 @@ interface ProductionRecord {
     production_type: string;
     quantity: number;
     unit: string;
+    total_eggs_collected?: number | null;
+    breakages?: number | null;
+    production?: number | null;
+    laying_percentage?: number | null;
     quality_grade: string;
     notes: string;
 }
@@ -36,6 +42,10 @@ export default function Edit({ productionRecord, animals }: Props) {
         production_type: productionRecord.production_type,
         quantity: productionRecord.quantity.toString(),
         unit: productionRecord.unit,
+        total_eggs_collected: productionRecord.total_eggs_collected?.toString() || '',
+        breakages: productionRecord.breakages?.toString() || '',
+        production: productionRecord.production?.toString() || '',
+        laying_percentage: productionRecord.laying_percentage?.toString() || '',
         quality_grade: productionRecord.quality_grade || '',
         notes: productionRecord.notes || '',
     });
@@ -106,7 +116,12 @@ export default function Edit({ productionRecord, animals }: Props) {
                                 <Label htmlFor="production_type">Production Type *</Label>
                                 <Select
                                     value={data.production_type}
-                                    onValueChange={(value) => setData('production_type', value)}
+                                    onValueChange={(value) => {
+                                        setData('production_type', value);
+                                        if (value === 'eggs') {
+                                            setData('unit', 'pieces');
+                                        }
+                                    }}
                                 >
                                     <SelectTrigger>
                                         <SelectValue />
@@ -150,6 +165,63 @@ export default function Edit({ productionRecord, animals }: Props) {
                                     </Select>
                                 </div>
                             </div>
+
+                            {data.production_type === 'eggs' && (
+                                <>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="total_eggs_collected">Total Eggs Collected</Label>
+                                        <Input
+                                            id="total_eggs_collected"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={data.total_eggs_collected}
+                                            onChange={(e) => setData('total_eggs_collected', e.target.value)}
+                                            placeholder="0"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="breakages">Breakages</Label>
+                                        <Input
+                                            id="breakages"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={data.breakages}
+                                            onChange={(e) => setData('breakages', e.target.value)}
+                                            placeholder="0"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="production">Production</Label>
+                                        <Input
+                                            id="production"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={data.production}
+                                            onChange={(e) => setData('production', e.target.value)}
+                                            placeholder="0"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="laying_percentage">Laying %</Label>
+                                        <Input
+                                            id="laying_percentage"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            max="100"
+                                            value={data.laying_percentage}
+                                            onChange={(e) => setData('laying_percentage', e.target.value)}
+                                            placeholder="0-100"
+                                        />
+                                    </div>
+                                </>
+                            )}
 
                             <div className="space-y-2">
                                 <Label htmlFor="quality_grade">Quality Grade</Label>

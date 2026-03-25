@@ -16,6 +16,10 @@ interface ProductionRecord {
     production_type: string;
     quantity: number;
     unit: string;
+    total_eggs_collected?: number | null;
+    breakages?: number | null;
+    production?: number | null;
+    laying_percentage?: number | null;
     quality_grade: string;
     animal: { animal_id: string; name: string };
 }
@@ -259,6 +263,10 @@ export default function Index({ productionRecords, stats, noFarm, filters = {}, 
                                     <TableHead>Animal</TableHead>
                                     <TableHead>Type</TableHead>
                                     <TableHead>Quantity</TableHead>
+                                    <TableHead>Total Eggs Collected</TableHead>
+                                    <TableHead>Breakages</TableHead>
+                                    <TableHead>Production</TableHead>
+                                    <TableHead>Laying %</TableHead>
                                     <TableHead>Quality</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
@@ -266,7 +274,7 @@ export default function Index({ productionRecords, stats, noFarm, filters = {}, 
                             <TableBody>
                                 {productionRecords.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                                        <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                                             No production records found. Create your first production record to get started.
                                         </TableCell>
                                     </TableRow>
@@ -281,6 +289,10 @@ export default function Index({ productionRecords, stats, noFarm, filters = {}, 
                                             <TableCell>
                                                 {record.quantity} {record.unit}
                                             </TableCell>
+                                            <TableCell>{record.total_eggs_collected ?? '-'}</TableCell>
+                                            <TableCell>{record.breakages ?? '-'}</TableCell>
+                                            <TableCell>{record.production ?? '-'}</TableCell>
+                                            <TableCell>{record.laying_percentage != null ? `${record.laying_percentage}%` : '-'}</TableCell>
                                             <TableCell>
                                                 {record.quality_grade && (
                                                     <span className={`px-2 py-1 text-xs rounded ${

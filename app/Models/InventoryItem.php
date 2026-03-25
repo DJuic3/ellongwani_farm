@@ -19,6 +19,10 @@ class InventoryItem extends Model
         'category',
         'unit',
         'quantity',
+        'total_eggs_collected',
+        'breakages',
+        'production',
+        'laying_percentage',
         'minimum_stock_level',
         'unit_cost',
         'currency',
@@ -37,6 +41,10 @@ class InventoryItem extends Model
 
     protected $casts = [
         'quantity' => 'decimal:2',
+        'total_eggs_collected' => 'decimal:2',
+        'breakages' => 'decimal:2',
+        'production' => 'decimal:2',
+        'laying_percentage' => 'decimal:2',
         'minimum_stock_level' => 'decimal:2',
         'unit_cost' => 'decimal:2',
         'expiry_date' => 'date',

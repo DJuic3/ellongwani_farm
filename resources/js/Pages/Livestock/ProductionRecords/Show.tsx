@@ -10,6 +10,10 @@ interface ProductionRecord {
     production_type: string;
     quantity: number;
     unit: string;
+    total_eggs_collected?: number | null;
+    breakages?: number | null;
+    production?: number | null;
+    laying_percentage?: number | null;
     quality_grade: string;
     notes: string;
     animal: { animal_id: string; name: string };
@@ -76,6 +80,28 @@ export default function Show({ productionRecord }: Props) {
                                 {productionRecord.quantity} {productionRecord.unit}
                             </p>
                         </div>
+                        {productionRecord.production_type === 'eggs' && (
+                            <>
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Total Eggs Collected</p>
+                                    <p className="text-lg">{productionRecord.total_eggs_collected ?? '-'}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Breakages</p>
+                                    <p className="text-lg">{productionRecord.breakages ?? '-'}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Production</p>
+                                    <p className="text-lg">{productionRecord.production ?? '-'}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Laying %</p>
+                                    <p className="text-lg">
+                                        {productionRecord.laying_percentage != null ? `${productionRecord.laying_percentage}%` : '-'}
+                                    </p>
+                                </div>
+                            </>
+                        )}
                         {productionRecord.quality_grade && (
                             <div>
                                 <p className="text-sm font-medium text-muted-foreground">Quality Grade</p>
