@@ -191,6 +191,8 @@ class StaffController extends Controller
             'notes' => 'nullable|string',
             'role_id' => 'nullable|exists:roles,id',
             'create_user_account' => 'boolean',
+            'user_farm_ids' => 'nullable|array',
+            'user_farm_ids.*' => 'exists:farms,id',
         ]);
 
         $validated['employee_id'] = Staff::generateNextEmployeeId();
@@ -198,8 +200,14 @@ class StaffController extends Controller
         $farmId = $validated['farm_id'];
         $createUserAccount = $validated['create_user_account'] ?? false;
         $roleId = $validated['role_id'] ?? null;
+        $userFarmIds = collect($validated['user_farm_ids'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
         
-        unset($validated['create_user_account'], $validated['role_id']);
+        unset($validated['create_user_account'], $validated['role_id'], $validated['user_farm_ids']);
 
         // Create user account if email is provided and create_user_account is true
         $userId = null;
@@ -208,12 +216,15 @@ class StaffController extends Controller
                 'name' => $validated['first_name'] . ' ' . $validated['last_name'],
                 'email' => $validated['email'],
                 'password' => Hash::make('password'), // Default password
-                'current_farm_id' => $farmId,
+                'current_farm_id' => in_array((int) $farmId, $userFarmIds, true) ? $farmId : ($userFarmIds[0] ?? $farmId),
                 'password_changed_at' => null, // Will prompt for password change on first login
             ]);
 
             // Assign user to farm
-            $user->farms()->attach($farmId, ['is_active' => true]);
+            $farmAssignments = !empty($userFarmIds) ? $userFarmIds : [(int) $farmId];
+            $user->farms()->sync(
+                collect($farmAssignments)->mapWithKeys(fn ($id) => [$id => ['is_active' => true]])->all()
+            );
 
             // Assign role if provided
             if ($roleId) {
@@ -283,8 +294,13 @@ class StaffController extends Controller
         // Load user and role if staff has a user account
         $staff->load('user');
         $userRole = null;
+        $userFarmIds = [];
         if ($staff->user) {
             $userRole = $staff->user->roles()->first();
+            $userFarmIds = $staff->user->farms()
+                ->pluck('farms.id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
         }
 
         return Inertia::render('Staff/Edit', [
@@ -294,6 +310,7 @@ class StaffController extends Controller
             'farms' => $farms,
             'roles' => $roles,
             'userRole' => $userRole,
+            'userFarmIds' => $userFarmIds,
         ]);
     }
 
@@ -331,14 +348,22 @@ class StaffController extends Controller
             'notes' => 'nullable|string',
             'role_id' => 'nullable|exists:roles,id',
             'create_user_account' => 'boolean',
+            'user_farm_ids' => 'nullable|array',
+            'user_farm_ids.*' => 'exists:farms,id',
         ]);
 
         $validated['department_id'] = $validated['department_id'] ?? null;
         $farmId = $validated['farm_id'];
         $createUserAccount = $validated['create_user_account'] ?? false;
         $roleId = $validated['role_id'] ?? null;
+        $userFarmIds = collect($validated['user_farm_ids'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
         
-        unset($validated['create_user_account'], $validated['role_id']);
+        unset($validated['create_user_account'], $validated['role_id'], $validated['user_farm_ids']);
 
         // Handle user account creation/update
         $userId = $staff->user_id;
@@ -351,11 +376,14 @@ class StaffController extends Controller
                     $user->update([
                         'name' => $validated['first_name'] . ' ' . $validated['last_name'],
                         'email' => $validated['email'],
-                        'current_farm_id' => $farmId,
+                        'current_farm_id' => in_array((int) $farmId, $userFarmIds, true) ? $farmId : ($userFarmIds[0] ?? $farmId),
                     ]);
 
-                    // Update farm assignment - replace all with the new farm
-                    $user->farms()->sync([$farmId => ['is_active' => true]]);
+                    // Update farm assignments for the user account
+                    $farmAssignments = !empty($userFarmIds) ? $userFarmIds : [(int) $farmId];
+                    $user->farms()->sync(
+                        collect($farmAssignments)->mapWithKeys(fn ($id) => [$id => ['is_active' => true]])->all()
+                    );
 
                     // Update role
                     if ($roleId) {
@@ -373,11 +401,14 @@ class StaffController extends Controller
                     'name' => $validated['first_name'] . ' ' . $validated['last_name'],
                     'email' => $validated['email'],
                     'password' => Hash::make('password'),
-                    'current_farm_id' => $farmId,
+                    'current_farm_id' => in_array((int) $farmId, $userFarmIds, true) ? $farmId : ($userFarmIds[0] ?? $farmId),
                     'password_changed_at' => null,
                 ]);
 
-                $user->farms()->attach($farmId, ['is_active' => true]);
+                $farmAssignments = !empty($userFarmIds) ? $userFarmIds : [(int) $farmId];
+                $user->farms()->sync(
+                    collect($farmAssignments)->mapWithKeys(fn ($id) => [$id => ['is_active' => true]])->all()
+                );
 
                 if ($roleId) {
                     $role = Role::find($roleId);

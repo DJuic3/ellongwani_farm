@@ -82,6 +82,7 @@ export default function Create({ positions = [], departments = [], farms = [], r
         notes: '',
         create_user_account: false,
         role_id: '',
+        user_farm_ids: [] as string[],
     });
 
     const submit = (e: React.FormEvent) => {
@@ -99,6 +100,7 @@ export default function Create({ positions = [], departments = [], farms = [], r
 
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center gap-4">
                     <Link href="/staff">
@@ -114,6 +116,7 @@ export default function Create({ positions = [], departments = [], farms = [], r
         >
             <Head title="Add Staff" />
 
+            <div className="px-4 py-6 sm:px-6 lg:px-8">
             <Card className="w-full">
                 <CardHeader>
                     <CardTitle>Staff Information</CardTitle>
@@ -227,6 +230,40 @@ export default function Create({ positions = [], departments = [], farms = [], r
                                     <p className="text-sm text-muted-foreground">
                                         Select a role to assign to the user account. Leave empty if no role assignment is needed.
                                     </p>
+                                </div>
+                            )}
+
+                            {data.create_user_account && (
+                                <div className="space-y-2 md:col-span-2">
+                                    <Label>User Account Farm Access</Label>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded border p-3">
+                                        {farms.map((farm) => {
+                                            const checked = data.user_farm_ids.includes(String(farm.id));
+                                            return (
+                                                <label key={farm.id} className="flex items-center gap-2 text-sm">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={checked}
+                                                        onChange={(e) => {
+                                                            if (e.target.checked) {
+                                                                setData('user_farm_ids', [...data.user_farm_ids, String(farm.id)]);
+                                                            } else {
+                                                                setData('user_farm_ids', data.user_farm_ids.filter((id) => id !== String(farm.id)));
+                                                            }
+                                                        }}
+                                                        className="h-4 w-4 rounded border-gray-300"
+                                                    />
+                                                    <span>{farm.name}</span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        Select all farms this user account should access. If none is selected, the staff farm is used.
+                                    </p>
+                                    {errors.user_farm_ids && (
+                                        <p className="text-sm text-red-600">{errors.user_farm_ids}</p>
+                                    )}
                                 </div>
                             )}
 
@@ -458,6 +495,7 @@ export default function Create({ positions = [], departments = [], farms = [], r
                     </form>
                 </CardContent>
             </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }

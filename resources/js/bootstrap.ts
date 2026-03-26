@@ -8,6 +8,18 @@ import './echo';
 
 window.axios.defaults.withCredentials = true;
 
+let isHandlingSessionExpired = false;
+
+const handleSessionExpired = () => {
+    if (isHandlingSessionExpired) {
+        return;
+    }
+
+    isHandlingSessionExpired = true;
+    window.alert('Your session has expired (419). Please refresh your browser to continue.');
+    window.location.reload();
+};
+
 // Add client time header to all requests
 window.axios.interceptors.request.use(
     (config) => {
@@ -40,13 +52,12 @@ window.axios.interceptors.response.use(
                 return Promise.reject(error);
             }
 
-            // Handle other 401/419 errors
-            if ([401, 419].includes(error.response.status)) {
+            // Handle auth errors
+            if (error.response.status === 419) {
+                handleSessionExpired();
+            } else if (error.response.status === 401) {
                 const loginUrl = '/login';
-                if (error.response.status === 419 && window.location.pathname === loginUrl) {
-                    // Force a fresh page/token if login page itself is stale.
-                    window.location.reload();
-                } else if (window.location.pathname !== loginUrl) {
+                if (window.location.pathname !== loginUrl) {
                     window.location.href = loginUrl;
                 }
             }

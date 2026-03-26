@@ -85,9 +85,10 @@ interface Props {
     farms?: Farm[];
     roles?: Role[];
     userRole?: Role;
+    userFarmIds?: number[];
 }
 
-export default function Edit({ staff, positions = [], departments = [], farms = [], roles = [], userRole }: Props) {
+export default function Edit({ staff, positions = [], departments = [], farms = [], roles = [], userRole, userFarmIds = [] }: Props) {
     const { data, setData, put, processing, errors } = useForm({
         farm_id: String(staff.farm_id),
         first_name: staff.first_name,
@@ -108,6 +109,7 @@ export default function Edit({ staff, positions = [], departments = [], farms = 
         notes: staff.notes || '',
         create_user_account: !!staff.user,
         role_id: userRole ? String(userRole.id) : '',
+        user_farm_ids: (userFarmIds.length ? userFarmIds : [staff.farm_id]).map((id) => String(id)),
     });
 
     const submit = (e: React.FormEvent) => {
@@ -254,6 +256,40 @@ export default function Edit({ staff, positions = [], departments = [], farms = 
                                     <p className="text-sm text-muted-foreground">
                                         Select a role to assign to the user account. Leave empty if no role assignment is needed.
                                     </p>
+                                </div>
+                            )}
+
+                            {data.create_user_account && (
+                                <div className="space-y-2 md:col-span-2">
+                                    <Label>User Account Farm Access</Label>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded border p-3">
+                                        {farms.map((farm) => {
+                                            const checked = data.user_farm_ids.includes(String(farm.id));
+                                            return (
+                                                <label key={farm.id} className="flex items-center gap-2 text-sm">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={checked}
+                                                        onChange={(e) => {
+                                                            if (e.target.checked) {
+                                                                setData('user_farm_ids', [...data.user_farm_ids, String(farm.id)]);
+                                                            } else {
+                                                                setData('user_farm_ids', data.user_farm_ids.filter((id) => id !== String(farm.id)));
+                                                            }
+                                                        }}
+                                                        className="h-4 w-4 rounded border-gray-300"
+                                                    />
+                                                    <span>{farm.name}</span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        Select all farms this staff user's account can access.
+                                    </p>
+                                    {errors.user_farm_ids && (
+                                        <p className="text-sm text-red-600">{errors.user_farm_ids}</p>
+                                    )}
                                 </div>
                             )}
 
