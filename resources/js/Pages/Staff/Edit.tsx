@@ -88,6 +88,11 @@ interface Props {
     userFarmIds?: number[];
 }
 
+const normalizeDateForInput = (value?: string): string => {
+    if (!value) return '';
+    return value.includes('T') ? value.split('T')[0] : value;
+};
+
 export default function Edit({ staff, positions = [], departments = [], farms = [], roles = [], userRole, userFarmIds = [] }: Props) {
     const { data, setData, put, processing, errors } = useForm({
         farm_id: String(staff.farm_id),
@@ -96,9 +101,9 @@ export default function Edit({ staff, positions = [], departments = [], farms = 
         email: staff.email || '',
         phone: staff.phone || '',
         address: staff.address || '',
-        date_of_birth: staff.date_of_birth || '',
+        date_of_birth: normalizeDateForInput(staff.date_of_birth),
         idnumber: staff.idnumber || '',
-        hire_date: staff.hire_date,
+        hire_date: normalizeDateForInput(staff.hire_date),
         employment_type: staff.employment_type,
         position_id: staff.position_id ? String(staff.position_id) : '',
         department_id: staff.department_id ? String(staff.department_id) : '',

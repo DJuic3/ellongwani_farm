@@ -303,8 +303,12 @@ class StaffController extends Controller
                 ->all();
         }
 
+        $staffData = $staff->toArray();
+        $staffData['hire_date'] = $staff->hire_date?->format('Y-m-d');
+        $staffData['date_of_birth'] = $staff->date_of_birth?->format('Y-m-d');
+
         return Inertia::render('Staff/Edit', [
-            'staff' => $staff,
+            'staff' => $staffData,
             'positions' => $positions,
             'departments' => $departments,
             'farms' => $farms,
