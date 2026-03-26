@@ -22,6 +22,7 @@ import {
     Baby,
     Scale,
     Milk,
+    NotebookText,
     Calendar,
     Droplets,
     Bug,
@@ -188,6 +189,13 @@ export default function Sidebar() {
             href: '/production-records',
             icon: Milk,
             active: route().current('production-records.*'),
+            group: 'Livestock',
+        },
+        {
+            name: 'Daily Egg Log',
+            href: route('production-records.egg-log'),
+            icon: NotebookText,
+            active: route().current('production-records.egg-log'),
             group: 'Livestock',
         },
         // Horticulture

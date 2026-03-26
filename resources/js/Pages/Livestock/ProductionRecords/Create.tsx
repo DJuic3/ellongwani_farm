@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Upload } from 'lucide-react';
+import { useMemo } from 'react';
 
 interface Animal {
     id: number;
@@ -30,6 +31,11 @@ export default function Create({ animals }: Props) {
         breakages: '',
         production: '',
         laying_percentage: '',
+        signed_by: '',
+        opening_stock: '',
+        mortality: '',
+        closing_balance: '',
+        remarks: '',
         quality_grade: '',
         notes: '',
     });
@@ -39,8 +45,51 @@ export default function Create({ animals }: Props) {
         post('/production-records');
     };
 
+    const {
+        data: bulkData,
+        setData: setBulkData,
+        post: postBulk,
+        processing: bulkProcessing,
+        errors: bulkErrors,
+    } = useForm({
+        file: null as File | null,
+        animal_id: '',
+    });
+
+    const bulkSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        postBulk(route('production-records.import.process'), {
+            forceFormData: true,
+            preserveScroll: true,
+        });
+    };
+
+    const selectedAnimal = useMemo(
+        () => animals.find((animal) => animal.id.toString() === data.animal_id),
+        [animals, data.animal_id]
+    );
+
+    const productionValue = Number(data.production || 0);
+    const breakagesValue = Number(data.breakages || 0);
+    const totalCollected = data.production_type === 'eggs' ? productionValue + breakagesValue : Number(data.quantity || 0);
+    const openingStockValue = Number(data.opening_stock || 0);
+    const mortalityValue = Number(data.mortality || 0);
+    const computedClosingBalance =
+        data.production_type === 'eggs' && data.opening_stock !== ''
+            ? Math.max(openingStockValue - mortalityValue, 0)
+            : Number(data.closing_balance || 0);
+    const layingBase =
+        data.production_type === 'eggs'
+            ? (data.opening_stock !== '' || data.closing_balance !== '' ? computedClosingBalance : (selectedAnimal?.quantity || 0))
+            : 0;
+    const layingPercent =
+        data.production_type === 'eggs' && layingBase > 0
+            ? (totalCollected / layingBase) * 100
+            : 0;
+
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center gap-4">
                     <Link href="/production-records">
@@ -55,17 +104,63 @@ export default function Create({ animals }: Props) {
             }
         >
             <Head title="Add Production Record" />
+            <div className="px-4 py-6 sm:px-6 lg:px-8">
+                <Card className="w-full mb-6">
+                    <CardHeader>
+                        <CardTitle>Bulk Add from Excel/CSV</CardTitle>
+                        <CardDescription>
+                            Upload `.xlsx`, `.xls`, or `.csv` to add many egg records at once.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <form onSubmit={bulkSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                            <div className="space-y-2">
+                                <Label>Flock / Animal *</Label>
+                                <Select value={bulkData.animal_id} onValueChange={(value) => setBulkData('animal_id', value)}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select animal" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {animals.map((animal) => (
+                                            <SelectItem key={animal.id} value={String(animal.id)}>
+                                                {animal.name || animal.animal_id}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {bulkErrors.animal_id && <p className="text-sm text-red-600">{bulkErrors.animal_id}</p>}
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="bulk_file">Import file *</Label>
+                                <Input
+                                    id="bulk_file"
+                                    type="file"
+                                    accept=".xlsx,.xls,.csv,text/csv"
+                                    onChange={(e) => setBulkData('file', e.target.files?.[0] || null)}
+                                    required
+                                />
+                                {bulkErrors.file && <p className="text-sm text-red-600">{bulkErrors.file}</p>}
+                            </div>
+                            <div className="flex md:justify-end">
+                                <Button type="submit" disabled={bulkProcessing || !bulkData.file || !bulkData.animal_id}>
+                                    <Upload className="h-4 w-4 mr-2" />
+                                    {bulkProcessing ? 'Importing...' : 'Bulk Add'}
+                                </Button>
+                            </div>
+                        </form>
+                    </CardContent>
+                </Card>
 
-            <Card className="w-full">
-                <CardHeader>
-                    <CardTitle>Production Record Information</CardTitle>
-                    <CardDescription>
-                        Record milk, egg, meat, or other production
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={submit} className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card className="w-full">
+                    <CardHeader>
+                        <CardTitle>Production Record Information</CardTitle>
+                        <CardDescription>
+                            Record milk, egg, meat, or other production
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <form onSubmit={submit} className="space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="animal_id">Animal *</Label>
                                 <Select
@@ -134,10 +229,11 @@ export default function Create({ animals }: Props) {
                                         id="quantity"
                                         type="number"
                                         step="0.01"
-                                        value={data.quantity}
+                                        value={data.production_type === 'eggs' ? totalCollected.toString() : data.quantity}
                                         onChange={(e) => setData('quantity', e.target.value)}
                                         placeholder="0.00"
-                                        required
+                                        required={data.production_type !== 'eggs'}
+                                        readOnly={data.production_type === 'eggs'}
                                         className="flex-1"
                                     />
                                     <Select
@@ -163,14 +259,14 @@ export default function Create({ animals }: Props) {
                             {data.production_type === 'eggs' && (
                                 <>
                                     <div className="space-y-2">
-                                        <Label htmlFor="total_eggs_collected">Total Eggs Collected</Label>
+                                        <Label htmlFor="production">Production</Label>
                                         <Input
-                                            id="total_eggs_collected"
+                                            id="production"
                                             type="number"
                                             step="0.01"
                                             min="0"
-                                            value={data.total_eggs_collected}
-                                            onChange={(e) => setData('total_eggs_collected', e.target.value)}
+                                            value={data.production}
+                                            onChange={(e) => setData('production', e.target.value)}
                                             placeholder="0"
                                         />
                                     </div>
@@ -189,14 +285,14 @@ export default function Create({ animals }: Props) {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="production">Production</Label>
+                                        <Label htmlFor="total_eggs_collected">Total Eggs Collected</Label>
                                         <Input
-                                            id="production"
+                                            id="total_eggs_collected"
                                             type="number"
                                             step="0.01"
                                             min="0"
-                                            value={data.production}
-                                            onChange={(e) => setData('production', e.target.value)}
+                                            value={totalCollected.toString()}
+                                            readOnly
                                             placeholder="0"
                                         />
                                     </div>
@@ -205,13 +301,70 @@ export default function Create({ animals }: Props) {
                                         <Label htmlFor="laying_percentage">Laying %</Label>
                                         <Input
                                             id="laying_percentage"
+                                            type="text"
+                                            value={selectedAnimal && selectedAnimal.quantity > 0 ? layingPercent.toFixed(2) : ''}
+                                            readOnly
+                                            placeholder="auto"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="opening_stock">Opening Stock</Label>
+                                        <Input
+                                            id="opening_stock"
                                             type="number"
                                             step="0.01"
                                             min="0"
-                                            max="100"
-                                            value={data.laying_percentage}
-                                            onChange={(e) => setData('laying_percentage', e.target.value)}
-                                            placeholder="0-100"
+                                            value={data.opening_stock}
+                                            onChange={(e) => setData('opening_stock', e.target.value)}
+                                            placeholder="e.g. 925"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="mortality">Mortality</Label>
+                                        <Input
+                                            id="mortality"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={data.mortality}
+                                            onChange={(e) => setData('mortality', e.target.value)}
+                                            placeholder="e.g. 2"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="closing_balance">Closing Balance</Label>
+                                        <Input
+                                            id="closing_balance"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={(data.opening_stock !== '' || data.mortality !== '') ? computedClosingBalance.toString() : data.closing_balance}
+                                            readOnly={data.opening_stock !== ''}
+                                            onChange={(e) => setData('closing_balance', e.target.value)}
+                                            placeholder="auto from opening - mortality"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="remarks">Remarks</Label>
+                                        <Input
+                                            id="remarks"
+                                            value={data.remarks}
+                                            onChange={(e) => setData('remarks', e.target.value)}
+                                            placeholder="e.g. Prolapse, Underweight"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-2 md:col-span-2">
+                                        <Label htmlFor="signed_by">Signature / Recorded By</Label>
+                                        <Input
+                                            id="signed_by"
+                                            value={data.signed_by}
+                                            onChange={(e) => setData('signed_by', e.target.value)}
+                                            placeholder="Name or signature"
                                         />
                                     </div>
                                 </>
@@ -245,21 +398,22 @@ export default function Create({ animals }: Props) {
                                     placeholder="Additional notes..."
                                 />
                             </div>
-                        </div>
+                            </div>
 
-                        <div className="flex justify-end gap-4">
-                            <Link href="/production-records">
-                                <Button type="button" variant="outline">
-                                    Cancel
+                            <div className="flex justify-end gap-4">
+                                <Link href="/production-records">
+                                    <Button type="button" variant="outline">
+                                        Cancel
+                                    </Button>
+                                </Link>
+                                <Button type="submit" disabled={processing}>
+                                    {processing ? 'Creating...' : 'Create Production Record'}
                                 </Button>
-                            </Link>
-                            <Button type="submit" disabled={processing}>
-                                {processing ? 'Creating...' : 'Create Production Record'}
-                            </Button>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
+                            </div>
+                        </form>
+                    </CardContent>
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }

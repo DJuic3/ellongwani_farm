@@ -18,6 +18,11 @@ class ProductionRecord extends Model
         'breakages',
         'production',
         'laying_percentage',
+        'signed_by',
+        'opening_stock',
+        'mortality',
+        'closing_balance',
+        'remarks',
         'quality_grade',
         'notes',
         'recorded_by',
@@ -28,6 +33,9 @@ class ProductionRecord extends Model
         'quantity' => 'decimal:2',
         'production' => 'decimal:2',
         'laying_percentage' => 'decimal:2',
+        'opening_stock' => 'decimal:2',
+        'mortality' => 'decimal:2',
+        'closing_balance' => 'decimal:2',
     ];
 
     public function farm(): BelongsTo

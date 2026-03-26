@@ -7,12 +7,230 @@ use App\Models\ProductionRecord;
 use App\Models\Animal;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ProductionRecordController extends Controller
 {
+    public function eggLog(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+
+        if (!$farmId) {
+            return Inertia::render('Livestock/ProductionRecords/EggLog', [
+                'noFarm' => true,
+                'records' => [],
+                'filters' => [
+                    'month' => (int) now()->month,
+                    'year' => (int) now()->year,
+                ],
+            ]);
+        }
+
+        $month = (int) ($request->input('month') ?: now()->month);
+        $year = (int) ($request->input('year') ?: now()->year);
+
+        $records = ProductionRecord::where('farm_id', $farmId)
+            ->where('production_type', 'eggs')
+            ->whereYear('record_date', $year)
+            ->whereMonth('record_date', $month)
+            ->with(['recordedBy:id,name'])
+            ->orderBy('record_date')
+            ->get();
+
+        return Inertia::render('Livestock/ProductionRecords/EggLog', [
+            'records' => $records,
+            'filters' => [
+                'month' => $month,
+                'year' => $year,
+            ],
+            'summary' => [
+                'days' => $records->count(),
+                'total_production' => (float) $records->sum('production'),
+                'total_breakages' => (float) $records->sum('breakages'),
+                'total_collected' => (float) $records->sum('total_eggs_collected'),
+                'total_mortality' => (float) $records->sum('mortality'),
+                'latest_closing_balance' => (float) ($records->last()?->closing_balance ?? 0),
+                'average_laying_percentage' => round((float) ($records->avg('laying_percentage') ?? 0), 2),
+            ],
+        ]);
+    }
+
+    public function import(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+
+        if (!$farmId) {
+            return redirect()->route('production-records.index')
+                ->with('error', 'Please select a farm first.');
+        }
+
+        return Inertia::render('Livestock/ProductionRecords/Import', [
+            'animals' => Animal::where('farm_id', $farmId)->get(['id', 'animal_id', 'name', 'quantity']),
+        ]);
+    }
+
+    public function processImport(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:csv,txt,xlsx,xls|max:10240',
+            'animal_id' => 'required|exists:animals,id',
+        ]);
+
+        $farmId = $request->user()->current_farm_id;
+        if (!$farmId) {
+            return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $animal = Animal::where('farm_id', $farmId)->findOrFail((int) $request->input('animal_id'));
+        $file = $request->file('file');
+        $rows = $this->extractImportRows($file);
+        if (count($rows) < 2) {
+            return back()->withErrors(['file' => 'Import file must contain a header row and at least one data row.']);
+        }
+
+        $headerRow = $rows[0];
+        if (empty($headerRow)) {
+            return back()->withErrors(['file' => 'Import file must contain a header row.']);
+        }
+
+        $headers = array_map(fn ($h) => strtolower(trim((string) $h)), $headerRow);
+        $columnMap = [
+            'date' => ['date', 'record_date', 'day'],
+            'production' => ['production', 'eggs_production'],
+            'breakages' => ['breakages', 'breakage', 'broken_eggs'],
+            'total' => ['total', 'total_eggs_collected', 'total_eggs', 'eggs_collected'],
+            'opening_stock' => ['opening_stock', 'opening', 'opening_balance'],
+            'mortality' => ['mortality', 'deaths', 'dead'],
+            'closing_balance' => ['closing_balance', 'closing', 'stock_count'],
+            'remarks' => ['remarks', 'remark', 'notes'],
+            'signature' => ['signature', 'signed_by', 'signed', 'recorded_by'],
+        ];
+
+        $columnIndexes = [];
+        foreach ($columnMap as $field => $possibleNames) {
+            foreach ($possibleNames as $name) {
+                $idx = array_search($name, $headers, true);
+                if ($idx !== false) {
+                    $columnIndexes[$field] = $idx;
+                    break;
+                }
+            }
+        }
+
+        if (!isset($columnIndexes['date'])) {
+            return back()->withErrors(['file' => 'File must contain a Date column.']);
+        }
+
+        if (!isset($columnIndexes['production']) && !isset($columnIndexes['total'])) {
+            return back()->withErrors(['file' => 'File must contain Production or Total Eggs column.']);
+        }
+
+        $created = 0;
+        $updated = 0;
+        $errors = [];
+        $rowNumber = 1;
+        $lastResolvedDate = null;
+
+        DB::beginTransaction();
+        try {
+            for ($i = 1; $i < count($rows); $i++) {
+                $row = $rows[$i];
+                $rowNumber = $i + 1;
+                if (empty(array_filter($row, fn ($v) => trim((string) $v) !== ''))) {
+                    continue;
+                }
+
+                $rawDate = $row[$columnIndexes['date']] ?? null;
+                $recordDate = $this->parseImportDate($rawDate);
+                if ($recordDate === null && $this->isDittoDateMarker($rawDate) && $lastResolvedDate !== null) {
+                    $recordDate = $lastResolvedDate;
+                }
+                if (!$recordDate) {
+                    $errors[] = "Row {$rowNumber}: invalid date";
+                    continue;
+                }
+                $lastResolvedDate = $recordDate;
+
+                $production = isset($columnIndexes['production'])
+                    ? $this->parseImportNumber($row[$columnIndexes['production']] ?? null)
+                    : null;
+                $breakages = isset($columnIndexes['breakages'])
+                    ? $this->parseImportNumber($row[$columnIndexes['breakages']] ?? null)
+                    : 0;
+                $total = isset($columnIndexes['total'])
+                    ? $this->parseImportNumber($row[$columnIndexes['total']] ?? null)
+                    : null;
+                $signedBy = isset($columnIndexes['signature'])
+                    ? trim((string) ($row[$columnIndexes['signature']] ?? ''))
+                    : null;
+                $openingStock = isset($columnIndexes['opening_stock'])
+                    ? $this->parseImportNumber($row[$columnIndexes['opening_stock']] ?? null)
+                    : null;
+                $mortality = isset($columnIndexes['mortality'])
+                    ? $this->parseImportNumber($row[$columnIndexes['mortality']] ?? null)
+                    : null;
+                $closingBalance = isset($columnIndexes['closing_balance'])
+                    ? $this->parseImportNumber($row[$columnIndexes['closing_balance']] ?? null)
+                    : null;
+                $remarks = isset($columnIndexes['remarks'])
+                    ? trim((string) ($row[$columnIndexes['remarks']] ?? ''))
+                    : null;
+
+                $payload = [
+                    'farm_id' => $farmId,
+                    'animal_id' => $animal->id,
+                    'record_date' => $recordDate,
+                    'production_type' => 'eggs',
+                    'unit' => 'pieces',
+                    'production' => $production,
+                    'breakages' => $breakages,
+                    'total_eggs_collected' => $total,
+                    'quality_grade' => null,
+                    'notes' => null,
+                    'recorded_by' => $request->user()->id,
+                    'signed_by' => $signedBy !== '' ? $signedBy : null,
+                    'opening_stock' => $openingStock,
+                    'mortality' => $mortality,
+                    'closing_balance' => $closingBalance,
+                    'remarks' => $remarks !== '' ? $remarks : null,
+                ];
+
+                $payload = $this->normalizeEggMetrics($payload, $animal);
+
+                $existing = ProductionRecord::where('farm_id', $farmId)
+                    ->where('animal_id', $animal->id)
+                    ->where('production_type', 'eggs')
+                    ->whereDate('record_date', $recordDate)
+                    ->first();
+
+                if ($existing) {
+                    $existing->update($payload);
+                    $updated++;
+                } else {
+                    ProductionRecord::create($payload);
+                    $created++;
+                }
+            }
+
+            DB::commit();
+
+            $message = "Import complete: {$created} created, {$updated} updated.";
+            if (!empty($errors)) {
+                $message .= ' Skipped rows: ' . implode('; ', array_slice($errors, 0, 10));
+            }
+
+            return redirect()->route('production-records.egg-log')
+                ->with('success', $message);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return back()->withErrors(['file' => 'Import failed: ' . $e->getMessage()]);
+        }
+    }
+
     public function index(Request $request): Response
     {
         $farmId = $request->user()->current_farm_id;
@@ -120,12 +338,17 @@ class ProductionRecordController extends Controller
             'animal_id' => 'required|exists:animals,id',
             'record_date' => 'required|date',
             'production_type' => 'required|in:milk,eggs,meat,wool,honey,other',
-            'quantity' => 'required|numeric|min:0',
+            'quantity' => 'nullable|numeric|min:0',
             'unit' => 'required|string|max:20',
             'total_eggs_collected' => 'nullable|numeric|min:0',
             'breakages' => 'nullable|numeric|min:0',
             'production' => 'nullable|numeric|min:0',
             'laying_percentage' => 'nullable|numeric|min:0|max:100',
+            'signed_by' => 'nullable|string|max:255',
+            'opening_stock' => 'nullable|numeric|min:0',
+            'mortality' => 'nullable|numeric|min:0',
+            'closing_balance' => 'nullable|numeric|min:0',
+            'remarks' => 'nullable|string',
             'quality_grade' => 'nullable|in:excellent,good,fair,poor',
             'notes' => 'nullable|string',
         ]);
@@ -139,15 +362,9 @@ class ProductionRecordController extends Controller
         $animal = Animal::where('farm_id', $farmId)->findOrFail($validated['animal_id']);
 
         if ($validated['production_type'] === 'eggs') {
-            $validated['unit'] = $validated['unit'] ?: 'pieces';
-            $validated['production'] = $validated['production'] ?? $validated['quantity'];
-            $validated['total_eggs_collected'] = $validated['total_eggs_collected'] ?? $validated['quantity'];
-            $validated['breakages'] = $validated['breakages'] ?? 0;
-
-            if (!isset($validated['laying_percentage']) && (int) $animal->quantity > 0) {
-                $validated['laying_percentage'] = round((((float) $validated['production']) / (int) $animal->quantity) * 100, 2);
-            }
+            $validated = $this->normalizeEggMetrics($validated, $animal);
         } else {
+            $validated['quantity'] = $validated['quantity'] ?? 0;
             $validated['total_eggs_collected'] = null;
             $validated['breakages'] = null;
             $validated['production'] = null;
@@ -189,12 +406,17 @@ class ProductionRecordController extends Controller
             'animal_id' => 'required|exists:animals,id',
             'record_date' => 'required|date',
             'production_type' => 'required|in:milk,eggs,meat,wool,honey,other',
-            'quantity' => 'required|numeric|min:0',
+            'quantity' => 'nullable|numeric|min:0',
             'unit' => 'required|string|max:20',
             'total_eggs_collected' => 'nullable|numeric|min:0',
             'breakages' => 'nullable|numeric|min:0',
             'production' => 'nullable|numeric|min:0',
             'laying_percentage' => 'nullable|numeric|min:0|max:100',
+            'signed_by' => 'nullable|string|max:255',
+            'opening_stock' => 'nullable|numeric|min:0',
+            'mortality' => 'nullable|numeric|min:0',
+            'closing_balance' => 'nullable|numeric|min:0',
+            'remarks' => 'nullable|string',
             'quality_grade' => 'nullable|in:excellent,good,fair,poor',
             'notes' => 'nullable|string',
         ]);
@@ -202,15 +424,9 @@ class ProductionRecordController extends Controller
         $animal = Animal::where('farm_id', $productionRecord->farm_id)->findOrFail($validated['animal_id']);
 
         if ($validated['production_type'] === 'eggs') {
-            $validated['unit'] = $validated['unit'] ?: 'pieces';
-            $validated['production'] = $validated['production'] ?? $validated['quantity'];
-            $validated['total_eggs_collected'] = $validated['total_eggs_collected'] ?? $validated['quantity'];
-            $validated['breakages'] = $validated['breakages'] ?? 0;
-
-            if (!isset($validated['laying_percentage']) && (int) $animal->quantity > 0) {
-                $validated['laying_percentage'] = round((((float) $validated['production']) / (int) $animal->quantity) * 100, 2);
-            }
+            $validated = $this->normalizeEggMetrics($validated, $animal);
         } else {
+            $validated['quantity'] = $validated['quantity'] ?? 0;
             $validated['total_eggs_collected'] = null;
             $validated['breakages'] = null;
             $validated['production'] = null;
@@ -231,5 +447,125 @@ class ProductionRecordController extends Controller
 
         return redirect()->route('production-records.index')
             ->with('success', 'Production record deleted successfully.');
+    }
+
+    private function normalizeEggMetrics(array $validated, Animal $animal): array
+    {
+        $production = isset($validated['production']) ? (float) $validated['production'] : null;
+        $breakages = isset($validated['breakages']) ? (float) $validated['breakages'] : 0.0;
+        $totalCollected = isset($validated['total_eggs_collected']) ? (float) $validated['total_eggs_collected'] : null;
+        $quantity = isset($validated['quantity']) ? (float) $validated['quantity'] : null;
+
+        if ($production !== null) {
+            $totalCollected = $production + $breakages;
+        } elseif ($totalCollected !== null) {
+            $production = max($totalCollected - $breakages, 0);
+        } elseif ($quantity !== null) {
+            $totalCollected = $quantity;
+            $production = max($totalCollected - $breakages, 0);
+        } else {
+            $production = 0.0;
+            $totalCollected = $breakages;
+        }
+
+        $validated['unit'] = 'pieces';
+        $validated['production'] = $production;
+        $validated['breakages'] = $breakages;
+        $validated['total_eggs_collected'] = $totalCollected;
+        $validated['quantity'] = $totalCollected;
+
+        $openingStock = isset($validated['opening_stock']) ? (float) $validated['opening_stock'] : null;
+        $mortality = isset($validated['mortality']) ? (float) $validated['mortality'] : 0.0;
+        $closingBalance = isset($validated['closing_balance']) ? (float) $validated['closing_balance'] : null;
+
+        if ($openingStock !== null) {
+            $closingBalance = max($openingStock - $mortality, 0);
+        } elseif ($closingBalance !== null) {
+            $openingStock = $closingBalance + $mortality;
+        }
+
+        $validated['opening_stock'] = $openingStock;
+        $validated['mortality'] = $mortality;
+        $validated['closing_balance'] = $closingBalance;
+
+        $flockSize = (int) ($closingBalance ?? $animal->quantity ?? 0);
+        $validated['laying_percentage'] = $flockSize > 0
+            ? round(($totalCollected / $flockSize) * 100, 2)
+            : null;
+
+        return $validated;
+    }
+
+    private function parseImportDate(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $raw = trim((string) $value);
+        if ($raw === '') {
+            return null;
+        }
+
+        $formats = ['Y-m-d', 'd/m/Y', 'd/m/y', 'd-m-Y', 'd-m-y', 'Y/m/d', 'm/d/Y', 'm/d/y'];
+        foreach ($formats as $format) {
+            $date = \DateTime::createFromFormat($format, $raw);
+            if ($date !== false) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        $timestamp = strtotime($raw);
+        return $timestamp !== false ? date('Y-m-d', $timestamp) : null;
+    }
+
+    private function parseImportNumber(mixed $value): ?float
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $clean = trim((string) $value);
+        if ($clean === '') {
+            return null;
+        }
+
+        $clean = preg_replace('/[^\d.,-]/', '', $clean);
+        $clean = str_replace(',', '.', $clean);
+
+        return is_numeric($clean) ? (float) $clean : null;
+    }
+
+    private function extractImportRows(UploadedFile $file): array
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if (in_array($extension, ['xlsx', 'xls'], true)) {
+            $spreadsheet = IOFactory::load($file->getRealPath());
+            return $spreadsheet->getActiveSheet()->toArray();
+        }
+
+        $rows = [];
+        $handle = fopen($file->getRealPath(), 'r');
+        if ($handle === false) {
+            return [];
+        }
+
+        while (($row = fgetcsv($handle)) !== false) {
+            $rows[] = $row;
+        }
+        fclose($handle);
+
+        return $rows;
+    }
+
+    private function isDittoDateMarker(mixed $value): bool
+    {
+        if ($value === null) {
+            return false;
+        }
+
+        $normalized = strtolower(trim((string) $value));
+        return in_array($normalized, ['"', "''", '""', 'ditto', 'same'], true);
     }
 }

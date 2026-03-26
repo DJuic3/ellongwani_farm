@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { Plus, Eye, Edit, Trash2, Milk, Package, TrendingUp, Calendar, Filter, Search } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Milk, Package, TrendingUp, Calendar, Filter, Search, NotebookText } from 'lucide-react';
 import { PaginatedData } from '@/types';
 import { useState } from 'react';
 
@@ -20,6 +20,7 @@ interface ProductionRecord {
     breakages?: number | null;
     production?: number | null;
     laying_percentage?: number | null;
+    signed_by?: string | null;
     quality_grade: string;
     animal: { animal_id: string; name: string };
 }
@@ -102,12 +103,20 @@ export default function Index({ productionRecords, stats, noFarm, filters = {}, 
                             Production Records
                         </h2>
                     </div>
-                    <Link href="/production-records/create">
-                        <Button>
-                            <Plus className="h-4 w-4 mr-2" />
-                            Add Production Record
-                        </Button>
-                    </Link>
+                    <div className="flex items-center gap-2">
+                        <Link href={route('production-records.egg-log')}>
+                            <Button variant="outline">
+                                <NotebookText className="h-4 w-4 mr-2" />
+                                Daily Egg Log
+                            </Button>
+                        </Link>
+                        <Link href="/production-records/create">
+                            <Button>
+                                <Plus className="h-4 w-4 mr-2" />
+                                Add Production Record
+                            </Button>
+                        </Link>
+                    </div>
                 </div>
             }
         >
@@ -263,10 +272,11 @@ export default function Index({ productionRecords, stats, noFarm, filters = {}, 
                                     <TableHead>Animal</TableHead>
                                     <TableHead>Type</TableHead>
                                     <TableHead>Quantity</TableHead>
-                                    <TableHead>Total Eggs Collected</TableHead>
+                                    <TableHead>Total Eggs</TableHead>
                                     <TableHead>Breakages</TableHead>
                                     <TableHead>Production</TableHead>
                                     <TableHead>Laying %</TableHead>
+                                    <TableHead>Signature</TableHead>
                                     <TableHead>Quality</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
@@ -274,7 +284,7 @@ export default function Index({ productionRecords, stats, noFarm, filters = {}, 
                             <TableBody>
                                 {productionRecords.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                                        <TableCell colSpan={11} className="text-center py-8 text-muted-foreground">
                                             No production records found. Create your first production record to get started.
                                         </TableCell>
                                     </TableRow>
@@ -289,10 +299,11 @@ export default function Index({ productionRecords, stats, noFarm, filters = {}, 
                                             <TableCell>
                                                 {record.quantity} {record.unit}
                                             </TableCell>
-                                            <TableCell>{record.total_eggs_collected ?? '-'}</TableCell>
-                                            <TableCell>{record.breakages ?? '-'}</TableCell>
-                                            <TableCell>{record.production ?? '-'}</TableCell>
+                                            <TableCell>{record.production_type === 'eggs' ? (record.total_eggs_collected ?? '-') : '-'}</TableCell>
+                                            <TableCell>{record.production_type === 'eggs' ? (record.breakages ?? '-') : '-'}</TableCell>
+                                            <TableCell>{record.production_type === 'eggs' ? (record.production ?? '-') : '-'}</TableCell>
                                             <TableCell>{record.laying_percentage != null ? `${record.laying_percentage}%` : '-'}</TableCell>
+                                            <TableCell>{record.production_type === 'eggs' ? (record.signed_by || '-') : '-'}</TableCell>
                                             <TableCell>
                                                 {record.quality_grade && (
                                                     <span className={`px-2 py-1 text-xs rounded ${

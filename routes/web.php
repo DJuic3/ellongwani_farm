@@ -39,6 +39,12 @@ Route::middleware(['auth', 'password.changed', 'activity.log'])->group(function 
     Route::resource('feeding-records', App\Http\Controllers\Livestock\FeedingRecordController::class);
     Route::resource('breeding-records', App\Http\Controllers\Livestock\BreedingRecordController::class);
     Route::resource('weight-records', App\Http\Controllers\Livestock\WeightRecordController::class);
+    Route::get('production-records/import', [App\Http\Controllers\Livestock\ProductionRecordController::class, 'import'])
+        ->name('production-records.import');
+    Route::post('production-records/import', [App\Http\Controllers\Livestock\ProductionRecordController::class, 'processImport'])
+        ->name('production-records.import.process');
+    Route::get('production-records/egg-log', [App\Http\Controllers\Livestock\ProductionRecordController::class, 'eggLog'])
+        ->name('production-records.egg-log');
     Route::resource('production-records', App\Http\Controllers\Livestock\ProductionRecordController::class);
     
     // Horticulture Routes

@@ -14,6 +14,7 @@ interface ProductionRecord {
     breakages?: number | null;
     production?: number | null;
     laying_percentage?: number | null;
+    signed_by?: string | null;
     quality_grade: string;
     notes: string;
     animal: { animal_id: string; name: string };
@@ -99,6 +100,10 @@ export default function Show({ productionRecord }: Props) {
                                     <p className="text-lg">
                                         {productionRecord.laying_percentage != null ? `${productionRecord.laying_percentage}%` : '-'}
                                     </p>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">Signature</p>
+                                    <p className="text-lg">{productionRecord.signed_by || '-'}</p>
                                 </div>
                             </>
                         )}
