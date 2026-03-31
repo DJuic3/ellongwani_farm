@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Eye, PencilLine } from 'lucide-react';
 
 interface EggRecord {
     id: number;
@@ -123,13 +123,13 @@ export default function EggLog({ noFarm, records, filters, summary }: Props) {
                                 <CardTitle>Monthly Summary</CardTitle>
                             </CardHeader>
                             <CardContent className="grid grid-cols-2 md:grid-cols-6 gap-4 text-sm">
-                                <div><span className="text-muted-foreground">Days:</span> {summary.days}</div>
-                                <div><span className="text-muted-foreground">Production:</span> {summary.total_production}</div>
-                                <div><span className="text-muted-foreground">Breakages:</span> {summary.total_breakages}</div>
-                                <div><span className="text-muted-foreground">Total Eggs:</span> {summary.total_collected}</div>
-                                <div><span className="text-muted-foreground">Mortality:</span> {summary.total_mortality}</div>
-                                <div><span className="text-muted-foreground">Closing Stock:</span> {summary.latest_closing_balance}</div>
-                                <div><span className="text-muted-foreground">Avg Laying %:</span> {summary.average_laying_percentage}%</div>
+                                <div className="rounded-md border p-3"><span className="text-muted-foreground">Days:</span> {summary.days}</div>
+                                <div className="rounded-md border p-3"><span className="text-muted-foreground">Production:</span> {summary.total_production}</div>
+                                <div className="rounded-md border p-3"><span className="text-muted-foreground">Breakages:</span> {summary.total_breakages}</div>
+                                <div className="rounded-md border p-3"><span className="text-muted-foreground">Total Eggs:</span> {summary.total_collected}</div>
+                                <div className="rounded-md border p-3"><span className="text-muted-foreground">Mortality:</span> {summary.total_mortality}</div>
+                                <div className="rounded-md border p-3"><span className="text-muted-foreground">Closing Stock:</span> {summary.latest_closing_balance}</div>
+                                <div className="rounded-md border p-3"><span className="text-muted-foreground">Avg Laying %:</span> {summary.average_laying_percentage}%</div>
                             </CardContent>
                         </Card>
                     )}
@@ -177,9 +177,20 @@ export default function EggLog({ noFarm, records, filters, summary }: Props) {
                                                 <TableCell>{record.remarks || '-'}</TableCell>
                                                 <TableCell>{record.signed_by || record.recordedBy?.name || '-'}</TableCell>
                                                 <TableCell className="text-right">
-                                                    <Link href={`/production-records/${record.id}/edit`}>
-                                                        <Button variant="outline" size="sm">Edit</Button>
-                                                    </Link>
+                                                    <div className="flex justify-end gap-2">
+                                                        <Link href={`/production-records/${record.id}`}>
+                                                            <Button variant="outline" size="sm">
+                                                                <Eye className="h-4 w-4 mr-1" />
+                                                                Show
+                                                            </Button>
+                                                        </Link>
+                                                        <Link href={`/production-records/${record.id}/edit`}>
+                                                            <Button size="sm">
+                                                                <PencilLine className="h-4 w-4 mr-1" />
+                                                                Edit
+                                                            </Button>
+                                                        </Link>
+                                                    </div>
                                                 </TableCell>
                                             </TableRow>
                                         ))

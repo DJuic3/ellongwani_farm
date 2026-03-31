@@ -107,7 +107,6 @@ export default function Edit({ productionRecord, animals }: Props) {
         >
             <Head title="Edit Production Record" />
             <div className="px-4 py-6 sm:px-6 lg:px-8">
-                <div className="mx-auto w-full max-w-7xl">
                 <Card className="w-full">
                     <CardHeader>
                         <CardTitle>Production Record Information</CardTitle>
@@ -359,7 +358,6 @@ export default function Edit({ productionRecord, animals }: Props) {
                         </form>
                     </CardContent>
                 </Card>
-                </div>
             </div>
         </AuthenticatedLayout>
     );

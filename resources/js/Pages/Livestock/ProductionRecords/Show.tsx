@@ -15,6 +15,10 @@ interface ProductionRecord {
     production?: number | null;
     laying_percentage?: number | null;
     signed_by?: string | null;
+    opening_stock?: number | null;
+    mortality?: number | null;
+    closing_balance?: number | null;
+    remarks?: string | null;
     quality_grade: string;
     notes: string;
     animal: { animal_id: string; name: string };
@@ -28,6 +32,7 @@ interface Props {
 export default function Show({ productionRecord }: Props) {
     return (
         <AuthenticatedLayout
+            fullWidth
             header={
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
@@ -50,14 +55,53 @@ export default function Show({ productionRecord }: Props) {
             }
         >
             <Head title="Production Record" />
+            <div className="px-4 py-6 sm:px-6 lg:px-8">
+                <Card className="w-full">
+                    <CardHeader>
+                        <CardTitle>Production Record Details</CardTitle>
+                        <CardDescription>Production tracking information</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {productionRecord.production_type === 'eggs' && (
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                                <div className="rounded-md border p-3">
+                                    <p className="text-xs text-muted-foreground">Opening Stock</p>
+                                    <p className="text-xl font-semibold">{productionRecord.opening_stock ?? '-'}</p>
+                                </div>
+                                <div className="rounded-md border p-3">
+                                    <p className="text-xs text-muted-foreground">Mortality</p>
+                                    <p className="text-xl font-semibold">{productionRecord.mortality ?? '-'}</p>
+                                </div>
+                                <div className="rounded-md border p-3">
+                                    <p className="text-xs text-muted-foreground">Closing Balance</p>
+                                    <p className="text-xl font-semibold">{productionRecord.closing_balance ?? '-'}</p>
+                                </div>
+                                <div className="rounded-md border p-3">
+                                    <p className="text-xs text-muted-foreground">Laying %</p>
+                                    <p className="text-xl font-semibold">
+                                        {productionRecord.laying_percentage != null ? `${productionRecord.laying_percentage}%` : '-'}
+                                    </p>
+                                </div>
+                                <div className="rounded-md border p-3">
+                                    <p className="text-xs text-muted-foreground">Production</p>
+                                    <p className="text-xl font-semibold">{productionRecord.production ?? '-'}</p>
+                                </div>
+                                <div className="rounded-md border p-3">
+                                    <p className="text-xs text-muted-foreground">Breakages</p>
+                                    <p className="text-xl font-semibold">{productionRecord.breakages ?? '-'}</p>
+                                </div>
+                                <div className="rounded-md border p-3">
+                                    <p className="text-xs text-muted-foreground">Total Eggs Collected</p>
+                                    <p className="text-xl font-semibold">{productionRecord.total_eggs_collected ?? '-'}</p>
+                                </div>
+                                <div className="rounded-md border p-3">
+                                    <p className="text-xs text-muted-foreground">Signature</p>
+                                    <p className="text-xl font-semibold">{productionRecord.signed_by || '-'}</p>
+                                </div>
+                            </div>
+                        )}
 
-            <Card className="w-full">
-                <CardHeader>
-                    <CardTitle>Production Record Details</CardTitle>
-                    <CardDescription>Production tracking information</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <p className="text-sm font-medium text-muted-foreground">Animal</p>
                             <p className="text-lg">
@@ -105,6 +149,10 @@ export default function Show({ productionRecord }: Props) {
                                     <p className="text-sm font-medium text-muted-foreground">Signature</p>
                                     <p className="text-lg">{productionRecord.signed_by || '-'}</p>
                                 </div>
+                                <div className="md:col-span-2">
+                                    <p className="text-sm font-medium text-muted-foreground">Remarks</p>
+                                    <p className="text-lg">{productionRecord.remarks || '-'}</p>
+                                </div>
                             </>
                         )}
                         {productionRecord.quality_grade && (
@@ -133,9 +181,10 @@ export default function Show({ productionRecord }: Props) {
                                 <p className="text-lg">{productionRecord.recordedBy.name}</p>
                             </div>
                         )}
-                    </div>
-                </CardContent>
-            </Card>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }
