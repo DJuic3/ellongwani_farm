@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Livestock;
 use App\Http\Controllers\Controller;
 use App\Models\ProductionRecord;
 use App\Models\Animal;
+use App\Models\InventoryItem;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -208,10 +209,26 @@ class ProductionRecordController extends Controller
                     ->first();
 
                 if ($existing) {
+                    $oldType = $existing->production_type;
+                    $oldTotal = $existing->total_eggs_collected;
                     $existing->update($payload);
+                    $this->syncEggInventoryFromChange(
+                        farmId: (int) $farmId,
+                        oldType: $oldType,
+                        newType: $existing->production_type,
+                        oldTotal: $oldTotal,
+                        newTotal: $existing->total_eggs_collected
+                    );
                     $updated++;
                 } else {
-                    ProductionRecord::create($payload);
+                    $createdRecord = ProductionRecord::create($payload);
+                    $this->syncEggInventoryFromChange(
+                        farmId: (int) $farmId,
+                        oldType: null,
+                        newType: $createdRecord->production_type,
+                        oldTotal: null,
+                        newTotal: $createdRecord->total_eggs_collected
+                    );
                     $created++;
                 }
             }
@@ -374,6 +391,13 @@ class ProductionRecordController extends Controller
         $validated['farm_id'] = $farmId;
         $validated['recorded_by'] = $request->user()->id;
         $productionRecord = ProductionRecord::create($validated);
+        $this->syncEggInventoryFromChange(
+            farmId: (int) $farmId,
+            oldType: null,
+            newType: $productionRecord->production_type,
+            oldTotal: null,
+            newTotal: $productionRecord->total_eggs_collected
+        );
 
         event(new DataUpdated($farmId, 'production_record', ['id' => $productionRecord->id]));
 
@@ -402,6 +426,9 @@ class ProductionRecordController extends Controller
 
     public function update(Request $request, ProductionRecord $productionRecord)
     {
+        $oldType = $productionRecord->production_type;
+        $oldTotal = $productionRecord->total_eggs_collected;
+
         $validated = $request->validate([
             'animal_id' => 'required|exists:animals,id',
             'record_date' => 'required|date',
@@ -434,6 +461,13 @@ class ProductionRecordController extends Controller
         }
 
         $productionRecord->update($validated);
+        $this->syncEggInventoryFromChange(
+            farmId: (int) $productionRecord->farm_id,
+            oldType: $oldType,
+            newType: $productionRecord->production_type,
+            oldTotal: $oldTotal,
+            newTotal: $productionRecord->total_eggs_collected
+        );
 
         event(new DataUpdated($productionRecord->farm_id, 'production_record', ['id' => $productionRecord->id]));
 
@@ -443,6 +477,13 @@ class ProductionRecordController extends Controller
 
     public function destroy(ProductionRecord $productionRecord)
     {
+        $this->syncEggInventoryFromChange(
+            farmId: (int) $productionRecord->farm_id,
+            oldType: $productionRecord->production_type,
+            newType: null,
+            oldTotal: $productionRecord->total_eggs_collected,
+            newTotal: null
+        );
         $productionRecord->delete();
 
         return redirect()->route('production-records.index')
@@ -567,5 +608,43 @@ class ProductionRecordController extends Controller
 
         $normalized = strtolower(trim((string) $value));
         return in_array($normalized, ['"', "''", '""', 'ditto', 'same'], true);
+    }
+
+    private function syncEggInventoryFromChange(
+        int $farmId,
+        ?string $oldType,
+        ?string $newType,
+        mixed $oldTotal,
+        mixed $newTotal
+    ): void {
+        $oldEggs = $oldType === 'eggs' ? (float) ($oldTotal ?? 0) : 0.0;
+        $newEggs = $newType === 'eggs' ? (float) ($newTotal ?? 0) : 0.0;
+        $delta = $newEggs - $oldEggs;
+
+        if (abs($delta) < 0.0001) {
+            return;
+        }
+
+        $inventory = $this->getOrCreateEggInventoryItem($farmId);
+        $nextQuantity = max(((float) $inventory->quantity) + $delta, 0);
+        $inventory->update(['quantity' => $nextQuantity]);
+    }
+
+    private function getOrCreateEggInventoryItem(int $farmId): InventoryItem
+    {
+        return InventoryItem::firstOrCreate(
+            [
+                'farm_id' => $farmId,
+                'name' => 'Egg Production Stock',
+                'category' => 'eggs',
+            ],
+            [
+                'unit' => 'pieces',
+                'quantity' => 0,
+                'currency' => 'USD',
+                'is_sellable' => true,
+                'notes' => 'Auto-managed from egg production records.',
+            ]
+        );
     }
 }
