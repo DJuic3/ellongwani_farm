@@ -810,15 +810,9 @@ export default function Sidebar() {
                                         <ChevronRight className="h-3 w-3 rotate-90" />
                                     </button>
                                 )}
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        router.visit(item.href, {
-                                            preserveScroll: true,
-                                            onSuccess: () => setIsMobileMenuOpen(false),
-                                        });
-                                    }}
+                                <a
+                                    href={item.href}
+                                    onClick={() => setIsMobileMenuOpen(false)}
                                     className={cn(
                                         "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left",
                                         item.active
@@ -831,7 +825,7 @@ export default function Sidebar() {
                                     {item.active && (
                                         <ChevronRight className="h-4 w-4 ml-auto flex-shrink-0" />
                                     )}
-                                </button>
+                                </a>
                             </div>
                         );
                     })}
