@@ -13,7 +13,10 @@ declare global {
 // Initialize Echo based on broadcaster
 async function initializeEcho() {
     // Determine broadcaster type (reverb or pusher)
-    const broadcaster = import.meta.env.VITE_BROADCAST_DRIVER || 'pusher';
+    const broadcaster =
+        import.meta.env.VITE_BROADCAST_DRIVER ||
+        import.meta.env.VITE_BROADCAST_CONNECTION ||
+        (import.meta.env.VITE_REVERB_APP_KEY ? 'reverb' : 'pusher');
     const isReverb = broadcaster === 'reverb';
 
     if (!import.meta.env.VITE_PUSHER_APP_KEY && !import.meta.env.VITE_REVERB_APP_KEY) {

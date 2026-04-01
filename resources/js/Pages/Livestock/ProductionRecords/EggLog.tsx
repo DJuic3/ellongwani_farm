@@ -2,10 +2,12 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
-import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { ArrowLeft, Eye, PencilLine } from 'lucide-react';
+import { useState } from 'react';
+import { PaginatedData } from '@/types';
 
 interface EggRecord {
     id: number;
@@ -24,10 +26,10 @@ interface EggRecord {
 
 interface Props {
     noFarm?: boolean;
-    records: EggRecord[];
+    records: PaginatedData<EggRecord>;
     filters: {
-        month: number;
-        year: number;
+        month: number | null;
+        year: number | null;
     };
     summary?: {
         days: number;
@@ -41,8 +43,39 @@ interface Props {
 }
 
 export default function EggLog({ noFarm, records, filters, summary }: Props) {
-    const applyFilters = (month: string, year: string) => {
-        router.get(route('production-records.egg-log'), { month, year }, { preserveScroll: true, preserveState: true });
+    const [localMonth, setLocalMonth] = useState(filters.month ? String(filters.month) : '');
+    const [localYear, setLocalYear] = useState(filters.year ? String(filters.year) : '');
+    const currentYear = new Date().getFullYear();
+    const yearOptions = Array.from({ length: 8 }, (_, index) => String(currentYear - index));
+    if (filters.year && !yearOptions.includes(String(filters.year))) {
+        yearOptions.push(String(filters.year));
+    }
+    const monthOptions = [
+        { value: '1', label: 'January' },
+        { value: '2', label: 'February' },
+        { value: '3', label: 'March' },
+        { value: '4', label: 'April' },
+        { value: '5', label: 'May' },
+        { value: '6', label: 'June' },
+        { value: '7', label: 'July' },
+        { value: '8', label: 'August' },
+        { value: '9', label: 'September' },
+        { value: '10', label: 'October' },
+        { value: '11', label: 'November' },
+        { value: '12', label: 'December' },
+    ];
+
+    const applyFilters = (monthValue: string, yearValue: string) => {
+        const payload: { month?: string; year?: string } = {};
+        if (monthValue.trim() !== '') payload.month = monthValue.trim();
+        if (yearValue.trim() !== '') payload.year = yearValue.trim();
+        router.get(route('production-records.egg-log'), payload, { preserveScroll: true, preserveState: true });
+    };
+
+    const clearFilters = () => {
+        setLocalMonth('');
+        setLocalYear('');
+        router.get(route('production-records.egg-log'), {}, { preserveScroll: true, preserveState: true });
     };
 
     const formatRegisterDate = (value: string) =>
@@ -79,32 +112,61 @@ export default function EggLog({ noFarm, records, filters, summary }: Props) {
             ) : (
                 <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                     <Card>
-                        <CardHeader>
+                        <CardHeader className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                             <CardTitle>Month Filter</CardTitle>
                             <CardDescription>View one month at a time, like the physical register.</CardDescription>
+                            <div className="flex gap-2">
+                                <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                            </div>
                         </CardHeader>
                         <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="month">Month</Label>
-                                <Input
-                                    id="month"
-                                    type="number"
-                                    min="1"
-                                    max="12"
-                                    defaultValue={filters.month}
-                                    onBlur={(e) => applyFilters(e.target.value, String(filters.year))}
-                                />
+                                <Select
+                                    value={localMonth || 'all'}
+                                    onValueChange={(value) => {
+                                        const nextMonth = value === 'all' ? '' : value;
+                                        setLocalMonth(nextMonth);
+                                        applyFilters(nextMonth, localYear);
+                                    }}
+                                >
+                                    <SelectTrigger id="month">
+                                        <SelectValue placeholder="All months" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All months</SelectItem>
+                                        {monthOptions.map((month) => (
+                                            <SelectItem key={month.value} value={month.value}>
+                                                {month.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="year">Year</Label>
-                                <Input
-                                    id="year"
-                                    type="number"
-                                    min="2020"
-                                    max="2100"
-                                    defaultValue={filters.year}
-                                    onBlur={(e) => applyFilters(String(filters.month), e.target.value)}
-                                />
+                                <Select
+                                    value={localYear || 'all'}
+                                    onValueChange={(value) => {
+                                        const nextYear = value === 'all' ? '' : value;
+                                        setLocalYear(nextYear);
+                                        applyFilters(localMonth, nextYear);
+                                    }}
+                                >
+                                    <SelectTrigger id="year">
+                                        <SelectValue placeholder="All years" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All years</SelectItem>
+                                        {yearOptions
+                                            .sort((a, b) => Number(b) - Number(a))
+                                            .map((year) => (
+                                                <SelectItem key={year} value={year}>
+                                                    {year}
+                                                </SelectItem>
+                                            ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="flex items-end gap-2">
                                 <Link href={route('production-records.import')} className="w-full md:w-auto">
@@ -157,14 +219,14 @@ export default function EggLog({ noFarm, records, filters, summary }: Props) {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {records.length === 0 ? (
+                                    {records.data.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={11} className="text-center py-8 text-muted-foreground">
                                                 No egg entries found for this month.
                                             </TableCell>
                                         </TableRow>
                                     ) : (
-                                        records.map((record) => (
+                                        records.data.map((record) => (
                                             <TableRow key={record.id}>
                                                 <TableCell>{formatRegisterDate(record.record_date)}</TableCell>
                                                 <TableCell>{record.opening_stock ?? '-'}</TableCell>
@@ -197,6 +259,27 @@ export default function EggLog({ noFarm, records, filters, summary }: Props) {
                                     )}
                                 </TableBody>
                             </Table>
+                            {records.links && records.links.length > 3 && (
+                                <div className="flex items-center justify-between mt-4">
+                                    <div className="text-sm text-muted-foreground">
+                                        Showing {records.from} to {records.to} of {records.total} records
+                                    </div>
+                                    <div className="flex gap-2">
+                                        {records.links.map((link, index) => (
+                                            <Link
+                                                key={index}
+                                                href={link.url || '#'}
+                                                className={`px-3 py-2 rounded ${
+                                                    link.active
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'bg-background border hover:bg-accent'
+                                                } ${!link.url && 'opacity-50 cursor-not-allowed'}`}
+                                                dangerouslySetInnerHTML={{ __html: link.label }}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 </div>

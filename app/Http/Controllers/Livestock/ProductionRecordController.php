@@ -23,24 +23,50 @@ class ProductionRecordController extends Controller
         if (!$farmId) {
             return Inertia::render('Livestock/ProductionRecords/EggLog', [
                 'noFarm' => true,
-                'records' => [],
+                'records' => [
+                    'data' => [],
+                    'current_page' => 1,
+                    'first_page_url' => null,
+                    'from' => null,
+                    'last_page' => 1,
+                    'last_page_url' => null,
+                    'links' => [],
+                    'next_page_url' => null,
+                    'path' => request()->url(),
+                    'per_page' => 25,
+                    'prev_page_url' => null,
+                    'to' => null,
+                    'total' => 0,
+                ],
                 'filters' => [
-                    'month' => (int) now()->month,
-                    'year' => (int) now()->year,
+                    'month' => null,
+                    'year' => null,
                 ],
             ]);
         }
 
-        $month = (int) ($request->input('month') ?: now()->month);
-        $year = (int) ($request->input('year') ?: now()->year);
+        $monthInput = $request->input('month');
+        $yearInput = $request->input('year');
+        $month = is_numeric($monthInput) ? (int) $monthInput : null;
+        $year = is_numeric($yearInput) ? (int) $yearInput : null;
 
-        $records = ProductionRecord::where('farm_id', $farmId)
+        $query = ProductionRecord::where('farm_id', $farmId)
             ->where('production_type', 'eggs')
-            ->whereYear('record_date', $year)
-            ->whereMonth('record_date', $month)
             ->with(['recordedBy:id,name'])
-            ->orderBy('record_date')
-            ->get();
+            ->orderBy('record_date', 'desc');
+
+        if ($year !== null) {
+            $query->whereYear('record_date', $year);
+        }
+        if ($month !== null) {
+            $query->whereMonth('record_date', $month);
+        }
+
+        $records = (clone $query)
+            ->paginate(25)
+            ->withQueryString();
+
+        $summaryQuery = clone $query;
 
         return Inertia::render('Livestock/ProductionRecords/EggLog', [
             'records' => $records,
@@ -49,13 +75,13 @@ class ProductionRecordController extends Controller
                 'year' => $year,
             ],
             'summary' => [
-                'days' => $records->count(),
-                'total_production' => (float) $records->sum('production'),
-                'total_breakages' => (float) $records->sum('breakages'),
-                'total_collected' => (float) $records->sum('total_eggs_collected'),
-                'total_mortality' => (float) $records->sum('mortality'),
-                'latest_closing_balance' => (float) ($records->last()?->closing_balance ?? 0),
-                'average_laying_percentage' => round((float) ($records->avg('laying_percentage') ?? 0), 2),
+                'days' => (int) $summaryQuery->count(),
+                'total_production' => (float) ((clone $summaryQuery)->sum('production') ?? 0),
+                'total_breakages' => (float) ((clone $summaryQuery)->sum('breakages') ?? 0),
+                'total_collected' => (float) ((clone $summaryQuery)->sum('total_eggs_collected') ?? 0),
+                'total_mortality' => (float) ((clone $summaryQuery)->sum('mortality') ?? 0),
+                'latest_closing_balance' => (float) ((clone $summaryQuery)->orderBy('record_date', 'desc')->value('closing_balance') ?? 0),
+                'average_laying_percentage' => round((float) ((clone $summaryQuery)->avg('laying_percentage') ?? 0), 2),
             ],
         ]);
     }

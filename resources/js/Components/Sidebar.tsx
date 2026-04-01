@@ -188,7 +188,13 @@ export default function Sidebar() {
             name: 'Production Records',
             href: '/production-records',
             icon: Milk,
-            active: route().current('production-records.*'),
+            active:
+                (route().current('production-records.index') ||
+                    route().current('production-records.create') ||
+                    route().current('production-records.show') ||
+                    route().current('production-records.edit')) &&
+                !route().current('production-records.egg-log') &&
+                !route().current('production-records.import'),
             group: 'Livestock',
         },
         {
