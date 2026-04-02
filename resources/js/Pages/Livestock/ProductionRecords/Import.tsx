@@ -42,18 +42,18 @@ export default function Import({ animals }: Props) {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                     </Link>
-                    <h2 className="text-xl font-semibold leading-tight text-gray-900">Import Egg Log (CSV)</h2>
+                    <h2 className="text-xl font-semibold leading-tight text-gray-900">Import Egg / Mortality Log</h2>
                 </div>
             }
         >
-            <Head title="Import Egg Log" />
+            <Head title="Import Egg / Mortality Log" />
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
                 <div className="max-w-4xl space-y-6">
                     <Card>
                         <CardHeader>
-                            <CardTitle>CSV format</CardTitle>
-                            <CardDescription>Required columns: `date` and either `production` or `total_eggs_collected`.</CardDescription>
+                            <CardTitle>Excel/CSV format</CardTitle>
+                            <CardDescription>Required column: `date`. For egg logs include `production` or `total_eggs_collected`. For mortality logs include `opening_stock`, `mortality`, `closing_balance`.</CardDescription>
                         </CardHeader>
                         <CardContent className="text-sm space-y-2">
                             <p>Optional columns: `opening_stock`, `mortality`, `closing_balance`, `remarks`, `breakages`, `signature`.</p>
@@ -77,12 +77,16 @@ export default function Import({ animals }: Props) {
                         <CardContent>
                             <form onSubmit={submit} className="space-y-6">
                                 <div className="space-y-2">
-                                    <Label>Flock / Animal *</Label>
-                                    <Select value={data.animal_id} onValueChange={(value) => setData('animal_id', value)}>
+                                    <Label>Flock / Animal (optional)</Label>
+                                    <Select
+                                        value={data.animal_id || 'auto'}
+                                        onValueChange={(value) => setData('animal_id', value === 'auto' ? '' : value)}
+                                    >
                                         <SelectTrigger>
-                                            <SelectValue placeholder="Select flock/animal for these entries" />
+                                            <SelectValue placeholder="Auto-select/create Egg Production Batch if not selected" />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="auto">Auto (recommended)</SelectItem>
                                             {animals.map((animal) => (
                                                 <SelectItem key={animal.id} value={String(animal.id)}>
                                                     {animal.name || animal.animal_id} (Qty: {animal.quantity})
@@ -94,11 +98,11 @@ export default function Import({ animals }: Props) {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="file">CSV File *</Label>
+                                    <Label htmlFor="file">Excel/CSV File *</Label>
                                     <Input
                                         id="file"
                                         type="file"
-                                        accept=".csv,text/csv"
+                                        accept=".csv,text/csv,.xlsx,.xls"
                                         onChange={(e) => setData('file', e.target.files?.[0] || null)}
                                         required
                                     />
@@ -109,9 +113,9 @@ export default function Import({ animals }: Props) {
                                     <Link href={route('production-records.egg-log')}>
                                         <Button type="button" variant="outline">Cancel</Button>
                                     </Link>
-                                    <Button type="submit" disabled={processing || !data.file || !data.animal_id}>
+                                    <Button type="submit" disabled={processing || !data.file}>
                                         <Upload className="h-4 w-4 mr-2" />
-                                        {processing ? 'Importing...' : 'Import Egg Log'}
+                                        {processing ? 'Importing...' : 'Import File'}
                                     </Button>
                                 </div>
                             </form>

@@ -23,6 +23,7 @@ use Inertia\Response;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class SaleController extends Controller
 {
@@ -218,6 +219,396 @@ class SaleController extends Controller
 
             fclose($handle);
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    public function import(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+
+        if (!$farmId) {
+            return redirect()->route('sales.index')
+                ->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        return Inertia::render('POS/Sales/Import');
+    }
+
+    public function processImport(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls|max:10240',
+            'currency' => 'nullable|string|size:3',
+            'payment_method' => 'nullable|in:cash,card,mobile_money,bank_transfer,account',
+            'price_level' => 'nullable|in:retail,wholesale,bulk,staff,promotional',
+        ]);
+
+        $farmId = $request->user()->current_farm_id;
+        if (!$farmId) {
+            return back()->withErrors(['farm' => 'Please select a farm first.']);
+        }
+
+        $inventoryCount = InventoryItem::where('farm_id', $farmId)->count();
+        if ($inventoryCount === 0) {
+            return back()->withErrors([
+                'farm' => 'This farm has no inventory items yet. Switch to the farm where you imported Costs/Inventory first, then try again.',
+            ]);
+        }
+
+        $defaultCurrency = strtoupper((string) $request->input('currency', 'USD'));
+        $defaultPaymentMethod = (string) $request->input('payment_method', 'cash');
+        $defaultPriceLevel = (string) $request->input('price_level', 'retail');
+
+        $file = $request->file('file');
+        $spreadsheet = IOFactory::load($file->getRealPath());
+        $worksheet = $spreadsheet->getActiveSheet();
+        $rows = $worksheet->toArray();
+
+        if (count($rows) < 2) {
+            return back()->withErrors(['file' => 'Excel file must contain at least a header row and one data row.']);
+        }
+
+        $headers = array_map('strtolower', array_map('trim', $rows[0]));
+
+        $col = [
+            'date' => $this->findColumnIndex($headers, ['date', 'sale_date', 'day']),
+            'item' => $this->findColumnIndex($headers, ['item', 'product', 'name', 'description']),
+            'quantity' => $this->findColumnIndex($headers, ['quantity', 'qty']),
+            'unit_price' => $this->findColumnIndex($headers, [
+                'unit price',
+                'unit_price',
+                'price',
+                // common purchase/cost exports
+                'unit cost',
+                'unit_cost',
+                'cost per unit',
+            ]),
+            'total' => $this->findColumnIndex($headers, [
+                'total',
+                'total_amount',
+                'amount',
+                // common purchase/cost exports
+                'total cost',
+                'total_cost',
+                'total price',
+            ]),
+            'customer' => $this->findColumnIndex($headers, ['customer', 'customer_name']),
+            'payment_method' => $this->findColumnIndex($headers, ['payment_method', 'payment method', 'method']),
+            'currency' => $this->findColumnIndex($headers, ['currency']),
+            'notes' => $this->findColumnIndex($headers, ['notes', 'remark', 'remarks']),
+        ];
+
+        if ($col['date'] === null || $col['item'] === null || $col['quantity'] === null) {
+            return back()->withErrors(['file' => 'Excel must contain Date, Item, and Quantity columns.']);
+        }
+
+        $entries = [];
+        $skippedRows = [];
+        $warnings = [];
+
+        for ($i = 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            if (empty(array_filter($row))) {
+                continue;
+            }
+
+            $date = $this->parseExcelDate($row[$col['date']] ?? null);
+            $itemName = trim((string) ($row[$col['item']] ?? ''));
+            $qty = $this->parseNumber($row[$col['quantity']] ?? null);
+
+            if (!$date || $itemName === '' || !$qty || $qty <= 0) {
+                $skippedRows[] = "Row " . ($i + 1) . ": missing/invalid Date, Item, or Quantity";
+                continue;
+            }
+
+            $unitPrice = $col['unit_price'] !== null ? $this->parseNumber($row[$col['unit_price']] ?? null) : null;
+            $lineTotal = $col['total'] !== null ? $this->parseNumber($row[$col['total']] ?? null) : null;
+            if ($unitPrice === null && $lineTotal !== null && $qty > 0) {
+                $unitPrice = $lineTotal / $qty;
+            }
+
+            if ($unitPrice === null) {
+                $skippedRows[] = "Row " . ($i + 1) . ": missing Unit Price (or Total)";
+                continue;
+            }
+
+            $currency = $col['currency'] !== null ? strtoupper(trim((string) ($row[$col['currency']] ?? ''))) : '';
+            $currency = $currency !== '' ? $currency : $defaultCurrency;
+
+            $paymentMethod = $col['payment_method'] !== null ? strtolower(trim((string) ($row[$col['payment_method']] ?? ''))) : '';
+            $paymentMethod = $paymentMethod !== '' ? $paymentMethod : $defaultPaymentMethod; // default cash
+
+            $customerName = $col['customer'] !== null ? trim((string) ($row[$col['customer']] ?? '')) : '';
+            $customerName = $customerName !== '' ? $customerName : 'Walk-in';
+
+            $note = $col['notes'] !== null ? trim((string) ($row[$col['notes']] ?? '')) : null;
+
+            $inventory = InventoryItem::where('farm_id', $farmId)->where('name', $itemName)->first();
+
+            if (!$inventory) {
+                $inventory = $this->findInventoryItemForImport($farmId, $itemName);
+            }
+
+            if (!$inventory) {
+                $inventory = InventoryItem::create([
+                    'farm_id' => $farmId,
+                    'name' => $itemName,
+                    'category' => 'other',
+                    'unit' => 'pieces',
+                    // Add starting stock equal to what is sold so the sale can decrement to 0
+                    'quantity' => $qty,
+                    'currency' => $currency,
+                    'is_sellable' => true,
+                    'retail_price' => $unitPrice,
+                    'wholesale_price' => $unitPrice,
+                    'bulk_price' => $unitPrice,
+                    'staff_price' => $unitPrice,
+                    'promotional_price' => $unitPrice,
+                    'notes' => 'Auto-created from sales import',
+                ]);
+            }
+
+            if (!$inventory->isInStock($qty)) {
+                $needed = (float) $qty - (float) $inventory->quantity;
+                if ($needed > 0) {
+                    $inventory->increment('quantity', $needed);
+                    $warnings[] = "Row " . ($i + 1) . ": Auto-added stock for {$itemName} (+{$needed}) to allow import sale.";
+                }
+            }
+
+            $entries[] = [
+                'date' => $date,
+                'currency' => $currency,
+                'payment_method' => $paymentMethod,
+                'customer_name' => $customerName,
+                'note' => $note,
+                'inventory_item_id' => $inventory->id,
+                'item_name' => $inventory->name,
+                'quantity' => $qty,
+                'unit_price' => $unitPrice,
+                'price_level' => $defaultPriceLevel,
+            ];
+        }
+
+        $created = 0;
+
+        DB::beginTransaction();
+        try {
+            foreach ($entries as $entry) {
+                $subtotal = ((float) $entry['unit_price']) * ((float) $entry['quantity']);
+
+                $saleNumber = $this->generateUniqueSaleNumber((int) $farmId);
+
+                $customerId = null; // Walk-in default
+                if ($entry['customer_name'] !== 'Walk-in') {
+                    $customer = Customer::firstOrCreate(
+                        ['farm_id' => $farmId, 'name' => $entry['customer_name']],
+                        ['email' => null, 'phone' => null, 'address' => null]
+                    );
+                    $customerId = $customer->id;
+                }
+
+                $sale = Sale::create([
+                    'farm_id' => $farmId,
+                    'sale_number' => $saleNumber,
+                    'customer_id' => $customerId,
+                    'cashier_id' => $request->user()->id,
+                    'sale_date' => Carbon::parse($entry['date'])->toDateString(),
+                    'sale_time' => Carbon::now()->format('H:i:s'),
+                    'subtotal' => $subtotal,
+                    'tax_amount' => 0,
+                    'discount_amount' => 0,
+                    'total_amount' => $subtotal,
+                    'currency' => $entry['currency'],
+                    'status' => 'completed',
+                    'notes' => $entry['note'] ?: null,
+                ]);
+
+                $inventoryItem = InventoryItem::find($entry['inventory_item_id']);
+                if (!$inventoryItem) {
+                    throw new \RuntimeException("Inventory item missing during import: {$entry['item_name']}");
+                }
+
+                if (!$inventoryItem->isInStock($entry['quantity'])) {
+                    $needed = (float) $entry['quantity'] - (float) $inventoryItem->quantity;
+                    if ($needed > 0) {
+                        $inventoryItem->increment('quantity', $needed);
+                        $warnings[] = "Auto-added stock for {$entry['item_name']} (+{$needed}) to allow import sale.";
+                    }
+                }
+
+                SaleItem::create([
+                    'sale_id' => $sale->id,
+                    'inventory_item_id' => $entry['inventory_item_id'],
+                    'item_name' => $inventoryItem->name,
+                    'sku' => $inventoryItem->sku,
+                    'barcode' => $inventoryItem->barcode,
+                    'quantity' => $entry['quantity'],
+                    'unit' => $inventoryItem->unit,
+                    'price_level' => $entry['price_level'],
+                    'unit_price' => $entry['unit_price'],
+                    'discount_amount' => 0,
+                    'tax_amount' => 0,
+                    'total_price' => ((float) $entry['unit_price']) * ((float) $entry['quantity']),
+                ]);
+
+                $inventoryItem->decrement('quantity', $entry['quantity']);
+
+                SalePayment::create([
+                    'sale_id' => $sale->id,
+                    'payment_method' => $entry['payment_method'],
+                    'mobile_money_provider' => null,
+                    'amount' => $sale->total_amount,
+                    'change_amount' => 0,
+                    'currency' => $sale->currency,
+                    'transaction_reference' => null,
+                    'notes' => 'Imported sale payment',
+                ]);
+
+                $this->createAccountingTransactions($sale, (int) $farmId);
+                $sale->fiscal_receipt_number = $this->generateFiscalReceiptNumber($sale);
+                $sale->save();
+
+                event(new DataUpdated($farmId, 'sale', ['id' => $sale->id]));
+                $created++;
+            }
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return back()->withErrors(['file' => 'Sales import failed: ' . $e->getMessage()]);
+        }
+
+        $message = "Imported {$created} sale(s).";
+        if (!empty($skippedRows)) {
+            $message .= ' Skipped rows: ' . implode('; ', array_slice($skippedRows, 0, 10));
+        }
+        if (!empty($warnings)) {
+            $message .= ' Auto-stock adjustments: ' . implode('; ', array_slice($warnings, 0, 10));
+        }
+
+        return redirect()->route('sales.index')->with('success', $message);
+    }
+
+    private function findInventoryItemForImport(int $farmId, string $rawName): ?InventoryItem
+    {
+        $rawName = trim($rawName);
+        if ($rawName === '') return null;
+
+        $base = $this->normalizeImportItemName($rawName);
+        $baseNoParen = $this->normalizeImportItemName(preg_replace('/\\([^)]*\\)/', '', $rawName) ?? $rawName);
+
+        // Quick attempts: case-insensitive exact, then "base" exact (without brackets/units)
+        $ciExact = InventoryItem::where('farm_id', $farmId)
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($rawName)])
+            ->first();
+        if ($ciExact) return $ciExact;
+
+        if ($baseNoParen !== '') {
+            $ciBase = InventoryItem::where('farm_id', $farmId)
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($baseNoParen)])
+                ->first();
+            if ($ciBase) return $ciBase;
+        }
+
+        // Fuzzy match against candidates
+        $candidates = InventoryItem::where('farm_id', $farmId)
+            ->select('id', 'name', 'quantity')
+            ->get();
+
+        $best = null;
+        $bestScore = 0.0;
+
+        foreach ($candidates as $candidate) {
+            $candNorm = $this->normalizeImportItemName((string) $candidate->name);
+            if ($candNorm === '' || $base === '') continue;
+
+            // quick containment boosts (handles "Egg trays" vs "Egg trays (30)")
+            $contains = (str_contains($candNorm, $base) || str_contains($base, $candNorm)) ? 0.15 : 0.0;
+
+            similar_text($base, $candNorm, $pct);
+            $score = ($pct / 100.0) + $contains;
+
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $best = $candidate;
+            }
+        }
+
+        // Require strong similarity to avoid wrong matches
+        if ($best && $bestScore >= 0.82) {
+            return InventoryItem::find($best->id);
+        }
+
+        return null;
+    }
+
+    private function normalizeImportItemName(string $name): string
+    {
+        $name = mb_strtolower(trim($name));
+        $name = str_replace(['%', '*'], [' ', ' '], $name);
+        $name = preg_replace('/\\s+/', ' ', $name) ?? $name;
+
+        // strip common unit patterns
+        $name = preg_replace('/\\b(kg|g|grams|gram|ml|l|litre|liters|bag|bags|size)\\b/', '', $name) ?? $name;
+        $name = preg_replace('/[^a-z0-9\\s]/', '', $name) ?? $name;
+        $name = preg_replace('/\\s+/', ' ', $name) ?? $name;
+
+        return trim($name);
+    }
+
+    private function findColumnIndex(array $headers, array $names): ?int
+    {
+        foreach ($names as $name) {
+            $idx = array_search(strtolower($name), $headers, true);
+            if ($idx !== false) return (int) $idx;
+        }
+        return null;
+    }
+
+    private function parseExcelDate(mixed $value): ?string
+    {
+        if (empty($value)) return null;
+
+        if (is_string($value)) {
+            $raw = trim($value);
+
+            // Prefer explicit formats first (common in Zimbabwe registers / Excel exports)
+            foreach (['d/m/Y', 'd/m/y', 'd-m-Y', 'd-m-y', 'Y-m-d'] as $fmt) {
+                $dt = \DateTime::createFromFormat($fmt, $raw);
+                if ($dt instanceof \DateTimeInterface) {
+                    $errors = \DateTime::getLastErrors();
+                    if (($errors['warning_count'] ?? 0) === 0 && ($errors['error_count'] ?? 0) === 0) {
+                        return $dt->format('Y-m-d');
+                    }
+                }
+            }
+
+            $ts = strtotime($raw);
+            return $ts !== false ? date('Y-m-d', $ts) : null;
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+
+        if (is_numeric($value)) {
+            try {
+                $ts = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToTimestamp((float) $value);
+                return date('Y-m-d', $ts);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private function parseNumber(mixed $value): ?float
+    {
+        if ($value === null || $value === '') return null;
+        $clean = preg_replace('/[^\d.,-]/', '', (string) $value);
+        $clean = str_replace(',', '.', $clean);
+        return is_numeric($clean) ? (float) $clean : null;
     }
 
     /**

@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Eye, Receipt, TrendingUp, DollarSign, Wallet, ReceiptText } from 'lucide-react';
 import { PaginatedData } from '@/types';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import {
     ResponsiveContainer,
     LineChart,
@@ -109,6 +110,7 @@ export default function SalesIndex({
     currencies = [],
     statuses = [],
 }: Props) {
+    const page = usePage<any>();
     const salesData = sales || { data: [], links: [], from: 0, to: 0, total: 0 };
 
     const defaultStats: SalesStats = {
@@ -138,6 +140,14 @@ export default function SalesIndex({
     const [localFilters, setLocalFilters] = useState(initialFilterState);
     const [exportDialogOpen, setExportDialogOpen] = useState(false);
     const [exportSections, setExportSections] = useState<string[]>(['summary', 'currencies', 'payments']);
+
+    useEffect(() => {
+        const flashSuccess = page.props.flash?.success;
+        const flashError = page.props.flash?.error;
+
+        if (flashSuccess) toast.success(flashSuccess);
+        if (flashError) toast.error(flashError);
+    }, [page.props.flash?.success, page.props.flash?.error]);
 
     const exportOptions = [
         {
@@ -330,6 +340,9 @@ export default function SalesIndex({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-xl font-semibold leading-tight text-gray-800">Sales</h2>
                     <div className="flex items-center gap-2">
+                        <Link href={route('sales.import')}>
+                            <Button variant="outline">Import Excel</Button>
+                        </Link>
                         <Button variant="outline" onClick={() => setExportDialogOpen(true)}>
                             Export Stats
                         </Button>
@@ -699,7 +712,14 @@ export default function SalesIndex({
                                         <TableBody>
                                             {salesData.data.map((sale) => (
                                                 <TableRow key={sale.id}>
-                                                    <TableCell className="font-medium">{sale.sale_number}</TableCell>
+                                                    <TableCell className="font-medium">
+                                                        <Link
+                                                            href={`/sales/${sale.id}`}
+                                                            className="text-blue-700 hover:text-blue-900 hover:underline"
+                                                        >
+                                                            {sale.sale_number}
+                                                        </Link>
+                                                    </TableCell>
                                                     <TableCell>
                                                         {new Date(sale.sale_date).toLocaleDateString()}{' '}
                                                         {new Date(sale.sale_time).toLocaleTimeString()}
@@ -751,7 +771,7 @@ export default function SalesIndex({
                                         </TableBody>
                                     </Table>
 
-                                    {salesData.links && salesData.links.length > 3 && (
+                                    {salesData.links && salesData.links.length > 0 && (
                                         <div className="mt-4 flex flex-col gap-3 text-sm text-gray-700 lg:flex-row lg:items-center lg:justify-between">
                                             <div>
                                                 Showing {salesData.from} to {salesData.to} of {salesData.total} results
@@ -764,7 +784,11 @@ export default function SalesIndex({
                                                         size="sm"
                                                         disabled={!link.url}
                                                         onClick={() => link.url && router.visit(link.url)}
-                                                        dangerouslySetInnerHTML={{ __html: link.label }}
+                                                        dangerouslySetInnerHTML={{
+                                                            __html: link.label
+                                                                .replace('&laquo; Previous', 'Previous')
+                                                                .replace('Next &raquo;', 'Next'),
+                                                        }}
                                                     />
                                                 ))}
                                             </div>

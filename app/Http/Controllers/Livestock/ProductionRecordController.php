@@ -16,6 +16,78 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ProductionRecordController extends Controller
 {
+    public function mortalityLog(Request $request): Response
+    {
+        $farmId = $request->user()->current_farm_id;
+
+        if (!$farmId) {
+            return Inertia::render('Livestock/ProductionRecords/MortalityLog', [
+                'noFarm' => true,
+                'records' => [
+                    'data' => [],
+                    'current_page' => 1,
+                    'first_page_url' => null,
+                    'from' => null,
+                    'last_page' => 1,
+                    'last_page_url' => null,
+                    'links' => [],
+                    'next_page_url' => null,
+                    'path' => request()->url(),
+                    'per_page' => 25,
+                    'prev_page_url' => null,
+                    'to' => null,
+                    'total' => 0,
+                ],
+                'filters' => [
+                    'month' => null,
+                    'year' => null,
+                ],
+            ]);
+        }
+
+        $monthInput = $request->input('month');
+        $yearInput = $request->input('year');
+        $month = is_numeric($monthInput) ? (int) $monthInput : null;
+        $year = is_numeric($yearInput) ? (int) $yearInput : null;
+
+        $query = ProductionRecord::where('farm_id', $farmId)
+            ->where('production_type', 'eggs')
+            ->where(function ($q) {
+                $q->whereNotNull('mortality')
+                    ->orWhereNotNull('opening_stock')
+                    ->orWhereNotNull('closing_balance');
+            })
+            ->with(['recordedBy:id,name'])
+            ->orderBy('record_date', 'desc');
+
+        if ($year !== null) {
+            $query->whereYear('record_date', $year);
+        }
+        if ($month !== null) {
+            $query->whereMonth('record_date', $month);
+        }
+
+        $records = (clone $query)
+            ->paginate(25)
+            ->withQueryString();
+
+        $summaryQuery = clone $query;
+
+        return Inertia::render('Livestock/ProductionRecords/MortalityLog', [
+            'records' => $records,
+            'filters' => [
+                'month' => $month,
+                'year' => $year,
+            ],
+            'summary' => [
+                'entries' => (int) $summaryQuery->count(),
+                'total_mortality' => (float) ((clone $summaryQuery)->sum('mortality') ?? 0),
+                'latest_opening_stock' => (float) ((clone $summaryQuery)->orderBy('record_date', 'desc')->value('opening_stock') ?? 0),
+                'latest_closing_balance' => (float) ((clone $summaryQuery)->orderBy('record_date', 'desc')->value('closing_balance') ?? 0),
+            ],
+        ]);
+    }
+
     public function eggLog(Request $request): Response
     {
         $farmId = $request->user()->current_farm_id;
@@ -104,7 +176,7 @@ class ProductionRecordController extends Controller
     {
         $request->validate([
             'file' => 'required|file|mimes:csv,txt,xlsx,xls|max:10240',
-            'animal_id' => 'required|exists:animals,id',
+            'animal_id' => 'nullable|exists:animals,id',
         ]);
 
         $farmId = $request->user()->current_farm_id;
@@ -112,7 +184,12 @@ class ProductionRecordController extends Controller
             return back()->withErrors(['farm' => 'Please select a farm first.']);
         }
 
-        $animal = Animal::where('farm_id', $farmId)->findOrFail((int) $request->input('animal_id'));
+        $animalId = $request->input('animal_id');
+        if ($animalId) {
+            $animal = Animal::where('farm_id', $farmId)->findOrFail((int) $animalId);
+        } else {
+            $animal = $this->getOrCreateDefaultEggImportAnimal((int) $farmId);
+        }
         $file = $request->file('file');
         $rows = $this->extractImportRows($file);
         if (count($rows) < 2) {
@@ -130,9 +207,9 @@ class ProductionRecordController extends Controller
             'production' => ['production', 'eggs_production'],
             'breakages' => ['breakages', 'breakage', 'broken_eggs'],
             'total' => ['total', 'total_eggs_collected', 'total_eggs', 'eggs_collected'],
-            'opening_stock' => ['opening_stock', 'opening', 'opening_balance'],
+            'opening_stock' => ['opening_stock', 'opening stock', 'opening', 'opening_balance', 'opening balance'],
             'mortality' => ['mortality', 'deaths', 'dead'],
-            'closing_balance' => ['closing_balance', 'closing', 'stock_count'],
+            'closing_balance' => ['closing_balance', 'closing balance', 'closing', 'stock_count', 'stock count'],
             'remarks' => ['remarks', 'remark', 'notes'],
             'signature' => ['signature', 'signed_by', 'signed', 'recorded_by'],
         ];
@@ -152,8 +229,13 @@ class ProductionRecordController extends Controller
             return back()->withErrors(['file' => 'File must contain a Date column.']);
         }
 
-        if (!isset($columnIndexes['production']) && !isset($columnIndexes['total'])) {
-            return back()->withErrors(['file' => 'File must contain Production or Total Eggs column.']);
+        $isMortalityOnlyImport =
+            !isset($columnIndexes['production']) &&
+            !isset($columnIndexes['total']) &&
+            (isset($columnIndexes['mortality']) || isset($columnIndexes['opening_stock']) || isset($columnIndexes['closing_balance']));
+
+        if (!$isMortalityOnlyImport && !isset($columnIndexes['production']) && !isset($columnIndexes['total'])) {
+            return back()->withErrors(['file' => 'File must contain Production or Total Eggs column (or mortality stock columns for mortality-only import).']);
         }
 
         $created = 0;
@@ -226,6 +308,15 @@ class ProductionRecordController extends Controller
                     'remarks' => $remarks !== '' ? $remarks : null,
                 ];
 
+                if ($isMortalityOnlyImport) {
+                    $production = 0;
+                    $breakages = 0;
+                    $total = 0;
+                    $payload['production'] = 0;
+                    $payload['breakages'] = 0;
+                    $payload['total_eggs_collected'] = 0;
+                }
+
                 $payload = $this->normalizeEggMetrics($payload, $animal);
 
                 $existing = ProductionRecord::where('farm_id', $farmId)
@@ -266,7 +357,11 @@ class ProductionRecordController extends Controller
                 $message .= ' Skipped rows: ' . implode('; ', array_slice($errors, 0, 10));
             }
 
-            return redirect()->route('production-records.egg-log')
+            $redirectRoute = $isMortalityOnlyImport
+                ? 'production-records.mortality-log'
+                : 'production-records.egg-log';
+
+            return redirect()->route($redirectRoute)
                 ->with('success', $message);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -634,6 +729,31 @@ class ProductionRecordController extends Controller
 
         $normalized = strtolower(trim((string) $value));
         return in_array($normalized, ['"', "''", '""', 'ditto', 'same'], true);
+    }
+
+    private function getOrCreateDefaultEggImportAnimal(int $farmId): Animal
+    {
+        $existing = Animal::where('farm_id', $farmId)
+            ->where(function ($q) {
+                $q->where('breed', 'eggs')
+                    ->orWhere('name', 'Egg Production Batch');
+            })
+            ->orderByDesc('id')
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        return Animal::create([
+            'farm_id' => $farmId,
+            'name' => 'Egg Production Batch',
+            'type' => 'other',
+            'breed' => 'eggs',
+            'status' => 'active',
+            'quantity' => 0,
+            'notes' => 'Auto-created for egg/mortality import',
+        ]);
     }
 
     private function syncEggInventoryFromChange(

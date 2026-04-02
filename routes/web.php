@@ -45,6 +45,8 @@ Route::middleware(['auth', 'password.changed', 'activity.log'])->group(function 
         ->name('production-records.import.process');
     Route::get('production-records/egg-log', [App\Http\Controllers\Livestock\ProductionRecordController::class, 'eggLog'])
         ->name('production-records.egg-log');
+    Route::get('production-records/mortality-log', [App\Http\Controllers\Livestock\ProductionRecordController::class, 'mortalityLog'])
+        ->name('production-records.mortality-log');
     Route::resource('production-records', App\Http\Controllers\Livestock\ProductionRecordController::class);
     
     // Horticulture Routes
@@ -178,6 +180,8 @@ Route::middleware(['auth', 'password.changed', 'activity.log'])->group(function 
     Route::get('/pos/search-products', [App\Http\Controllers\POS\PosController::class, 'searchProducts'])->name('pos.search-products');
     Route::get('/pos/product/barcode/{barcode}', [App\Http\Controllers\POS\PosController::class, 'getProductByBarcode'])->name('pos.product.barcode');
     Route::get('/sales/export/stats', [App\Http\Controllers\POS\SaleController::class, 'exportStats'])->name('sales.export');
+    Route::get('/sales/import', [App\Http\Controllers\POS\SaleController::class, 'import'])->name('sales.import');
+    Route::post('/sales/import', [App\Http\Controllers\POS\SaleController::class, 'processImport'])->name('sales.import.process');
     Route::resource('sales', App\Http\Controllers\POS\SaleController::class);
     Route::get('/sales/{sale}/reprint', [App\Http\Controllers\POS\SaleController::class, 'reprintReceipt'])->name('sales.reprint');
 });

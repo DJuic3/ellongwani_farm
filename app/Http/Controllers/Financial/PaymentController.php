@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\Invoice;
 use App\Models\FinancialAccount;
+use App\Models\InventoryItem;
+use App\Services\FinancialService;
 use App\Events\DataUpdated;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,6 +18,10 @@ use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
+    public function __construct(
+        private FinancialService $financialService
+    ) {}
+
     public function index(Request $request): Response
     {
         $farmId = $request->user()->current_farm_id;
@@ -267,99 +273,149 @@ class PaymentController extends Controller
             DB::beginTransaction();
 
             try {
-                // Process data rows (skip header row)
+                // Group rows by date so each day becomes one Payment + one Transaction
+                $groups = [];
+
                 for ($i = 1; $i < count($rows); $i++) {
                     $row = $rows[$i];
-                    
-                    // Skip empty rows
+
                     if (empty(array_filter($row))) {
                         continue;
                     }
 
-                    // Extract data
                     $paymentDate = $this->parseDate($row[$columnIndexes['date']] ?? null);
-                    // Try TOTAL COST first, then fall back to amount
-                    $amount = null;
-                    if (isset($columnIndexes['amount'])) {
-                        $amount = $this->parseAmount($row[$columnIndexes['amount']] ?? null);
-                    }
-                    
+                    $amount = $this->parseAmount($row[$columnIndexes['amount']] ?? null);
+
                     if (!$paymentDate || !$amount) {
                         $errors[] = "Row " . ($i + 1) . ": Missing required data (Date or Total Cost)";
                         continue;
                     }
 
+                    $itemName = null;
+                    if (isset($columnIndexes['item']) && !empty($row[$columnIndexes['item']])) {
+                        $itemName = trim((string) $row[$columnIndexes['item']]);
+                    }
+
+                    $qty = null;
+                    if (isset($columnIndexes['quantity']) && !empty($row[$columnIndexes['quantity']])) {
+                        $qty = $this->parseAmount($row[$columnIndexes['quantity']]);
+                    }
+
+                    $unitCost = null;
+                    if (isset($columnIndexes['unit_cost']) && !empty($row[$columnIndexes['unit_cost']])) {
+                        $unitCost = $this->parseAmount($row[$columnIndexes['unit_cost']]);
+                    }
+
+                    $reference = null;
+                    if (isset($columnIndexes['reference']) && !empty($row[$columnIndexes['reference']])) {
+                        $reference = trim((string) $row[$columnIndexes['reference']]);
+                    }
+
+                    $transactionId = null;
+                    if (isset($columnIndexes['transaction_id']) && !empty($row[$columnIndexes['transaction_id']])) {
+                        $transactionId = trim((string) $row[$columnIndexes['transaction_id']]);
+                    }
+
+                    $notes = null;
+                    if (isset($columnIndexes['description']) && !empty($row[$columnIndexes['description']])) {
+                        $notes = trim((string) $row[$columnIndexes['description']]);
+                    }
+
+                    $groups[$paymentDate] ??= [
+                        'date' => $paymentDate,
+                        'total' => 0.0,
+                        'lines' => [],
+                        'references' => [],
+                        'transaction_ids' => [],
+                        'notes' => [],
+                    ];
+
+                    $groups[$paymentDate]['total'] += (float) $amount;
+                    if ($reference) $groups[$paymentDate]['references'][] = $reference;
+                    if ($transactionId) $groups[$paymentDate]['transaction_ids'][] = $transactionId;
+                    if ($notes) $groups[$paymentDate]['notes'][] = $notes;
+
+                    $groups[$paymentDate]['lines'][] = [
+                        'item' => $itemName ?: 'Item',
+                        'qty' => $qty,
+                        'unit_cost' => $unitCost,
+                        'amount' => (float) $amount,
+                    ];
+                }
+
+                foreach ($groups as $date => $group) {
+                    $lineSummary = collect($group['lines'])
+                        ->map(function ($line) {
+                            $parts = [$line['item']];
+                            if ($line['qty'] !== null) $parts[] = 'Qty: ' . number_format((float) $line['qty'], 2);
+                            if ($line['unit_cost'] !== null) $parts[] = 'Unit Cost: ' . number_format((float) $line['unit_cost'], 2);
+                            $parts[] = 'Total: ' . number_format((float) $line['amount'], 2);
+                            return implode(' | ', $parts);
+                        })
+                        ->implode("\n");
+
                     $paymentData = [
                         'farm_id' => $farmId,
-                        'payment_date' => $paymentDate,
-                        'amount' => $amount,
+                        'payment_date' => $date,
+                        'amount' => round((float) $group['total'], 2),
                         'currency' => $defaultCurrency,
                         'payment_method' => $defaultPaymentMethod,
                         'status' => $defaultStatus,
                         'recorded_by' => $request->user()->id,
+                        'reference_number' => !empty($group['references']) ? implode(', ', array_values(array_unique($group['references']))) : null,
+                        'transaction_id' => !empty($group['transaction_ids']) ? implode(', ', array_values(array_unique($group['transaction_ids']))) : null,
+                        'notes' => trim($lineSummary . (empty($group['notes']) ? '' : "\n\n" . implode("\n", array_values(array_unique($group['notes']))))),
                     ];
 
-                    // Build description from ITEM, QUANTITY, and UNIT COST
-                    $descriptionParts = [];
-                    
-                    if (isset($columnIndexes['item']) && !empty($row[$columnIndexes['item']])) {
-                        $item = trim((string) $row[$columnIndexes['item']]);
-                        if (!empty($item)) {
-                            $descriptionParts[] = $item;
+                    $payment = Payment::create($paymentData);
+
+                    $this->financialService->createTransaction([
+                        'financial_account_id' => null,
+                        'transaction_date' => $date,
+                        'type' => 'expense',
+                        'category' => 'expense_import',
+                        'description' => 'Imported daily costs (' . $date . ')',
+                        'amount' => $paymentData['amount'],
+                        'currency' => $defaultCurrency,
+                        'payment_method' => $defaultPaymentMethod,
+                        'reference_number' => $paymentData['reference_number'],
+                        'notes' => $paymentData['notes'],
+                    ], (int) $farmId);
+
+                    foreach ($group['lines'] as $line) {
+                        if (empty($line['item']) || $line['qty'] === null) {
+                            continue;
                         }
-                    }
-                    
-                    if (isset($columnIndexes['quantity']) && !empty($row[$columnIndexes['quantity']])) {
-                        $quantity = $this->parseAmount($row[$columnIndexes['quantity']]);
-                        if ($quantity !== null) {
-                            $descriptionParts[] = "Qty: " . number_format($quantity, 2);
-                        }
-                    }
-                    
-                    if (isset($columnIndexes['unit_cost']) && !empty($row[$columnIndexes['unit_cost']])) {
-                        $unitCost = $this->parseAmount($row[$columnIndexes['unit_cost']]);
-                        if ($unitCost !== null) {
-                            $descriptionParts[] = "Unit Cost: " . number_format($unitCost, 2);
-                        }
-                    }
-                    
-                    // If we have item/quantity/unit cost, use that, otherwise use description column
-                    if (!empty($descriptionParts)) {
-                        $paymentData['notes'] = implode(" | ", $descriptionParts);
-                    } elseif (isset($columnIndexes['description']) && !empty($row[$columnIndexes['description']])) {
-                        $description = trim((string) $row[$columnIndexes['description']]);
-                        if (!empty($description)) {
-                            $paymentData['notes'] = $description;
-                        }
+
+                        $inferredCategory = $this->inferInventoryCategory($line['item']);
+                        $inventoryUnit = $this->inferInventoryUnit($line['item']);
+
+                        $inventory = InventoryItem::firstOrCreate(
+                            [
+                                'farm_id' => $farmId,
+                                'name' => $line['item'],
+                            ],
+                            [
+                                'category' => $inferredCategory,
+                                'unit' => $inventoryUnit,
+                                'quantity' => 0,
+                                'currency' => $defaultCurrency,
+                                'unit_cost' => $line['unit_cost'],
+                                'is_sellable' => false,
+                                'notes' => 'Auto-created from Total Costs import.',
+                            ]
+                        );
+
+                        $inventory->update([
+                            'category' => $inventory->category ?: $inferredCategory,
+                            'unit' => $inventory->unit ?: $inventoryUnit,
+                            'currency' => $inventory->currency ?: $defaultCurrency,
+                            'unit_cost' => $line['unit_cost'] ?? $inventory->unit_cost,
+                        ]);
+
+                        $inventory->increment('quantity', (float) $line['qty']);
                     }
 
-                    // Balance is informational, can be stored in notes if needed
-                    if (isset($columnIndexes['balance']) && !empty($row[$columnIndexes['balance']])) {
-                        $balance = $this->parseAmount($row[$columnIndexes['balance']]);
-                        if ($balance !== null) {
-                            if (isset($paymentData['notes'])) {
-                                $paymentData['notes'] .= " | Balance: " . number_format($balance, 2);
-                            } else {
-                                $paymentData['notes'] = "Balance: " . number_format($balance, 2);
-                            }
-                        }
-                    }
-
-                    if (isset($columnIndexes['reference']) && !empty($row[$columnIndexes['reference']])) {
-                        $reference = trim((string) $row[$columnIndexes['reference']]);
-                        if (!empty($reference)) {
-                            $paymentData['reference_number'] = $reference;
-                        }
-                    }
-
-                    if (isset($columnIndexes['transaction_id']) && !empty($row[$columnIndexes['transaction_id']])) {
-                        $transactionId = trim((string) $row[$columnIndexes['transaction_id']]);
-                        if (!empty($transactionId)) {
-                            $paymentData['transaction_id'] = $transactionId;
-                        }
-                    }
-
-                    Payment::create($paymentData);
                     $imported++;
                 }
 
@@ -447,6 +503,44 @@ class PaymentController extends Controller
         
         $amount = (float) $cleaned;
         return $amount > 0 ? $amount : null;
+    }
+
+    private function inferInventoryCategory(?string $itemName): string
+    {
+        if (!$itemName) return 'other';
+        $name = strtolower($itemName);
+
+        if (str_contains($name, 'mash') || str_contains($name, 'feed') || str_contains($name, 'layers')) {
+            return 'feed';
+        }
+        if (str_contains($name, 'glyphosate') || str_contains($name, 'slyphosate')) {
+            return 'pesticide';
+        }
+        if (str_contains($name, 'tray')) {
+            return 'supplies';
+        }
+        if (str_contains($name, 'sprayer') || str_contains($name, 'padlock') || str_contains($name, 'gumboot')) {
+            return 'equipment';
+        }
+
+        return 'other';
+    }
+
+    private function inferInventoryUnit(string $itemName): string
+    {
+        $name = strtolower($itemName);
+
+        if (str_contains($name, '50kg') || str_contains($name, 'kg')) {
+            return 'kg';
+        }
+        if (preg_match('/\\b\\d+\\s*l\\b/', $name) || str_contains($name, 'ml') || str_contains($name, ' l')) {
+            return 'liters';
+        }
+        if (str_contains($name, 'tray') || str_contains($name, 'roll') || str_contains($name, 'pair') || str_contains($name, 'bag')) {
+            return 'pieces';
+        }
+
+        return 'pieces';
     }
 
     private function applyFilters($query, array $filters)

@@ -204,6 +204,13 @@ export default function Sidebar() {
             active: route().current('production-records.egg-log'),
             group: 'Livestock',
         },
+        {
+            name: 'Mortality Log',
+            href: route('production-records.mortality-log'),
+            icon: NotebookText,
+            active: route().current('production-records.mortality-log'),
+            group: 'Livestock',
+        },
         // Horticulture
         {
             name: 'Crops',
