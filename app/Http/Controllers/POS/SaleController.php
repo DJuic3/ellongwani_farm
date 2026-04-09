@@ -240,6 +240,7 @@ class SaleController extends Controller
             'currency' => 'nullable|string|size:3',
             'payment_method' => 'nullable|in:cash,card,mobile_money,bank_transfer,account',
             'price_level' => 'nullable|in:retail,wholesale,bulk,staff,promotional',
+            'default_item_name' => 'nullable|string|max:255',
         ]);
 
         $farmId = $request->user()->current_farm_id;
@@ -257,6 +258,7 @@ class SaleController extends Controller
         $defaultCurrency = strtoupper((string) $request->input('currency', 'USD'));
         $defaultPaymentMethod = (string) $request->input('payment_method', 'cash');
         $defaultPriceLevel = (string) $request->input('price_level', 'retail');
+        $defaultItemName = trim((string) $request->input('default_item_name', 'Egg Crates'));
 
         $file = $request->file('file');
         $spreadsheet = IOFactory::load($file->getRealPath());
@@ -272,7 +274,7 @@ class SaleController extends Controller
         $col = [
             'date' => $this->findColumnIndex($headers, ['date', 'sale_date', 'day']),
             'item' => $this->findColumnIndex($headers, ['item', 'product', 'name', 'description']),
-            'quantity' => $this->findColumnIndex($headers, ['quantity', 'qty']),
+            'quantity' => $this->findColumnIndex($headers, ['quantity', 'qty', 'no of crates', 'number of crates', 'crates']),
             'unit_price' => $this->findColumnIndex($headers, [
                 'unit price',
                 'unit_price',
@@ -297,9 +299,11 @@ class SaleController extends Controller
             'notes' => $this->findColumnIndex($headers, ['notes', 'remark', 'remarks']),
         ];
 
-        if ($col['date'] === null || $col['item'] === null || $col['quantity'] === null) {
-            return back()->withErrors(['file' => 'Excel must contain Date, Item, and Quantity columns.']);
+        if ($col['date'] === null || $col['quantity'] === null) {
+            return back()->withErrors(['file' => 'Excel must contain Date and Quantity (or No of Crates) columns.']);
         }
+        $quantityHeader = (string) ($headers[$col['quantity']] ?? '');
+        $usesCrateQuantity = str_contains($quantityHeader, 'crate');
 
         $entries = [];
         $skippedRows = [];
@@ -312,11 +316,15 @@ class SaleController extends Controller
             }
 
             $date = $this->parseExcelDate($row[$col['date']] ?? null);
-            $itemName = trim((string) ($row[$col['item']] ?? ''));
-            $qty = $this->parseNumber($row[$col['quantity']] ?? null);
+            $quantityRaw = (string) ($row[$col['quantity']] ?? '');
+            $itemName = $col['item'] !== null ? trim((string) ($row[$col['item']] ?? '')) : '';
+            if ($itemName === '') {
+                $itemName = $defaultItemName !== '' ? $defaultItemName : 'Egg Crates';
+            }
+            $qty = $this->parseNumber($quantityRaw);
 
-            if (!$date || $itemName === '' || !$qty || $qty <= 0) {
-                $skippedRows[] = "Row " . ($i + 1) . ": missing/invalid Date, Item, or Quantity";
+            if (!$date || !$qty || $qty <= 0) {
+                $skippedRows[] = "Row " . ($i + 1) . ": missing/invalid Date or Quantity";
                 continue;
             }
 
@@ -341,6 +349,10 @@ class SaleController extends Controller
             $customerName = $customerName !== '' ? $customerName : 'Walk-in';
 
             $note = $col['notes'] !== null ? trim((string) ($row[$col['notes']] ?? '')) : null;
+            // e.g. "4 (Tuckshop)" in crate column -> carry bracket text into notes
+            if ((!$note || trim($note) === '') && preg_match('/\(([^)]+)\)/', $quantityRaw, $matches)) {
+                $note = trim((string) ($matches[1] ?? ''));
+            }
 
             $inventory = InventoryItem::where('farm_id', $farmId)->where('name', $itemName)->first();
 
@@ -353,7 +365,7 @@ class SaleController extends Controller
                     'farm_id' => $farmId,
                     'name' => $itemName,
                     'category' => 'other',
-                    'unit' => 'pieces',
+                    'unit' => $usesCrateQuantity ? 'crates' : 'pieces',
                     // Add starting stock equal to what is sold so the sale can decrement to 0
                     'quantity' => $qty,
                     'currency' => $currency,

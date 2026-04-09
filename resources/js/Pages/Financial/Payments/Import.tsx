@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, useForm, Link } from '@inertiajs/react';
+import { Head, useForm, Link, usePage } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -8,6 +8,31 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, Upload, FileSpreadsheet, AlertCircle } from 'lucide-react';
 
 export default function Import() {
+    const page = usePage<any>();
+    const importSummary = page.props.flash?.import_summary as
+        | {
+              totals: {
+                  payments_created: number;
+                  rows_processed: number;
+                  rows_skipped: number;
+                  total_amount: number;
+                  inventory_amount: number;
+                  direct_expense_amount: number;
+                  inventory_lines: number;
+                  direct_expense_lines: number;
+              };
+              by_day: Array<{
+                  date: string;
+                  total: number;
+                  inventory_amount: number;
+                  direct_expense_amount: number;
+                  line_count: number;
+                  inventory_lines: number;
+                  direct_expense_lines: number;
+              }>;
+          }
+        | undefined;
+
     const { data, setData, post, processing, errors } = useForm({
         file: null as File | null,
         payment_method: 'other',
@@ -58,6 +83,47 @@ export default function Import() {
 
             <div className="px-4 py-6 sm:px-6 lg:px-8">
                 <div className="max-w-7xl mx-auto space-y-6">
+                    {importSummary && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Last Import Summary</CardTitle>
+                                <CardDescription>Quick reconciliation of imported costs and posting buckets.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                                    <div className="rounded border p-3"><span className="text-muted-foreground">Payments:</span> {importSummary.totals.payments_created}</div>
+                                    <div className="rounded border p-3"><span className="text-muted-foreground">Rows:</span> {importSummary.totals.rows_processed}</div>
+                                    <div className="rounded border p-3"><span className="text-muted-foreground">Skipped:</span> {importSummary.totals.rows_skipped}</div>
+                                    <div className="rounded border p-3"><span className="text-muted-foreground">Total:</span> {importSummary.totals.total_amount}</div>
+                                    <div className="rounded border p-3"><span className="text-muted-foreground">Inventory Posted:</span> {importSummary.totals.inventory_amount}</div>
+                                    <div className="rounded border p-3"><span className="text-muted-foreground">Direct Expense Posted:</span> {importSummary.totals.direct_expense_amount}</div>
+                                    <div className="rounded border p-3"><span className="text-muted-foreground">Inventory Lines:</span> {importSummary.totals.inventory_lines}</div>
+                                    <div className="rounded border p-3"><span className="text-muted-foreground">Direct Expense Lines:</span> {importSummary.totals.direct_expense_lines}</div>
+                                </div>
+                                <div className="rounded border">
+                                    <div className="grid grid-cols-6 gap-2 border-b bg-muted px-3 py-2 text-xs font-semibold">
+                                        <div>Date</div>
+                                        <div>Total</div>
+                                        <div>Inventory</div>
+                                        <div>Direct Expense</div>
+                                        <div>Lines</div>
+                                        <div>Split</div>
+                                    </div>
+                                    {importSummary.by_day.slice(0, 12).map((day) => (
+                                        <div key={day.date} className="grid grid-cols-6 gap-2 px-3 py-2 text-xs">
+                                            <div>{day.date}</div>
+                                            <div>{day.total}</div>
+                                            <div>{day.inventory_amount}</div>
+                                            <div>{day.direct_expense_amount}</div>
+                                            <div>{day.line_count}</div>
+                                            <div>{day.inventory_lines}/{day.direct_expense_lines}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+
                     {/* Instructions Card */}
                     <Card>
                         <CardHeader>

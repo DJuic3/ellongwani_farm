@@ -269,6 +269,17 @@ class PaymentController extends Controller
             $defaultPaymentMethod = $request->input('payment_method', 'other');
             $defaultCurrency = $request->input('currency', 'USD');
             $defaultStatus = $request->input('status', 'completed');
+            $summaryByDay = [];
+            $summaryTotals = [
+                'payments_created' => 0,
+                'rows_processed' => 0,
+                'rows_skipped' => 0,
+                'total_amount' => 0.0,
+                'inventory_amount' => 0.0,
+                'direct_expense_amount' => 0.0,
+                'inventory_lines' => 0,
+                'direct_expense_lines' => 0,
+            ];
 
             DB::beginTransaction();
 
@@ -344,6 +355,11 @@ class PaymentController extends Controller
                 }
 
                 foreach ($groups as $date => $group) {
+                    $inventoryPortion = 0.0;
+                    $directExpensePortion = 0.0;
+                    $inventoryLines = 0;
+                    $directExpenseLines = 0;
+
                     $lineSummary = collect($group['lines'])
                         ->map(function ($line) {
                             $parts = [$line['item']];
@@ -369,26 +385,28 @@ class PaymentController extends Controller
 
                     $payment = Payment::create($paymentData);
 
-                    $this->financialService->createTransaction([
-                        'financial_account_id' => null,
-                        'transaction_date' => $date,
-                        'type' => 'expense',
-                        'category' => 'expense_import',
-                        'description' => 'Imported daily costs (' . $date . ')',
-                        'amount' => $paymentData['amount'],
-                        'currency' => $defaultCurrency,
-                        'payment_method' => $defaultPaymentMethod,
-                        'reference_number' => $paymentData['reference_number'],
-                        'notes' => $paymentData['notes'],
-                    ], (int) $farmId);
-
                     foreach ($group['lines'] as $line) {
-                        if (empty($line['item']) || $line['qty'] === null) {
+                        if (empty($line['item'])) {
                             continue;
                         }
 
                         $inferredCategory = $this->inferInventoryCategory($line['item']);
                         $inventoryUnit = $this->inferInventoryUnit($line['item']);
+                        $postingType = $this->inferImportPostingType($line['item'], $inferredCategory);
+                        $lineAmount = (float) ($line['amount'] ?? 0);
+
+                        if ($postingType === 'direct_expense') {
+                            $directExpensePortion += $lineAmount;
+                            $directExpenseLines++;
+                            continue;
+                        }
+
+                        $inventoryPortion += $lineAmount;
+                        $inventoryLines++;
+
+                        if ($line['qty'] === null) {
+                            continue;
+                        }
 
                         $inventory = InventoryItem::firstOrCreate(
                             [
@@ -416,13 +434,68 @@ class PaymentController extends Controller
                         $inventory->increment('quantity', (float) $line['qty']);
                     }
 
+                    if ($inventoryPortion > 0) {
+                        $this->financialService->createTransaction([
+                            'financial_account_id' => null,
+                            'transaction_date' => $date,
+                            'type' => 'expense',
+                            'category' => 'expense_import_inventory',
+                            'description' => 'Imported inventory costs (' . $date . ')',
+                            'amount' => round($inventoryPortion, 2),
+                            'currency' => $defaultCurrency,
+                            'payment_method' => $defaultPaymentMethod,
+                            'reference_number' => $paymentData['reference_number'],
+                            'notes' => $paymentData['notes'],
+                        ], (int) $farmId);
+                    }
+
+                    if ($directExpensePortion > 0) {
+                        $this->financialService->createTransaction([
+                            'financial_account_id' => null,
+                            'transaction_date' => $date,
+                            'type' => 'expense',
+                            'category' => 'expense_import_direct',
+                            'description' => 'Imported direct operating costs (' . $date . ')',
+                            'amount' => round($directExpensePortion, 2),
+                            'currency' => $defaultCurrency,
+                            'payment_method' => $defaultPaymentMethod,
+                            'reference_number' => $paymentData['reference_number'],
+                            'notes' => $paymentData['notes'],
+                        ], (int) $farmId);
+                    }
+
                     $imported++;
+                    $summaryTotals['payments_created']++;
+                    $summaryTotals['rows_processed'] += count($group['lines']);
+                    $summaryTotals['total_amount'] += (float) $group['total'];
+                    $summaryTotals['inventory_amount'] += $inventoryPortion;
+                    $summaryTotals['direct_expense_amount'] += $directExpensePortion;
+                    $summaryTotals['inventory_lines'] += $inventoryLines;
+                    $summaryTotals['direct_expense_lines'] += $directExpenseLines;
+                    $summaryByDay[] = [
+                        'date' => $date,
+                        'total' => round((float) $group['total'], 2),
+                        'inventory_amount' => round($inventoryPortion, 2),
+                        'direct_expense_amount' => round($directExpensePortion, 2),
+                        'line_count' => count($group['lines']),
+                        'inventory_lines' => $inventoryLines,
+                        'direct_expense_lines' => $directExpenseLines,
+                    ];
                 }
 
                 DB::commit();
+                $summaryTotals['rows_skipped'] = count($errors);
+                $summaryTotals['total_amount'] = round((float) $summaryTotals['total_amount'], 2);
+                $summaryTotals['inventory_amount'] = round((float) $summaryTotals['inventory_amount'], 2);
+                $summaryTotals['direct_expense_amount'] = round((float) $summaryTotals['direct_expense_amount'], 2);
+                $summary = [
+                    'totals' => $summaryTotals,
+                    'by_day' => $summaryByDay,
+                ];
 
-                return redirect()->route('payments.index')
-                    ->with('success', "Successfully imported {$imported} payment(s)." . (!empty($errors) ? ' Some rows had errors: ' . implode(', ', $errors) : ''));
+                return redirect()->route('payments.import')
+                    ->with('success', "Successfully imported {$imported} payment(s)." . (!empty($errors) ? ' Some rows had errors: ' . implode(', ', array_slice($errors, 0, 10)) : ''))
+                    ->with('import_summary', $summary);
 
             } catch (\Exception $e) {
                 DB::rollBack();
@@ -541,6 +614,31 @@ class PaymentController extends Controller
         }
 
         return 'pieces';
+    }
+
+    private function inferImportPostingType(string $itemName, string $inferredCategory): string
+    {
+        $name = strtolower($itemName);
+
+        $directExpenseKeywords = [
+            'transport', 'fuel', 'diesel', 'petrol', 'electricity', 'water', 'wage', 'salary',
+            'airtime', 'data', 'internet', 'repair', 'maintenance service', 'consult', 'rent',
+            'security service', 'levy', 'permit', 'license', 'bank charge', 'fee',
+        ];
+
+        foreach ($directExpenseKeywords as $keyword) {
+            if (str_contains($name, $keyword)) {
+                return 'direct_expense';
+            }
+        }
+
+        // Default: treat goods/stock-like lines as inventory purchases.
+        $inventoryCategories = ['feed', 'fertilizer', 'seed', 'pesticide', 'equipment', 'supplies'];
+        if (in_array($inferredCategory, $inventoryCategories, true)) {
+            return 'inventory';
+        }
+
+        return 'inventory';
     }
 
     private function applyFilters($query, array $filters)

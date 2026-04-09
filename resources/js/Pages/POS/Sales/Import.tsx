@@ -10,17 +10,34 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 
 export default function ImportSales() {
+    const presets: Record<string, { default_item_name: string; payment_method: string; price_level: string }> = {
+        egg_crate_sales: {
+            default_item_name: 'Egg Crates',
+            payment_method: 'cash',
+            price_level: 'retail',
+        },
+        generic_sales: {
+            default_item_name: '',
+            payment_method: 'cash',
+            price_level: 'retail',
+        },
+    };
+
     const page = usePage<any>();
     const { data, setData, post, processing, errors } = useForm<{
         file: File | null;
         currency: string;
         payment_method: string;
         price_level: string;
+        default_item_name: string;
+        preset: string;
     }>({
         file: null,
         currency: 'USD',
         payment_method: 'cash',
         price_level: 'retail',
+        default_item_name: 'Egg Crates',
+        preset: 'egg_crate_sales',
     });
 
     function submit(e: React.FormEvent) {
@@ -85,8 +102,7 @@ export default function ImportSales() {
                                 <h4 className="mb-2 font-semibold text-blue-900">Required columns</h4>
                                 <ul className="list-inside list-disc space-y-1 text-sm text-blue-800">
                                     <li><strong>Date</strong></li>
-                                    <li><strong>Item</strong></li>
-                                    <li><strong>Quantity</strong></li>
+                                    <li><strong>Quantity</strong> (or <strong>No of Crates</strong>)</li>
                                     <li><strong>Unit Price</strong> or <strong>Total</strong></li>
                                 </ul>
                             </div>
@@ -135,6 +151,31 @@ export default function ImportSales() {
                         <form onSubmit={submit} className="space-y-6">
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                 <div className="space-y-2">
+                                    <Label>Import preset</Label>
+                                    <Select
+                                        value={data.preset}
+                                        onValueChange={(v) => {
+                                            const preset = presets[v];
+                                            setData((previous) => ({
+                                                ...previous,
+                                                preset: v,
+                                                default_item_name: preset.default_item_name,
+                                                payment_method: preset.payment_method,
+                                                price_level: preset.price_level,
+                                            }));
+                                        }}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select preset" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="egg_crate_sales">Egg Crate Sales</SelectItem>
+                                            <SelectItem value="generic_sales">Generic Sales</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
                                     <Label>Default currency</Label>
                                     <Input
                                         value={data.currency}
@@ -177,6 +218,16 @@ export default function ImportSales() {
                                     </Select>
                                     {errors.price_level && <p className="text-sm text-red-600">{errors.price_level}</p>}
                                 </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label>Default item name (if Item column missing)</Label>
+                                <Input
+                                    value={data.default_item_name}
+                                    onChange={(e) => setData('default_item_name', e.target.value)}
+                                    placeholder="Egg Crates"
+                                />
+                                {errors.default_item_name && <p className="text-sm text-red-600">{errors.default_item_name}</p>}
                             </div>
 
                             <div className="space-y-2">
